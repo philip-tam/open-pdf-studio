@@ -174,7 +174,8 @@
     "imageFailed": "Das Bild konnte nicht eingefügt werden: {{error}}",
     "scanDocument": "Dokument scannen",
     "scanFailed": "Aus dem Foto konnte keine Seite erstellt werden: {{error}}",
-    "scanBusy": "Seite wird erstellt…"
+    "scanBusy": "Seite wird erstellt…",
+    "insertLink": "Link einfügen"
   },
   "bcfImportFailed": "BCF-Datei konnte nicht gelesen werden.",
   "select": "Auswählen",
@@ -241,7 +242,9 @@
     "saveBeforeDetach": "Speichern Sie das Dokument, bevor Sie es in ein anderes Fenster ziehen.",
     "dragFileGone": "Diese Datei existiert nicht mehr auf dem Datenträger — der Tab kann nicht verschoben werden.",
     "openInNewWindow": "In neuem Fenster öffnen",
-    "dragNotStarted": "Der Tab konnte nicht in ein anderes Fenster gezogen werden. Versuchen Sie es erneut oder verwenden Sie Rechtsklick → In neuem Fenster öffnen."
+    "dragNotStarted": "Der Tab konnte nicht in ein anderes Fenster gezogen werden. Versuchen Sie es erneut oder verwenden Sie Rechtsklick → In neuem Fenster öffnen.",
+    "closeOtherTabs": "Andere Tabs schließen",
+    "closeAllTabs": "Alle Tabs schließen"
   },
   "dotted": "Gepunktet",
   "of": "von",
@@ -347,5 +350,72 @@
   "mm": "mm",
   "unableToDetect": "Erkennung nicht möglich",
   "hostedLinkMessage": "Links können hier nicht geöffnet werden. Kopieren Sie die Adresse, um sie selbst zu öffnen:",
-  "dashDotDot": "Strich-Punkt-Punkt"
+  "dashDotDot": "Strich-Punkt-Punkt",
+  "dragToChange": "Drag to change",
+  "fileWriteDenied": "{{path}} konnte nicht gespeichert werden: Windows hat den Zugriff verweigert. Möglicherweise dürfen Sie diese Datei nicht ändern, oder eine andere App bzw. die Synchronisierungs-App hat sie geöffnet. Schließen Sie sie dort und versuchen Sie es erneut, oder speichern Sie mit „Speichern unter“ eine Kopie an einem anderen Ort.",
+  "openFile": {
+    "title": "Datei konnte nicht geöffnet werden",
+    "failed": "{{path}} konnte nicht geöffnet werden beim {{step}}.",
+    "step": {
+      "scope": "Prüfen des Dateizugriffs der App",
+      "vergrendelen": "Reservieren der Datei",
+      "lezen": "Lesen der Datei"
+    },
+    "reason": {
+      "scope": "Die App konnte diesen Ort nicht prüfen. Das kommt bei manchen Netzwerkpfaden (WebDAV) vor. Synchronisieren Sie die Bibliothek mit diesem PC (zum Beispiel mit OneDrive) oder kopieren Sie die Datei in einen lokalen Ordner und öffnen Sie sie dort.",
+      "niet-gevonden": "Die Datei wurde nicht gefunden. Sie wurde möglicherweise verschoben, umbenannt oder gelöscht, oder der Netzwerkort ist nicht verfügbar.",
+      "geweigerd": "Windows hat den Zugriff verweigert. Prüfen Sie, ob Ihr Konto diese Datei öffnen darf; für eine SharePoint-Bibliothek benötigen Sie mindestens Leserechte.",
+      "in-gebruik": "Eine andere App oder die Synchronisierungs-App verwendet die Datei so, dass sie nicht gelesen werden kann. Warten Sie, bis die Synchronisierung abgeschlossen ist, oder schließen Sie die Datei dort, und versuchen Sie es erneut.",
+      "alleen-online": "Die Datei ist nur online verfügbar und konnte nicht heruntergeladen werden. Prüfen Sie, ob OneDrive läuft, angemeldet und verbunden ist, oder klicken Sie die Datei im Explorer mit rechts an und wählen Sie „Immer auf diesem Gerät beibehalten“.",
+      "netwerk": "Der Netzwerkort ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+      "pad-te-lang": "Der Pfad ist für Windows zu lang. Verschieben Sie die Datei in einen Ordner mit kürzerem Pfad.",
+      "anders": "Die Datei konnte nicht gelesen werden."
+    },
+    "hintWebdav": "Dies ist ein Netzwerkpfad (WebDAV). Die Bibliothek über einen synchronisierten Ordner zu öffnen (Synchronisieren in SharePoint) ist meist zuverlässiger.",
+    "hintLongPath": "Der Pfad ist länger als 260 Zeichen; ein kürzerer Pfad kann helfen.",
+    "detail": "Details: {{detail}}",
+    "readOnly": {
+      "title": "Schreibgeschützt geöffnet",
+      "kenmerk": "{{name}} ist schreibgeschützt: Die Datei hat das Attribut „Schreibgeschützt“, oder Sie haben an diesem Ort nur Leserechte.",
+      "in-gebruik": "{{name}} ist in einer anderen App geöffnet oder wird synchronisiert, daher kann Open PDF Studio sie nicht reservieren.",
+      "geweigerd": "{{name}} kann nicht reserviert werden: Windows hat das verweigert.",
+      "mislukt": "{{name}} konnte nicht reserviert werden.",
+      "saveAs": "Sie wurde schreibgeschützt geöffnet. Sie können Änderungen vornehmen; speichern Sie sie mit „Speichern unter“ in einer anderen Datei."
+    }
+  },
+  "formFieldMissingGlyphsSave": "The PDF was not saved: form field \"{{field}}\" contains characters that its embedded font does not have: {{chars}}. Change that text and save again.",
+  "mergeFailed": "Merging failed: {{error}}",
+  "mergeDocumentProtected": "This document is protected and its content is still encrypted, so no pages can be merged into it. Save it without protection first, or open it in the desktop app.",
+  "protectedPdfNotAdded": "{{file}} is protected and could not be unlocked, so its pages were not added.",
+  "xfdfImportMerged": "{{count}} Anmerkungen aus XFDF importiert ({{duplicates}} bereits vorhanden, {{replies}} neue Antworten)",
+  "measureNoScale": "No scale set: this measurement is not the real size. Set the scale with Drawing > Calibrate.",
+  "account": {
+    "title": "OpenAEC-Konto",
+    "signIn": "Anmelden",
+    "signOut": "Abmelden",
+    "later": "Später",
+    "close": "Schließen",
+    "cancel": "Abbrechen",
+    "signInTitle": "Mit Ihrem OpenAEC-Konto anmelden",
+    "signInSubtitle": "Ein Konto für alle OpenAEC-Tools und die SuperCloud",
+    "signInText": "Sie melden sich über Ihren Browser an. Danach sind Sie in jedem OpenAEC-Tool auf diesem Computer angemeldet.",
+    "noAccount": "Noch kein Konto?",
+    "createAccount": "Konto erstellen",
+    "waitingTitle": "Im Browser fortfahren",
+    "waitingText": "Melden Sie sich an und erlauben Sie die OpenAEC-Tools. Danach kommen Sie automatisch hierher zurück.",
+    "signedInAs": "Angemeldet als {{name}}",
+    "signedInText": "Sie sind in allen OpenAEC-Tools auf diesem Computer angemeldet.",
+    "environments": "Ihre Umgebungen",
+    "noEnvironments": "Sie sind noch kein Mitglied einer Umgebung in der SuperCloud.",
+    "openCloud": "SuperCloud öffnen",
+    "errorCancelled": "Die Anmeldung wurde abgebrochen.",
+    "errorTimeout": "Die Anmeldung hat zu lange gedauert. Bitte versuchen Sie es erneut.",
+    "errorPort": "Die Anmeldung ist gerade nicht möglich: Ein anderes OpenAEC-Tool meldet sich bereits an. Schließen Sie das zuerst ab.",
+    "errorDenied": "Sie haben den OpenAEC-Tools keinen Zugriff gegeben.",
+    "errorOffline": "Keine Verbindung zur OpenAEC-Cloud. Prüfen Sie Ihre Internetverbindung.",
+    "errorStore": "Die Anmeldung war erfolgreich, aber die App kann sie nicht im Anmeldeinformationsspeicher Ihres Computers aufbewahren.",
+    "errorGeneric": "Die Anmeldung hat nicht funktioniert. Bitte versuchen Sie es erneut.",
+    "statusSignedIn": "Angemeldet: {{name}}",
+    "statusSignedOut": "Nicht angemeldet"
+  }
 }

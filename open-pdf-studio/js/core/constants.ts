@@ -25,6 +25,11 @@ export const HANDLE_TYPES = {
   CALLOUT_MOVE: 'callout_move',
   POLYLINE_NODE: 'polyline_node',
   POLYLINE_EDGE: 'polyline_edge',
+  // Krommen op een polylijn of veelhoek (#1169): een stuurpunt
+  // (curve_handle_<segment>_<1|2>) en het buigen van een segment
+  // (curve_bend_<segment>_<t maal 10000>).
+  CURVE_HANDLE: 'curve_handle',
+  CURVE_BEND: 'curve_bend',
   LEADER_START: 'leader_start',
   LEADER_END: 'leader_end',
   LABEL_MOVE: 'label_move',
@@ -49,17 +54,20 @@ export const DEFAULT_PREFERENCES: Preferences = {
   theme: 'default',
   uiScale: 100,
 
-  // Continuous scroll is the default display mode — matches the common
-  // "scroll smoothly through the document" expectation (e.g. Acrobat's own
-  // default) rather than Single's one-wheel-tick-jumps-a-whole-page
-  // behaviour. See ViewTab.jsx's "Single"/"Continuous" buttons to switch
-  // per document.
+  // Pagina-indeling waarmee een document opent (#1289): 'single',
+  // 'continuous', 'facing' of 'book' (js/core/standaard-weergave.js).
+  // Enkelpagina is de standaard. Het vlaggetje viewModeDefaultSingle hoort
+  // bij de eenmalige overgang: een opgeslagen 'continuous' van voor de
+  // instelling (de kortstondige oude standaard) gaat een keer terug.
   defaultViewMode: 'single',
-  // Zet de oude standaard (doorlopend) één keer om naar enkelpagina; zie core/weergave-standaard.js.
-  defaultViewModeV2: false,
+  viewModeDefaultSingle: true,
+  initialZoom: 'page',
   // Voorkeurs-OCR-engine van een extensie (js/pdf/ocr-engines.js, #970);
   // null = de ingebouwde Tesseract.
   ocrEngine: null,
+  // Laatst gekozen OCR-taal van de ingebouwde Tesseract (#1083): 'auto' of
+  // een Tesseract-opgave als 'nld+eng' (js/pdf/ocr-talen.js).
+  ocrLanguage: 'auto',
   // Extensiecatalogus (#969): eigen catalogus-links (de standaard van het
   // project staat altijd vooraan, zie js/plugins/extension-catalog.js) en de
   // bron per geïnstalleerde extensie.
@@ -131,6 +139,12 @@ export const DEFAULT_PREFERENCES: Preferences = {
   // chain mechanism as the wall tool.
   lineContinue: false,
 
+  // Wall tool location line (#1230): which line the clicks follow, seen along
+  // the drawing direction. 'center' (the centerline, as the tool always drew),
+  // 'left' (the clicks are the left face, the body lies to the right) or
+  // 'right'. The stored wall is always its centerline.
+  wallLocationLine: 'center',
+
   // Ribbon collapsed state: when true the ribbon body is hidden and only the
   // tab strip is shown (toggled by the chevron at the end of the tab strip).
   ribbonCollapsed: false,
@@ -150,7 +164,17 @@ export const DEFAULT_PREFERENCES: Preferences = {
   textboxBorderStyle: 'solid',
   textboxOpacity: 100,
   textboxFontSize: 8,
+  // Kader na het typen passend om de tekst (#1328), tekstvak en aanhaalvak.
+  textboxAutoFit: false,
   textboxFontFamily: 'Arial',
+  textboxTextColor: '#000000',
+  // Teken- en alineastijl (#1150). Geen regelafstand: dan geldt die van het tekenen.
+  textboxFontBold: false,
+  textboxFontItalic: false,
+  textboxFontUnderline: false,
+  textboxFontStrikethrough: false,
+  textboxTextAlign: 'left',
+  textboxTextVAlign: 'top',
 
   // Callout defaults
   calloutFillColor: '#FFFBEB',
@@ -161,6 +185,13 @@ export const DEFAULT_PREFERENCES: Preferences = {
   calloutOpacity: 100,
   calloutFontSize: 14,
   calloutFontFamily: 'Arial',
+  calloutTextColor: '#000000',
+  calloutFontBold: false,
+  calloutFontItalic: false,
+  calloutFontUnderline: false,
+  calloutFontStrikethrough: false,
+  calloutTextAlign: 'left',
+  calloutTextVAlign: 'top',
 
   // Rectangle defaults
   rectFillColor: '#FFFBEB',
@@ -226,6 +257,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   cloudFillNone: true,
   cloudStrokeColor: '#FF0000',
   cloudLineWidth: 2,
+  // Booggrootte van nieuwe wolken (#1334); 0 = de standaard.
+  cloudArcSize: 0,
   cloudBorderStyle: 'solid',
   cloudOpacity: 100,
 
@@ -233,6 +266,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   cloudPolylineStrokeColor: '#FF0000',
   cloudPolylineLineWidth: 2,
   cloudPolylineOpacity: 100,
+  cloudAttachNote: false,
 
   // Comment/Note defaults
   commentColor: '#FFFF00',
@@ -257,6 +291,17 @@ export const DEFAULT_PREFERENCES: Preferences = {
   // Schaalcontrole (#629): drempels in procenten.
   scaleCheckOkPercent: 0.5,
   scaleCheckWarnPercent: 2,
+  // Imperiale lengtes (#996): 'decimal' (12.53 ft) of 'feetInch' (12'-6 3/8"),
+  // kleinste breuk 1/2 .. 1/64 inch. Oppervlaktes blijven in sq ft.
+  imperialLengthFormat: 'decimal',
+  imperialFractionPrecision: 16,
+  // Welke standaardschalen de schaallijsten tonen (#996): 'metric',
+  // 'imperial' of 'both'. Standaard metrisch: imperiale schalen en inches
+  // verschijnen pas als de gebruiker daarvoor kiest.
+  scaleUnitSystem: 'metric',
+  // Eenmalige overgang van de oude standaard 'both' naar 'metric' is gedaan
+  // (eenhedenstelsel.js, migreerStelselStandaard).
+  unitsDefaultMetric: true,
 
   // Measure Distance defaults
   measureDistStrokeColor: '#FF0000',
@@ -282,6 +327,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   measureAreaDimPrecision: 2,
   // Lengte van elke rechte zijde tonen (#536); standaard uit.
   measureAreaShowEdgeLengths: false,
+  // Weergave-eenheid van de oppervlakte (#1129): '' volgt de schaal (het
+  // kwadraat van de lengte-eenheid), anders 'm²', 'ha', 'ft²' of 'ac'.
+  measureAreaDisplayUnit: '',
 
   // Filled Area defaults (user-drawn contour with arcs + holes, solid + hatch fill)
   filledAreaStrokeColor: '#000000',
@@ -310,14 +358,38 @@ export const DEFAULT_PREFERENCES: Preferences = {
   // Behavior
   autoSelectAfterCreate: true,
   confirmBeforeDelete: true,
+  // Hoekgrepen behouden de verhouding (#1323): Shift vrij, Ctrl vanuit het midden.
+  cornerHandlesKeepRatio: false,
+  // De melding dat een bestand alleen-lezen geopend is (#1317).
+  showReadOnlyNotice: true,
   wheelZoomWithoutCtrl: false,
+  // Muiswiel automatisch (#1337): zoomen bij tekeningen, scrollen in tekst; zie ui/setup/wiel-beleid.js.
+  wheelAutoZoom: false,
+  reverseWheelZoom: false,
   // Dubbelklik met de middelste muisknop = huidige pagina passend (#767).
   middleDoubleClickFit: true,
+  // Slepen met de rechtermuisknop (#1241): 'menu' = zoals altijd (alleen het
+  // snelmenu), 'pan' = slepen verschuift het blad en een klik houdt het menu.
+  rightButtonDrag: 'menu',
+  // Klikken met het hand-gereedschap zoomt in (#1161). Standaard uit: een
+  // klik met de hand deed tot nu toe niets dan deselecteren. Ctrl + klik en
+  // Ctrl + slepen zoomen altijd.
+  handClickZoom: false,
   // Muiswiel boven het lint wisselt van tabblad (#852).
   ribbonWheelSwitchesTabs: true,
+  // Vloeiend (geanimeerd) scrollen, standaard uit (#1007, core/vloeiend-scrollen.js).
+  smoothScrolling: false,
+
+  // Stempelkiezer: ingebouwde stempels verbergen zodra er eigen stempels zijn
+  // (annotations/stamp-picker-filter.js, #998).
+  hideBuiltInStamps: false,
 
   // Startup
+  startupTool: 'select',
   restoreLastSession: false,
+  // Reopen a document at the page, zoom and view mode it was closed with
+  // (#1245, core/last-view.js).
+  reopenAtLastView: true,
   dontAskDefaultPdf: false,
 
   // Screenshot annotate: intercept the system PrtScn key as a global hotkey
@@ -377,7 +449,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   // Unit for paper sizes in the properties panel (image width/height, scale
   // bar height): 'mm' | 'cm' | 'in' | 'pt' (#598). Display only — the model
   // stays in page points.
-  paperSizeUnit: 'pt',
+  paperSizeUnit: 'mm',
   // Keyboard shortcuts changed by the user (#714): only the commands whose
   // shortcuts differ from the defaults, { 'view.fitPage': ['Ctrl+K'] }.
   // See core/keybindings/registry.js.
@@ -390,6 +462,10 @@ export const DEFAULT_PREFERENCES: Preferences = {
   leftPanelTab: 'thumbnails',
   leftPanelWidth: null,
   propertiesPanelCollapsed: false,
+  // Versleepte breedte van het eigenschappenpaneel en het symbolenpalet;
+  // null = de breedte uit het stijlblad (ui/panels/paneel-breedte.js).
+  propertiesPanelWidth: null,
+  symbolPaletteWidth: null,
   // Werkruimten met een naam: [{ naam, layout }], en de laatst gekozen.
   workspaces: [],
   activeWorkspace: '',
@@ -408,6 +484,16 @@ export const DEFAULT_PREFERENCES: Preferences = {
   symbolPaletteFloatX: 300,
   symbolPaletteFloatY: 150,
   customSymbolGroups: [],
+  // Niet-opgeslagen werk dat al eens is aangeboden en uitgesteld (herstel/beleid.js).
+  recoveryPostponed: [],
+  // Eigen reviewstatussen van markeringen (#1076, review/status-sets.js).
+  markupStatuses: [],
+  // Statussets met een naam, waarvan één actief (#1076); de platte lijst
+  // hierboven is de oude vorm en telt als één set.
+  markupStatusSets: [],
+  activeMarkupStatusSet: '',
+  // Statusbadge op de markering op de pagina (#1076, review/status-badge.js).
+  showStatusBadges: false,
   disabledSymbolGroups: [],
   parametricSymbolDefaults: {},
 

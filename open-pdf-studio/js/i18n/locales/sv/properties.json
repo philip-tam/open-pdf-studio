@@ -9,7 +9,9 @@
     "measureTitle": "Verklig längd",
     "measureQuestion": "Vilken är den verkliga längden för det här avståndet?",
     "measuredOnPaper": "Uppmätt på papper",
-    "computedScale": "Beräknad skala"
+    "computedScale": "Beräknad skala",
+    "width": "Width ({{unit}})",
+    "height": "Height ({{unit}})"
   },
   "measurements": {
     "scale": "Skala",
@@ -46,7 +48,9 @@
     "statusSetBy": "Angiven av {{author}} den {{date}}",
     "layer": "Lager",
     "layerMarkupGroup": "Markeringslager",
-    "layerDocumentGroup": "Dokumentets lager"
+    "layerDocumentGroup": "Dokumentets lager",
+    "statusHistory": "Review history:",
+    "statusHistoryStep": "{{status}} by {{author}} on {{date}}"
   },
   "colorNone": "Ingen",
   "moreColors": "Fler färger...",
@@ -73,6 +77,10 @@
     "lineWidth": "Linjebredd",
     "borderWidth": "Rambredd",
     "borderStyle": "Ramstil",
+    "borderEffect": "Border effect",
+    "borderEffectNone": "None",
+    "borderEffectCloud": "Cloud",
+    "cloudArcSize": "Arc size",
     "cross": "Kryss",
     "crossHint": "Ritar ett kryss inuti rektangeln, cirkeln eller ellipsen (t.ex. en öppning)",
     "lineContinue": "Fortsätt (kedjade linjer)",
@@ -180,6 +188,8 @@
     "leaderDottedDot": "Dotted line with dot"
   },
   "stylePresets": {
+    "stylePainter": "Formatpensel",
+    "stylePainterHint": "För pekaren över anteckningar för att använda den kopierade stilen. Esc eller högerklick avslutar penseln.",
     "label": "Linjestil",
     "applyPlaceholder": "Tillämpa stil…",
     "noPresets": "Inga sparade stilar",
@@ -259,6 +269,7 @@
     "title": "Titel",
     "author": "Författare",
     "subject": "Ämne",
+    "keywords": "Nyckelord",
     "creator": "Skapare",
     "producer": "Producent",
     "pdfVersion": "PDF-version",
@@ -329,7 +340,8 @@
     "redaction": "Maskering",
     "scaleBar": "Skalstock",
     "parametricSymbol": "Parametrisk symbol",
-    "fileAttachment": "Filbilaga"
+    "fileAttachment": "Filbilaga",
+    "link": "Link"
   },
   "leftPanel": {
     "togglePanel": "Växla panel",
@@ -446,11 +458,13 @@
     "portfolio": "PDF-portfölj",
     "recognizeForm": "Identifiera formulärfält",
     "toolSets": "Verktygsuppsättningar",
+    "stamps": "Stämplar",
     "layersSetDefault": "Ange som standard",
     "layersSetDefaultTitle": "Spara lagrens aktuella synlighet som dokumentets standardläge. Det skrivs till filen nästa gång du sparar.",
     "layersDefaultPending": "Blir standard när du sparar",
     "layerLocked": "Låst lager: kan inte slås på eller av",
-    "layerRadioGroup": "Valgrupp: när detta lager slås på slås de andra lagren i gruppen av"
+    "layerRadioGroup": "Valgrupp: när detta lager slås på slås de andra lagren i gruppen av",
+    "thumbnailColumns": "Miniatyrkolumner"
   },
   "scaleBar": {
     "title": "Skalstock",
@@ -467,6 +481,9 @@
     "scaleAuto": "Dokumentets skala",
     "scaleTooltip": "Åsidosätt skalan för den här anteckningen (enheter per punkt). Lämna tomt för att använda dokumentets/områdets skala.",
     "unit": "Enhet",
+    "areaUnit": "Area unit",
+    "areaUnitAuto": "Follows scale",
+    "areaUnitTooltip": "Unit in which the area is shown, such as acres or hectares. Lengths and edge lengths keep the unit of the scale.",
     "precision": "Precision (decimaler)",
     "dimType": "Typ",
     "dimTypeCustom": "Anpassad",
@@ -488,7 +505,9 @@
     "depthNone": "Inget",
     "depthTooltip": "Vägghöjd, bjälklagets tjocklek osv. i mätningens enhet. Längd × djup ger en yta, area × djup en volym.",
     "surface": "Yta",
-    "volume": "Volym"
+    "volume": "Volym",
+    "noScaleHint": "This document has no scale yet: the value is not the real size.",
+    "noScaleCalibrate": "Set scale (Calibrate)…"
   },
   "schedules": {
     "title": "Förteckningar",
@@ -511,7 +530,18 @@
     },
     "preview": "Förhandsvisning",
     "exportCsv": "Exportera CSV",
-    "workbookBindings": "Kalkylbladskopplingar"
+    "workbookBindings": "Kalkylbladskopplingar",
+    "importTags": "Import tags from CSV",
+    "importTagsTitle": "Import tags",
+    "importTagsDone": "Tags updated on {{count}} markups.",
+    "importTagsNone": "No tags changed: the file matches the drawing.",
+    "importTagsNotFound": "{{count}} rows refer to markups that are no longer in this document.",
+    "importTagsLocked": "{{count}} markups are locked and were not changed.",
+    "importTagsUnknownCount": "Unknown count categories (not applied): {{names}}",
+    "importTagsNoId": "This file has no ID column. Export the schedule as CSV first, edit it and import that file.",
+    "importTagsNoColumns": "The file has no tag column this schedule can take back (Label, IFC category, Location, Count category).",
+    "importTagsEmpty": "The file is empty.",
+    "importTagsRead": "The file could not be read."
   },
   "wizard": {
     "title": "Förteckningsguide",
@@ -584,7 +614,109 @@
   "wall": {
     "joinAtStart": "Anslut vid starten",
     "joinAtEnd": "Anslut vid slutet",
-    "joinHint": "Av: den här väggänden geras aldrig, ansluts aldrig som T och trimmas aldrig mot en annan vägg; den behåller en rak ände där den ritats."
+    "joinHint": "Av: den här väggänden geras aldrig, ansluts aldrig som T och trimmas aldrig mot en annan vägg; den behåller en rak ände där den ritats.",
+    "title": "Wall",
+    "thickness": "Thickness (mm)",
+    "thicknessPreset": "Standard thickness",
+    "thicknessCustom": "Custom",
+    "kinds": {
+      "partition": "partition",
+      "cmu": "CMU"
+    },
+    "material": "Material",
+    "insulationMaterial": "Insulation material",
+    "materials": {
+      "nen47-metselwerk-baksteen": "Brickwork",
+      "nen47-metselwerk-kunststeen": "Sand-lime brick",
+      "nen47-beton-prefab": "Precast concrete",
+      "nen47-beton-gewapend": "Concrete (reinforced)",
+      "isolatie": "Insulation",
+      "none": "No hatch"
+    },
+    "insulation": {
+      "steenwol": "Stone wool",
+      "glaswol": "Glass wool"
+    }
+  },
+  "betonbalk": {
+    "title": "Concrete beam",
+    "profile": "Profile (w×h)",
+    "custom": "Custom…",
+    "width": "Width (mm)",
+    "height": "Height (mm)",
+    "lineStyle": "Line style",
+    "lineSolid": "Solid",
+    "lineDashed": "Dashed (above the view plane)",
+    "showCentreline": "Show centreline",
+    "showTag": "Show tag",
+    "tagText": "Tag text"
+  },
+  "systeemraster": {
+    "title": "System",
+    "systemType": "System type",
+    "manageTypes": "Manage types…",
+    "stripWidthType": "Strip width (mm) — type",
+    "cellXType": "Cell size X (mm) — type",
+    "cellYType": "Cell size Y (mm) — type",
+    "tileWidth": "Tile width (mm)",
+    "tileHeight": "Tile height (mm)",
+    "unconfirmed": "unconfirmed",
+    "addOpening": "Add opening",
+    "edgeProfile": "Edge profile",
+    "edgeProfileType": "Edge profile — type",
+    "edgeProfileSegment": "Edge profile (this segment)",
+    "edgeFromType": "(from type: {{value}})",
+    "edge": {
+      "geen": "None",
+      "hoeklijn": "Angle trim",
+      "schaduwvoeg": "Shadow gap"
+    },
+    "gridAngle": "Grid angle (°)",
+    "centreGrid": "Centre grid",
+    "equalizeX": "Equalize X (edge pieces left = right)",
+    "equalizeY": "Equalize Y (edge pieces top = bottom)",
+    "edgeCondition": "Edge condition",
+    "edgeShowCut": "Show cut tiles",
+    "edgeEnforceMin": "Enforce minimum edge size",
+    "minEdge": "Minimum edge size (mm)",
+    "partPanel": "Part: panel ({{ix}},{{iy}})",
+    "partEdge": "Part: edge segment {{n}}",
+    "partStrip": "Part: strip #{{n}}",
+    "partOpening": "Part: opening",
+    "partLine": "Part: grid line {{direction}} #{{n}}",
+    "vertical": "vertical",
+    "horizontal": "horizontal",
+    "panelType": "Panel type",
+    "componentOption": "Component: {{name}}",
+    "otherComponent": "Other component…",
+    "size": "Size",
+    "deleteToTile": "(Delete = back to tile)",
+    "length": "Length",
+    "strip": "Strip",
+    "stripWidth": "Width: {{mm}} mm",
+    "stripFitting": "(fitting strip)",
+    "stripLength": "Length: {{mm}} mm",
+    "stripPosition": "Position: {{mm}} mm from the edge",
+    "openingSize": "Opening size (mm)",
+    "widthLetter": "W",
+    "heightLetter": "H",
+    "openingPosition": "Position (mm, from top left)",
+    "regime": "Regime",
+    "regimeSmall": "Small (plain hole)",
+    "regimeTrimmer": "Trimmer bar",
+    "regimeHeavy": "Reinforced edge line",
+    "deleteRemovesOpening": "Delete removes the opening",
+    "gridLine": "Grid line",
+    "lineDirection": "Direction: {{value}}",
+    "lineIndex": "Index: {{n}}",
+    "linePosition": "Position: {{mm}} mm from the origin",
+    "edgePieces": "Edge pieces",
+    "edgeUnconfirmed": "unconfirmed (the type is missing a size)",
+    "edgeLeft": "Left: {{value}}",
+    "edgeRight": "Right: {{value}}",
+    "edgeTop": "Top: {{value}}",
+    "edgeBottom": "Bottom: {{value}}",
+    "fullTile": "— (full tile)"
   },
   "tekeninstellingen": {
     "title": "Ritningsinställningar",
@@ -697,6 +829,7 @@
       "height": "Höjd",
       "location": "Plats",
       "locationSource": "Platskälla",
+      "layer": "Lager",
       "rebarMark": "Positionsnummer",
       "rebarDiameter": "Ø",
       "rebarShape": "Bockningsform",
@@ -745,7 +878,9 @@
       "scheduleTable": "Mängdtabell",
       "builtinText": "Text",
       "rebarPosition": "Armeringsjärn"
-    }
+    },
+    "configImportFailed": "Kunde inte importera mängdinställningarna. Välj en giltig konfigurationsfil som stöds.",
+    "configExportFailed": "Kunde inte exportera mängdinställningarna."
   },
   "parametricSymbol": {
     "defaultTitle": "Parametrisk symbol",
@@ -882,7 +1017,9 @@
     "errorFileTooLarge": "Filen är för stor för en verktygsuppsättning.",
     "errorFileInvalid": "Den här filen är inte en giltig verktygsuppsättning.",
     "errorFileNewer": "Den här verktygsuppsättningen skapades med en nyare version av Open PDF Studio. Uppdatera appen för att importera den.",
-    "damagedStatus": "De sparade verktygsuppsättningarna kunde inte läsas. Den skadade filen behölls som \"{{name}}\"."
+    "damagedStatus": "De sparade verktygsuppsättningarna kunde inte läsas. Den skadade filen behölls som \"{{name}}\".",
+    "errorXfdfInvalid": "This file is not a readable XFDF file.",
+    "errorXfdfNoTools": "The XFDF file holds no markups that can become tools (lines, arrows, rectangles, ellipses, polygons, polylines, clouds or measurements)."
   },
   "styleTypeNames": {
     "filledArea": {
@@ -964,10 +1101,39 @@
     "total": "In this group",
     "pieces": "{{count}} pcs",
     "color": "Group color",
-    "name": "Group name"
+    "name": "Group name",
+    "size": "Marker size"
   },
   "sectionOrder": {
     "reset": "Reset section order",
     "dragHint": "Click to collapse or expand. Drag to move the section (or Alt+Up/Down)."
+  },
+  "linePatterns": {
+    "fence-circle": "Staket (cirkel)",
+    "fence-square": "Staket (kvadrat)",
+    "gas": "Gas",
+    "hot-water": "Varmvatten",
+    "zigzag": "Sicksack",
+    "insulation": "Isolering",
+    "double": "Dubbel",
+    "tracks": "Spår",
+    "road": "Väg"
+  },
+  "toolSetsBulk": {
+    "exportAll": "Export all tool sets to one file...",
+    "nothingToExport": "There are no tool sets to export.",
+    "exportedStatus": "Tool sets exported: {{count}}",
+    "nothingImported": "No tool sets were imported.",
+    "conflictMessage": "Of the {{total}} tool sets, {{count}} already exist under the same name:",
+    "conflictMore": "and {{count}} more",
+    "conflictSkip": "Keep the existing tool sets (these are not imported)",
+    "conflictOverwrite": "Replace the existing tool sets",
+    "conflictKeepBoth": "Keep both (the imported ones get a new name)",
+    "importedSummary": "Tool sets imported: {{count}} (tools: {{items}})",
+    "replacedSummary": "Existing tool sets replaced: {{count}}",
+    "keptSummary": "Already existed and kept as they were: {{count}}",
+    "skippedItemsSummary": "Tools of a type this version does not know, skipped: {{count}}",
+    "notAddedSummary": "Not added: {{names}}",
+    "failedFiles": "Files that could not be imported:"
   }
 }

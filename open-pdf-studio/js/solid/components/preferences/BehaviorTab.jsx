@@ -1,3 +1,4 @@
+import { wielModus, wielVoorkeuren } from '../../../ui/setup/wiel-beleid.js';
 import { useTranslation } from '../../../i18n/useTranslation.js';
 
 export default function BehaviorTab(props) {
@@ -190,14 +191,41 @@ export default function BehaviorTab(props) {
             <span>{t('behavior.confirmBeforeDeleting')}</span>
           </label>
         </div>
+        <div class="pref-row pref-checkbox-row">
+          <label class="pref-checkbox-label">
+            <input type="checkbox" id="pref-corner-keeps-ratio" checked={p.cornerHandlesKeepRatio[0]()} onChange={e => p.cornerHandlesKeepRatio[1](e.target.checked)} />
+            <span>{t('behavior.cornerHandlesKeepRatio')}</span>
+          </label>
+        </div>
+        <div class="pref-row pref-checkbox-row">
+          <label class="pref-checkbox-label">
+            <input type="checkbox" id="pref-show-read-only-notice" checked={p.showReadOnlyNotice[0]()} onChange={e => p.showReadOnlyNotice[1](e.target.checked)} />
+            <span>{t('behavior.showReadOnlyNotice')}</span>
+          </label>
+        </div>
       </fieldset>
 
       <fieldset class="pref-fieldset">
         <legend>{t('behavior.navigation') || 'Navigatie'}</legend>
+        {/* Muiswiel (#1313, #1337, #1338): Ctrl doet altijd het omgekeerde. */}
+        <div class="pref-row">
+          <label for="pref-wheel-mode">{t('behavior.wheelMode')}</label>
+          <select id="pref-wheel-mode"
+            value={wielModus({ wheelAutoZoom: p.wheelAutoZoom[0](), wheelZoomWithoutCtrl: p.wheelZoomWithoutCtrl[0]() })}
+            onChange={e => {
+              const v = wielVoorkeuren(e.target.value);
+              p.wheelAutoZoom[1](v.wheelAutoZoom);
+              p.wheelZoomWithoutCtrl[1](v.wheelZoomWithoutCtrl);
+            }}>
+            <option value="scroll">{t('behavior.wheelModeScroll')}</option>
+            <option value="zoom">{t('behavior.wheelModeZoom')}</option>
+            <option value="auto">{t('behavior.wheelModeAuto')}</option>
+          </select>
+        </div>
         <div class="pref-row pref-checkbox-row">
           <label class="pref-checkbox-label">
-            <input type="checkbox" checked={p.wheelZoomWithoutCtrl[0]()} onChange={e => p.wheelZoomWithoutCtrl[1](e.target.checked)} />
-            <span>{t('behavior.wheelZoomWithoutCtrl') || 'Zoomen met muiswiel (zonder Ctrl)'}</span>
+            <input type="checkbox" id="pref-reverse-wheel-zoom" checked={p.reverseWheelZoom[0]()} onChange={e => p.reverseWheelZoom[1](e.target.checked)} />
+            <span>{t('behavior.reverseWheelZoom')}</span>
           </label>
         </div>
         <div class="pref-row pref-checkbox-row">
@@ -206,10 +234,32 @@ export default function BehaviorTab(props) {
             <span>{t('behavior.middleDoubleClickFit')}</span>
           </label>
         </div>
+        {/* De rechtermuisknop (#1241): standaard zoals altijd; wie wil, laat
+            slepen het blad verschuiven. Een klik houdt het snelmenu. */}
+        <div class="pref-row">
+          <label for="pref-right-button-drag">{t('behavior.rightButtonDrag')}</label>
+          <select id="pref-right-button-drag" value={p.rightButtonDrag[0]() === 'pan' ? 'pan' : 'menu'}
+            onChange={e => p.rightButtonDrag[1](e.target.value === 'pan' ? 'pan' : 'menu')}>
+            <option value="menu">{t('behavior.rightButtonDragMenu')}</option>
+            <option value="pan">{t('behavior.rightButtonDragPan')}</option>
+          </select>
+        </div>
+        <div class="pref-row pref-checkbox-row">
+          <label class="pref-checkbox-label" title={t('behavior.handClickZoomHint')}>
+            <input type="checkbox" id="pref-hand-click-zoom" checked={p.handClickZoom[0]()} onChange={e => p.handClickZoom[1](e.target.checked)} />
+            <span>{t('behavior.handClickZoom')}</span>
+          </label>
+        </div>
         <div class="pref-row pref-checkbox-row">
           <label class="pref-checkbox-label">
             <input type="checkbox" id="pref-ribbon-wheel-tabs" checked={p.ribbonWheelSwitchesTabs[0]()} onChange={e => p.ribbonWheelSwitchesTabs[1](e.target.checked)} />
             <span>{t('behavior.ribbonWheelSwitchesTabs')}</span>
+          </label>
+        </div>
+        <div class="pref-row pref-checkbox-row">
+          <label class="pref-checkbox-label" title={t('behavior.smoothScrollingHint')}>
+            <input type="checkbox" id="pref-smooth-scrolling" checked={p.smoothScrolling[0]()} onChange={e => p.smoothScrolling[1](e.target.checked)} />
+            <span>{t('behavior.smoothScrolling')}</span>
           </label>
         </div>
       </fieldset>

@@ -4,6 +4,8 @@
   "open": "Deschidere",
   "save": "Salvare",
   "saveAs": "Salvare ca...",
+  "saveSuperCloud": "Save in the SuperCloud",
+  "comingSoon": "Coming soon",
   "print": "Tiparire",
   "import": "Import",
   "export": "Export",
@@ -12,6 +14,7 @@
   "preferences": "Preferinte",
   "about": "Despre",
   "exit": "Iesire",
+  "closeAll": "Închide tot",
   "aboutPanel": {
     "title": "Despre",
     "appName": "PT PDF Studio",
@@ -37,7 +40,23 @@
     "loading": "Se încarcă notele...",
     "error": "Notele de versiune nu au putut fi încărcate",
     "empty": "Nicio notă de versiune nouă",
-    "noDutchFallback": "Încă nu există note în neerlandeză pentru această versiune — se afișează în engleză."
+    "noDutchFallback": "Încă nu există note în neerlandeză pentru această versiune — se afișează în engleză.",
+    "noNotes": "No release notes were published for this version.",
+    "needsConnection": "Release notes need an internet connection.",
+    "olderNeedConnection": "Older release notes need an internet connection.",
+    "showOlder": "Show older versions",
+    "loadingOlder": "Loading older versions...",
+    "showFullNotes": "Show the full notes",
+    "newBadge": "New",
+    "notInstalled": "Not installed yet",
+    "statReleaseOne": "1 release",
+    "statReleases": "{{n}} releases",
+    "statItemOne": "1 improvement or fix",
+    "statItems": "{{n}} improvements and fixes",
+    "statAddedOne": "1 new or improved",
+    "statAdded": "{{n}} new or improved",
+    "statFixOne": "1 fix",
+    "statFixes": "{{n}} fixes"
   },
   "openPanel": {
     "title": "Deschidere",
@@ -252,5 +271,7 @@
   "sheetLinks": "Legături între planșe",
   "approvalRouting": "Circuit de aprobare",
   "sharedReview": "Revizuire partajată",
-  "pdfa": "PDF/A..."
+  "pdfa": "PDF/A...",
+  "exportProfile": "Export profile...",
+  "importProfile": "Import profile..."
 }

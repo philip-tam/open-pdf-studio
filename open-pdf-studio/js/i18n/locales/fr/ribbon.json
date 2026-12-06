@@ -74,7 +74,14 @@
     "clearPage": "Effacer la page",
     "redaction": "Caviardage",
     "note": "Note",
-    "distance": "Distance"
+    "distance": "Distance",
+    "link": "Link",
+    "linkTitle": "Insert a hyperlink: select text first, or drag a rectangle on the page",
+    "fontSize": "Size",
+    "fontSizeHint": "Font size of a text box or callout: select one, or choose the Text Box or Callout tool",
+    "linkMore": "More link options",
+    "batchLinks": "Batch links...",
+    "batchLinksTitle": "Create many links at once: find sheet numbers or other terms on all pages and link them to their pages"
   },
   "drawing": {
     "rebarSeriesTitle": "Dessiner une série d'armatures (ligne avec positions des barres et étiquette N ⌀ D)",
@@ -211,7 +218,43 @@
     "collectionExplode": "Décomposer",
     "stretchDragging": "Étirer : faites glisser — les coins dans la fenêtre suivent le curseur",
     "selectAll": "Tout sélectionner",
-    "filletRadiusInvalid": "Raccord : saisissez un rayon supérieur à 0, ex. 10"
+    "filletRadiusInvalid": "Raccord : saisissez un rayon supérieur à 0, ex. 10",
+    "wallThickness": "Thickness",
+    "wallThicknessTip": "Thickness of the next wall. A sheet in feet or inches offers US sizes, a metric sheet offers millimetres.",
+    "wallLocationLine": "Location line",
+    "wallLocationLineTip": "Which line the clicks follow, seen along the drawing direction. With Left face the clicked points are the left face of the wall and the wall body lies to the right.",
+    "wallLocationCenter": "Centerline",
+    "wallLocationLeft": "Left face",
+    "wallLocationRight": "Right face",
+    "coordOrigin": "Origine",
+    "wallDoor": "Door in wall",
+    "wallWindow": "Window in wall",
+    "wallOpeningHint": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = mm) + Enter",
+    "wallOpeningHintImperial": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = inches) + Enter",
+    "wallOpeningTyped": "Width: {{width}}",
+    "wallOpeningPointerDoor": "Width {{width}}: click on a wall; the door swings to the side you click",
+    "wallOpeningPointerWindow": "Width {{width}}: click on a wall",
+    "wallOpeningBadWidth": "Not a width: {{text}}. Type e.g. {{example}} and press Enter",
+    "wallOpeningNoWall": "No wall here. Click on a wall, or draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningNoWalls": "This page has no walls yet. Draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningOverlap": "Not placed: the opening would overlap another opening in this wall",
+    "wallOpeningNoFit": "Not placed: an opening of {{width}} does not fit in this wall",
+    "wallOpeningNoFitNoScale": "Not placed: {{width}} does not fit in this wall. No scale set: use {{calibrate}} on the {{tab}} tab",
+    "wallOpeningLayered": "Not placed: this wall is one layer of a layered wall",
+    "wallOpeningNoScale": "This page has no measurement scale. Set it first: {{calibrate}} on the {{tab}} tab",
+    "originHint": "Origine : cliquez sur le point qui devient (0, 0)",
+    "countGroupRename": "Donner ce nom au groupe actif",
+    "countGroupSize": "Taille",
+    "countGroupDelete": "Supprimer le groupe",
+    "countGroupDeleteConfirm": "Supprimer le groupe \"{{name}}\" et ses {{count}} marqueurs ?",
+    "countGroupDeleteLocked": "Le groupe \"{{name}}\" contient des marqueurs verrouillés et n’a pas été supprimé.",
+    "countNew": "Nouveau comptage",
+    "countNewTip": "Nouveau comptage : crée un nouveau groupe avec sa propre couleur ; la numérotation recommence à 1. Les comptages précédents gardent leurs numéros et leur couleur. Pendant le comptage : Entrée",
+    "countNewName": "Comptage",
+    "countNewStarted": "Nouveau comptage: {{name}}",
+    "countDefaultDoors": "Portes",
+    "countDefaultWindows": "Fenêtres",
+    "countDefaultSockets": "Prises"
   },
   "measure": {
     "viewportTitle": "Définir l'échelle de la fenêtre",
@@ -367,7 +410,33 @@
     "legendOld": "Seulement dans l'ancien",
     "pair": "Paire",
     "confidence": "Fiabilité",
-    "alignManual": "manuel"
+    "alignManual": "manuel",
+    "colourOverlay": "Couleurs",
+    "colourOverlayHint": "Afficher les deux dessins superposés, chacun dans sa propre couleur",
+    "overlayExport": {
+      "button": "Save overlay as PDF",
+      "hint": "A new PDF of the overlay as it is set up here",
+      "needOverlay": "Choose Overlay or Split line to save the overlay",
+      "current": "Current page…",
+      "all": "All compared pages ({{count}})…",
+      "saved": "Overlay saved",
+      "savedImages": "Overlay saved as page images",
+      "failed": "The overlay could not be saved",
+      "fileSuffix": "overlay"
+    },
+    "precision": "Precision",
+    "precisionHint": "Lower: only larger differences count. Higher: small differences and line edges count too.",
+    "precisionLevel": {
+      "lowest": "Lowest",
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "highest": "Highest"
+    },
+    "selectAll": "Select all",
+    "selectGroup": "Select all of this kind",
+    "selectHint": "Ctrl+click adds or removes a change, Shift+click selects a range, Ctrl+A selects all",
+    "cloudsButton": "Place clouds"
   },
   "organize": {
     "compressLabel": "Compresser",
@@ -466,7 +535,9 @@
     "sameSize": "Même taille",
     "flipVertically": "Retourner verticalement",
     "spaceHorizontally": "Espacer horizontalement",
-    "distributeCenter": "Distribuer au centre"
+    "distributeCenter": "Distribuer au centre",
+    "fitBoxToText": "Fit Box to Text",
+    "fitBoxToTextTip": "Resize the box of the selected text boxes and callouts to fit their text"
   },
   "elementVisibility": {
     "tint": "Couleur",
@@ -483,7 +554,9 @@
     "empty": "Aucune annotation dans ce document.",
     "colCount": "Nombre",
     "colVisible": "Vis.",
-    "clearTint": "Effacer la couleur"
+    "clearTint": "Effacer la couleur",
+    "pdfContent": "Contenu PDF",
+    "contentEnabled": "Activer les filtres d’affichage"
   },
   "tabs": {
     "organize": "Organiser",
@@ -551,7 +624,8 @@
     "screenshotOptions": "Options de capture d'écran",
     "region": "Zone",
     "crop": "Rogner",
-    "ifcExport": "Enregistrer comme rapport IFC (.ifcreport)"
+    "ifcExport": "Enregistrer comme rapport IFC (.ifcreport)",
+    "rotatePages": "Faire pivoter les pages"
   },
   "theme": {
     "blue": "Bleu",
@@ -608,14 +682,14 @@
     "categories": {
       "nl-ifc-bouw": "NL IFC Construction",
       "nl-bouwplaats": "NL Chantier",
-      "nen1414-tn": "NL NEN 1414 — Éclairage de secours",
-      "nen1414-tr": "NL NEN 1414 — Désenfumage",
+      "nen1414-tn": "NL NEN 1414 — Voies d’évacuation",
+      "nen1414-tr": "NL NEN 1414 — Premiers secours et sauvetage",
       "nen1414-tb": "NL NEN 1414 — Protection incendie",
       "nl-elektra": "NL Électricité",
       "nl-sanitair": "NL Sanitaire",
       "gdt-bewerking": "GD&T et usinage",
-      "nen1414-tv": "NL NEN 1414 — Ventilation",
-      "nen1414-tw": "NL NEN 1414 — Eau/Sprinkler",
+      "nen1414-tv": "NL NEN 1414 — Signaux d’interdiction",
+      "nen1414-tw": "NL NEN 1414 — Avertissements",
       "nen1414-td": "NL NEN 1414 — Portes",
       "nen1414-tbk": "NL NEN 1414 — Systèmes d'extinction",
       "nl-keuken": "NL Cuisine"
@@ -712,7 +786,8 @@
     "closePalette": "Fermer la palette d'outils",
     "book": "Livre",
     "continuous": "Continu",
-    "tagsPanelTitle": "Afficher les balises de structure du document"
+    "tagsPanelTitle": "Afficher les balises de structure du document",
+    "drawingToolbar": "Barre d’outils de dessin"
   },
   "proofread": {
     "button": "Relire",
@@ -815,7 +890,11 @@
     "endArrow": "Flèche de fin",
     "blendLabel": "Fusion :",
     "open": "Ouvert",
-    "strokeOpacity": "Opacité du trait"
+    "strokeOpacity": "Opacité du trait",
+    "noFill": "No fill",
+    "noBorder": "No border",
+    "fontSizeLabel": "Size:",
+    "fontSizeHint": "Font size in points ({{mm}} mm on paper)"
   },
   "workspace": {
     "manage": "Save or manage workspaces...",
@@ -877,7 +956,9 @@
     "fileAssociation": "Association de fichiers",
     "about": "À propos",
     "checkForUpdates": "Vérifier les mises à jour",
-    "extensionsTitle": "Gérer les extensions"
+    "extensionsTitle": "Gérer les extensions",
+    "virusWarningTitle": "Did your virus scanner give a warning? Read what to do and report it",
+    "virusWarning": "Virus scanner"
   },
   "image": {
     "brightness": "Luminosité",

@@ -1,6 +1,6 @@
 [package]
 name = "open-pdf-studio"
-version = "0.75.0"
+version = "0.76.0"
 description = "A free, open-source PDF annotation editor"
 authors = ["OpenAEC Foundation"]
 license = "LGPL-3.0-or-later"
@@ -39,6 +39,8 @@ zip = "2"
 tauri-plugin-deep-link = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-store = "2"
+# Window size, position and maximised state remembered between sessions (#1025).
+tauri-plugin-window-state = "2"
 # Reads a bitmap off the system clipboard for the screenshot-annotate feature
 # (Windows PrtScn puts the capture on the clipboard). Cross-platform.
 tauri-plugin-clipboard-manager = "2"
@@ -55,8 +57,21 @@ open-pdf-cmyk = { path = "../../open-pdf-cmyk" }
 open-pdf-signatures = { path = "../../open-pdf-signatures" }
 # Documentbeveiliging: AES-256 (V 5 / R 6) instellen, behouden en lezen (#378).
 open-pdf-security = { path = "../../open-pdf-security" }
+# Verliesloze monochroom-hercompressie per beeld (#902): pakken, Flate, CCITT G4.
+# De app-crate bevat alleen de commando-schil in src/monochroom.rs.
+open-pdf-monochrome = { path = "../../open-pdf-monochrome" }
+# PNG naar de streams van een beeld-XObject; de app-crate bevat alleen de
+# commando-schil in src/beeld.rs.
+open-pdf-image = { path = "../../open-pdf-image" }
+open-pdf-scan = { path = "../../open-pdf-scan" }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
-pdfium-render = { version = "0.9.4", features = ["thread_safe", "image_025"] }
+# Bindings voor PDFium 7881: de nieuwste binding die niet nieuwer is dan de
+# meegeleverde PDFium (chromium/8076, binaries/pdfium-runtime.json). De
+# standaard-feature pdfium_latest wijst sinds 0.9.5 naar 8125 en bindt dan bij
+# het laden ook functies die 8076 niet exporteert (FPDF_StructElement_GetRawType):
+# het binden faalt en PDFium blijft weg. Bij een PDFium-revisiewissel hier mee
+# omhoog; scripts/pdfium-runtime.test.mjs bewaakt dat.
+pdfium-render = { version = "0.9.5", default-features = false, features = ["pdfium_7881", "thread_safe", "image_025"] }
 # Ontsleutelen van PDF's met een wachtwoord (src/beveiligde_pdf.rs): een paar
 # PDFium-functies die pdfium-render niet aanbiedt. Zelfde versie als pdfium-render.
 libloading = "0.9"
@@ -65,6 +80,8 @@ clap = { version = "4", features = ["derive"] }
 # OpenAEC Accounts ("Sign in with OpenAEC", accounts.rs): PKCE + OS-keyring
 # token storage + multipart uploads to the Accounts API.
 keyring = { version = "3", features = ["windows-native"] }
+# The OpenAEC account, shared by every OpenAEC tool (src/account.rs).
+openaec-account = { path = "../../openaec-account" }
 sha2 = { version = "0.10", features = ["oid"] }
 # Digitale handtekeningen (#374): RustCrypto op de der 0.7-lijn. pkcs12 0.1,
 # cms 0.2 en x509-cert 0.2 hangen daar zelf aan; niet mengen met der 0.8.
@@ -145,8 +162,6 @@ memchr = "2"
 tesseract-rs = { version = "0.4", default-features = false, features = ["build-tesseract"] }
 
 tauri-plugin-updater = "2"
-# Updates through the OpenAEC Installer on Windows (OpenAEC-Blueprint#33).
-openaec-update = { git = "https://github.com/OpenAEC-Foundation/openaec-installer", rev = "2b66f84" }
 # Drag-out window detach — desktop only (the crate has no mobile platform
 # backend and fails to compile for Android/iOS).
 tauri-plugin-drag = "2.1.1"
@@ -167,6 +182,9 @@ zbus = "5.9"
 # setrlimit(RLIMIT_RTPRIO) bij het starten (src/linux_runtime.rs, #924); staat
 # al in Cargo.lock.
 libc = "0.2"
+# WebKitSettings van elke WebView: 2D-canvasversnelling uit (src/linux_runtime.rs,
+# #924). Dezelfde crate die tauri/wry meebrengen; staat al in Cargo.lock.
+webkit2gtk = "2"
 
 # Win32_Security_Cryptography: het Windows-rootarchief en de gewantrouwde
 # certificaten rechtstreeks en alleen-lezen lezen (handtekeningen), met de
@@ -176,10 +194,19 @@ libc = "0.2"
 # webview2-com + windows: de vensteropname van app_screenshot_view (#583) via
 # ICoreWebView2::CapturePreview (src/webview_opname.rs). Dezelfde versies die
 # wry en tauri al meebrengen; ze staan al in Cargo.lock.
+# fsync-terugval voor volumes die F_FULLFSYNC weigeren (src/atomic_file.rs).
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+
 [target.'cfg(target_os = "windows")'.dependencies]
+dwrote = { version = "=0.11.5", default-features = false }
 webview2-com = "0.38.2"
 windows = { version = "0.61.3", features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_Com_StructuredStorage"] }
-windows-sys ={ version = "0.59", features = ["Win32_Graphics_Printing", "Win32_Graphics_Gdi", "Win32_Storage_Xps", "Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging", "Win32_Security", "Win32_Security_Cryptography", "Win32_System_Registry", "Win32_System_Threading"] }
+windows-sys = { version = "0.59", features = ["Win32_Graphics_Printing", "Win32_Graphics_Gdi", "Win32_Storage_Xps", "Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging", "Win32_Security", "Win32_Security_Cryptography", "Win32_System_Registry", "Win32_System_Threading"] }
+
+# Use each desktop OS font catalogue; no application-private directory scan.
+[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
+font-kit = "=0.14.3"
 
 # De mock-runtime van Tauri, zodat een test een AppHandle kan maken zonder
 # venster (logboek::registreer schrijft daarmee echt een logbestand). Alleen

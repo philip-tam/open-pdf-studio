@@ -30,7 +30,8 @@
     "formRadio": "Lomakkeen valintapainike",
     "screenshot": "Kuvakaappaus",
     "pageLabelPick": "Valitse teksti sivun nimiöön",
-    "proofread": "Oikoluku"
+    "proofread": "Oikoluku",
+    "count": "Laske"
   },
   "toolLabel": "Työkalu:",
   "annotationsLabel": "Merkinnät:",
@@ -42,6 +43,7 @@
   "page": "Sivu",
   "zoomOut": "Loitonna",
   "zoomIn": "Lähennä",
+  "dropHereToDock": "Telakoi välilehti pudottamalla tähän",
   "noDocumentsOpen": "Asiakirjoja ei ole avattu",
   "closeTab": "Sulje",
   "openPdfFile": "Avaa PDF-tiedosto",
@@ -164,5 +166,18 @@
   "sharedReviewTitle": "Merkinnät jaetaan kansion {{folder}} kautta. Avaa jaettu tarkistus napsauttamalla.",
   "sharedReviewError": "Jaettu tarkistus: kansio ei käytettävissä",
   "pdfaReadOnly": "Tämä asiakirja noudattaa {{label}}-standardia ja on avattu vain luku -tilassa muutosten estämiseksi.",
-  "pdfaValidate": "Validoi"
+  "pdfaValidate": "Validoi",
+  "countGroupTip": "Active count group: the next marker goes into this group",
+  "pageScale": {
+    "label": "Scale:",
+    "notSet": "Not set",
+    "document": "{{scale}} (document)",
+    "calibrated": "Calibrated",
+    "titlePage": "Page {{page}} has its own scale {{scale}}. Choose a scale to change it, or Clear Page Scale to use the document scale.",
+    "titleDocument": "Page {{page}} has no scale of its own: the document scale {{scale}} applies. Choose a scale to set one for this page.",
+    "titleNone": "Page {{page}} has no scale. Choose a scale to set one for this page.",
+    "selectionHint": "Applies to the {{count}} selected pages",
+    "clear": "Clear Page Scale",
+    "calibrate": "Scale Calibration..."
+  }
 }

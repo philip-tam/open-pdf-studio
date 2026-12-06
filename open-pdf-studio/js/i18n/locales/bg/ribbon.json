@@ -74,7 +74,14 @@
     "clearPage": "Изчисти страницата",
     "redaction": "Редакция",
     "note": "Бележка",
-    "distance": "Разстояние"
+    "distance": "Разстояние",
+    "link": "Link",
+    "linkTitle": "Insert a hyperlink: select text first, or drag a rectangle on the page",
+    "fontSize": "Size",
+    "fontSizeHint": "Font size of a text box or callout: select one, or choose the Text Box or Callout tool",
+    "linkMore": "More link options",
+    "batchLinks": "Batch links...",
+    "batchLinksTitle": "Create many links at once: find sheet numbers or other terms on all pages and link them to their pages"
   },
   "drawing": {
     "rebarSeriesTitle": "Чертане на серия армировъчни пръти (линия с позициите на прътите и етикет N ⌀ D)",
@@ -211,7 +218,43 @@
     "collectionExplode": "Разглобяване",
     "stretchDragging": "Разтягане: плъзнете — ъглите в прозореца следват курсора",
     "selectAll": "Избиране на всичко",
-    "filletRadiusInvalid": "Закръгляне: въведете радиус, по-голям от 0, напр. 10"
+    "filletRadiusInvalid": "Закръгляне: въведете радиус, по-голям от 0, напр. 10",
+    "wallThickness": "Thickness",
+    "wallThicknessTip": "Thickness of the next wall. A sheet in feet or inches offers US sizes, a metric sheet offers millimetres.",
+    "wallLocationLine": "Location line",
+    "wallLocationLineTip": "Which line the clicks follow, seen along the drawing direction. With Left face the clicked points are the left face of the wall and the wall body lies to the right.",
+    "wallLocationCenter": "Centerline",
+    "wallLocationLeft": "Left face",
+    "wallLocationRight": "Right face",
+    "coordOrigin": "Начало",
+    "wallDoor": "Door in wall",
+    "wallWindow": "Window in wall",
+    "wallOpeningHint": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = mm) + Enter",
+    "wallOpeningHintImperial": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = inches) + Enter",
+    "wallOpeningTyped": "Width: {{width}}",
+    "wallOpeningPointerDoor": "Width {{width}}: click on a wall; the door swings to the side you click",
+    "wallOpeningPointerWindow": "Width {{width}}: click on a wall",
+    "wallOpeningBadWidth": "Not a width: {{text}}. Type e.g. {{example}} and press Enter",
+    "wallOpeningNoWall": "No wall here. Click on a wall, or draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningNoWalls": "This page has no walls yet. Draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningOverlap": "Not placed: the opening would overlap another opening in this wall",
+    "wallOpeningNoFit": "Not placed: an opening of {{width}} does not fit in this wall",
+    "wallOpeningNoFitNoScale": "Not placed: {{width}} does not fit in this wall. No scale set: use {{calibrate}} on the {{tab}} tab",
+    "wallOpeningLayered": "Not placed: this wall is one layer of a layered wall",
+    "wallOpeningNoScale": "This page has no measurement scale. Set it first: {{calibrate}} on the {{tab}} tab",
+    "originHint": "Начало: щракнете върху точката, която става (0, 0)",
+    "countGroupRename": "Rename the active group to this name",
+    "countGroupSize": "Size",
+    "countGroupDelete": "Delete group",
+    "countGroupDeleteConfirm": "Delete the group \"{{name}}\" and its {{count}} markers?",
+    "countGroupDeleteLocked": "The group \"{{name}}\" has locked markers and was not deleted.",
+    "countNew": "Ново броене",
+    "countNewTip": "New count: starts a new group with its own colour; numbering starts again at 1. Earlier counts keep their numbers and colour. While counting: Enter",
+    "countNewName": "Броене",
+    "countNewStarted": "Ново броене: {{name}}",
+    "countDefaultDoors": "Врати",
+    "countDefaultWindows": "Прозорци",
+    "countDefaultSockets": "Контакти"
   },
   "measure": {
     "viewportTitle": "Задаване на мащаб на изгледа",
@@ -367,7 +410,33 @@
     "legendOld": "Само в стария",
     "pair": "Двойка",
     "confidence": "Надеждност",
-    "alignManual": "ръчно"
+    "alignManual": "ръчно",
+    "colourOverlay": "Цветове",
+    "colourOverlayHint": "Показване на двата чертежа един върху друг, всеки в свой цвят",
+    "overlayExport": {
+      "button": "Save overlay as PDF",
+      "hint": "A new PDF of the overlay as it is set up here",
+      "needOverlay": "Choose Overlay or Split line to save the overlay",
+      "current": "Current page…",
+      "all": "All compared pages ({{count}})…",
+      "saved": "Overlay saved",
+      "savedImages": "Overlay saved as page images",
+      "failed": "The overlay could not be saved",
+      "fileSuffix": "overlay"
+    },
+    "precision": "Precision",
+    "precisionHint": "Lower: only larger differences count. Higher: small differences and line edges count too.",
+    "precisionLevel": {
+      "lowest": "Lowest",
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "highest": "Highest"
+    },
+    "selectAll": "Select all",
+    "selectGroup": "Select all of this kind",
+    "selectHint": "Ctrl+click adds or removes a change, Shift+click selects a range, Ctrl+A selects all",
+    "cloudsButton": "Place clouds"
   },
   "organize": {
     "compressLabel": "Компресиране",
@@ -466,7 +535,9 @@
     "sameSize": "Еднакъв размер",
     "flipVertically": "Обръщане вертикално",
     "spaceHorizontally": "Хоризонтално разстояние",
-    "distributeCenter": "Разпределяне в центъра"
+    "distributeCenter": "Разпределяне в центъра",
+    "fitBoxToText": "Fit Box to Text",
+    "fitBoxToTextTip": "Resize the box of the selected text boxes and callouts to fit their text"
   },
   "elementVisibility": {
     "tint": "Цвят",
@@ -483,7 +554,9 @@
     "empty": "В този документ няма анотации.",
     "colCount": "Брой",
     "colVisible": "Вид.",
-    "clearTint": "Изчистване на цвета"
+    "clearTint": "Изчистване на цвета",
+    "pdfContent": "PDF съдържание",
+    "contentEnabled": "Включване на филтрите"
   },
   "tabs": {
     "organize": "Организиране",
@@ -551,7 +624,8 @@
     "screenshotOptions": "Опции за екранна снимка",
     "region": "Област",
     "crop": "Изрязване",
-    "ifcExport": "Запазване като IFC отчет (.ifcreport)"
+    "ifcExport": "Запазване като IFC отчет (.ifcreport)",
+    "rotatePages": "Завъртане на страници"
   },
   "theme": {
     "blue": "Синя",
@@ -608,14 +682,14 @@
     "categories": {
       "nl-ifc-bouw": "NL IFC Строителство",
       "nl-bouwplaats": "NL Строителна площадка",
-      "nen1414-tn": "NL NEN 1414 — Аварийно осветление",
-      "nen1414-tr": "NL NEN 1414 — Отвеждане на дим и топлина",
+      "nen1414-tn": "NL NEN 1414 — Евакуационни пътища",
+      "nen1414-tr": "NL NEN 1414 — Първа помощ и спасяване",
       "nen1414-tb": "NL NEN 1414 — Пожарна защита",
       "nl-elektra": "NL Електро",
       "nl-sanitair": "NL Санитария",
       "gdt-bewerking": "GD&T и механична обработка",
-      "nen1414-tv": "NL NEN 1414 — Вентилация",
-      "nen1414-tw": "NL NEN 1414 — Вода/Спринклери",
+      "nen1414-tv": "NL NEN 1414 — Забранителни знаци",
+      "nen1414-tw": "NL NEN 1414 — Предупреждения",
       "nen1414-td": "NL NEN 1414 — Врати",
       "nen1414-tbk": "NL NEN 1414 — Пожарогасителни системи",
       "nl-keuken": "NL Кухня"
@@ -712,7 +786,8 @@
     "closePalette": "Затваряне на палитрата с инструменти",
     "book": "Книга",
     "continuous": "Непрекъснато",
-    "tagsPanelTitle": "Показване на структурните етикети на документа"
+    "tagsPanelTitle": "Показване на структурните етикети на документа",
+    "drawingToolbar": "Лента с инструменти за рисуване"
   },
   "proofread": {
     "button": "Коригиране",
@@ -815,7 +890,11 @@
     "endArrow": "Крайна стрелка",
     "blendLabel": "Смесване:",
     "open": "Отворена",
-    "strokeOpacity": "Непрозрачност на контура"
+    "strokeOpacity": "Непрозрачност на контура",
+    "noFill": "No fill",
+    "noBorder": "No border",
+    "fontSizeLabel": "Size:",
+    "fontSizeHint": "Font size in points ({{mm}} mm on paper)"
   },
   "workspace": {
     "manage": "Save or manage workspaces...",
@@ -877,7 +956,9 @@
     "fileAssociation": "Асоцииране на файлове",
     "about": "За програмата",
     "checkForUpdates": "Проверка за обновления",
-    "extensionsTitle": "Управление на разширенията"
+    "extensionsTitle": "Управление на разширенията",
+    "virusWarningTitle": "Did your virus scanner give a warning? Read what to do and report it",
+    "virusWarning": "Virus scanner"
   },
   "image": {
     "brightness": "Яркост",

@@ -1,12 +1,13 @@
 export type AnnotationType =
   | 'highlight' | 'textHighlight' | 'textStrikethrough' | 'textUnderline' | 'textSquiggly'
   | 'caret'
+  | 'link'
   | 'draw' | 'line' | 'arrow' | 'box' | 'circle'
   | 'textbox' | 'callout' | 'comment' | 'fileAttachment' | 'stamp' | 'image' | 'signature'
   | 'polygon' | 'cloud' | 'cloudPolyline' | 'polyline' | 'text'
   | 'arc' | 'spline' | 'splineArrow' | 'redaction'
   | 'measureDistance' | 'measureArea' | 'measurePerimeter' | 'measureAngle'
-  | 'filledArea'
+  | 'filledArea' | 'count'
   | 'mask' | 'viewport' | 'scheduleTable' | 'scaleBar'
   | 'scaleRegion'
   | 'parametricSymbol'
@@ -64,6 +65,19 @@ export interface RectAnnotation extends AnnotationBase {
   strokeColor?: string;
 }
 
+/** Hyperlink van de app (#953), zie annotations/link/link-model.js. */
+export interface LinkAnnotation extends RectAnnotation {
+  rects?: Array<{ x: number; y: number; width: number; height: number }>;
+  linkTarget: null
+    | { kind: 'uri'; uri: string }
+    | { kind: 'page'; page: number; fit: 'xyz' | 'fit'; left?: number | null; top?: number | null; zoom?: number | null }
+    | { kind: 'file'; file: string };
+  linkBorder?: 'none' | 'solid' | 'underline';
+  linkHighlight?: 'I' | 'N' | 'O' | 'P';
+  /** pdf.js-id van de link in het geladen bestand (pdf/link-layer.js). */
+  pdfLinkId?: string;
+}
+
 export interface LineAnnotation extends AnnotationBase {
   startX: number;
   startY: number;
@@ -76,7 +90,9 @@ export interface LineAnnotation extends AnnotationBase {
 
 export interface DrawAnnotation extends AnnotationBase {
   path: Point[];
-  /** Pen pressure 0..1 per point of path (pen strokes only, #385). */
+  /** Offsets in path of the second and subsequent strokes of compound ink. */
+  strokeStarts?: number[];
+  /** Pen pressure 0..1 per point of the first stroke (pen strokes only, #385). */
   pressures?: number[];
   /** Width at pressure 0, in percent of lineWidth (5..100). */
   inkMinWidth?: number;
@@ -102,11 +118,13 @@ export interface TextAnnotation extends AnnotationBase {
 }
 
 export interface Leader {
+  anchorNode?: string;
   id: string;
   tipX: number;
   tipY: number;
   kneeX: number;
   kneeY: number;
+  /** 'circle': the round end of a file from before a box had line endings of its own. */
   endStyle?: 'arrow' | 'circle';
 }
 
@@ -117,12 +135,13 @@ export interface TextboxAnnotation extends RectAnnotation {
   fontSize?: number;
   fontFamily?: string;
   leaders?: Leader[];
+  /** Line endings of the leaders (#1349): End on the tip, Start where the line leaves the box. */
+  startHead?: string;
+  endHead?: string;
+  headSize?: number;
 }
 
-export interface CalloutAnnotation extends RectAnnotation {
-  text?: string;
-  fontSize?: number;
-  fontFamily?: string;
+export interface CalloutAnnotation extends TextboxAnnotation {
   arrowX?: number;
   arrowY?: number;
   kneeX?: number;
@@ -203,6 +222,7 @@ export type Annotation = AnnotationBase & {
   endHead?: string;
   headSize?: number;
   // Callout
+  cloudVertex?: number;
   arrowX?: number;
   arrowY?: number;
   kneeX?: number;
@@ -221,6 +241,12 @@ export type Annotation = AnnotationBase & {
   measureName?: string;
   // Meetvlak: de lengte van elke rechte zijde tonen (#536)
   measureShowEdgeLengths?: boolean;
+  /**
+   * Meetvlak: de eenheid waarin de oppervlakte getoond wordt ('ac', 'ha',
+   * 'm²', 'ft²', #1129). Zonder dit veld het kwadraat van de lengte-eenheid;
+   * measureValue en measureUnit blijven altijd in die basis-eenheid.
+   */
+  measureAreaUnit?: string;
   /** Depth in the measurement's unit (#311): length × depth, area × depth. */
   measureDepth?: number;
   // Label position override (absolute coords; defaults to centroid if unset)

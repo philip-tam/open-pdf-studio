@@ -30,7 +30,8 @@
     "formRadio": "לחצן בחירה בטופס",
     "screenshot": "צילום מסך",
     "pageLabelPick": "בחירת טקסט לתווית עמוד",
-    "proofread": "הגהה"
+    "proofread": "הגהה",
+    "count": "ספירה"
   },
   "toolLabel": "כלי:",
   "annotationsLabel": "הערות:",
@@ -42,6 +43,7 @@
   "page": "עמוד",
   "zoomOut": "הקטנה",
   "zoomIn": "הגדלה",
+  "dropHereToDock": "יש לשחרר כאן כדי לעגן את הלשונית",
   "noDocumentsOpen": "לא נפתחו מסמכים",
   "closeTab": "סגירה",
   "openPdfFile": "פתיחת קובץ PDF",
@@ -164,5 +166,18 @@
   "sharedReviewTitle": "ההערות משותפות דרך {{folder}}. לחצו לפתיחת הסקירה המשותפת.",
   "sharedReviewError": "סקירה משותפת: התיקייה אינה זמינה",
   "pdfaReadOnly": "מסמך זה תואם לתקן {{label}} ונפתח לקריאה בלבד כדי למנוע את שינויו.",
-  "pdfaValidate": "אימות"
+  "pdfaValidate": "אימות",
+  "countGroupTip": "Active count group: the next marker goes into this group",
+  "pageScale": {
+    "label": "Scale:",
+    "notSet": "Not set",
+    "document": "{{scale}} (document)",
+    "calibrated": "Calibrated",
+    "titlePage": "Page {{page}} has its own scale {{scale}}. Choose a scale to change it, or Clear Page Scale to use the document scale.",
+    "titleDocument": "Page {{page}} has no scale of its own: the document scale {{scale}} applies. Choose a scale to set one for this page.",
+    "titleNone": "Page {{page}} has no scale. Choose a scale to set one for this page.",
+    "selectionHint": "Applies to the {{count}} selected pages",
+    "clear": "Clear Page Scale",
+    "calibrate": "Scale Calibration..."
+  }
 }

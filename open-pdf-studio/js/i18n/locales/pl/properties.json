@@ -9,7 +9,9 @@
     "measureTitle": "Rzeczywista długość",
     "measureQuestion": "Jaka jest rzeczywista długość tego odcinka?",
     "measuredOnPaper": "Zmierzone na papierze",
-    "computedScale": "Obliczona skala"
+    "computedScale": "Obliczona skala",
+    "width": "Width ({{unit}})",
+    "height": "Height ({{unit}})"
   },
   "measurements": {
     "scale": "Skala",
@@ -46,7 +48,9 @@
     "statusSetBy": "Ustawione przez {{author}} dnia {{date}}",
     "layer": "Warstwa",
     "layerMarkupGroup": "Warstwy adnotacji",
-    "layerDocumentGroup": "Warstwy dokumentu"
+    "layerDocumentGroup": "Warstwy dokumentu",
+    "statusHistory": "Review history:",
+    "statusHistoryStep": "{{status}} by {{author}} on {{date}}"
   },
   "colorNone": "Brak",
   "moreColors": "Więcej Kolorów...",
@@ -71,6 +75,10 @@
     "fillOpacity": "Krycie wypełnienia",
     "strokeOpacity": "Krycie obrysu",
     "borderStyle": "Styl obramowania",
+    "borderEffect": "Border effect",
+    "borderEffectNone": "None",
+    "borderEffectCloud": "Cloud",
+    "cloudArcSize": "Arc size",
     "cross": "Krzyż",
     "crossHint": "Rysuje krzyż wewnątrz prostokąta, okręgu lub elipsy (np. otwór)",
     "lineContinue": "Kontynuuj (linie łańcuchowe)",
@@ -180,6 +188,8 @@
     "leaderDottedDot": "Dotted line with dot"
   },
   "stylePresets": {
+    "stylePainter": "Malarz stylu",
+    "stylePainterHint": "Najedź na adnotacje, aby zastosować skopiowany styl. Esc lub prawy przycisk myszy kończy malowanie.",
     "label": "Styl linii",
     "applyPlaceholder": "Zastosuj styl…",
     "noPresets": "Brak zapisanych stylów",
@@ -259,6 +269,7 @@
     "title": "Tytuł",
     "author": "Autor",
     "subject": "Temat",
+    "keywords": "Słowa kluczowe",
     "creator": "Twórca",
     "producer": "Producent",
     "pdfVersion": "Wersja PDF",
@@ -329,7 +340,8 @@
     "redaction": "Redakcja",
     "scaleBar": "Podziałka liniowa",
     "parametricSymbol": "Symbol parametryczny",
-    "fileAttachment": "Załącznik pliku"
+    "fileAttachment": "Załącznik pliku",
+    "link": "Link"
   },
   "leftPanel": {
     "togglePanel": "Przełącz Panel",
@@ -446,11 +458,13 @@
     "portfolio": "Portfolio PDF",
     "recognizeForm": "Rozpoznaj pola formularza",
     "toolSets": "Zestawy narzędzi",
+    "stamps": "Pieczątki",
     "layersSetDefault": "Ustaw jako domyślne",
     "layersSetDefaultTitle": "Zapisz bieżącą widoczność warstw jako domyślny stan dokumentu. Zostanie zapisana w pliku przy następnym zapisie.",
     "layersDefaultPending": "Stanie się domyślne po zapisaniu",
     "layerLocked": "Warstwa zablokowana: nie można jej włączyć ani wyłączyć",
-    "layerRadioGroup": "Grupa wyboru: włączenie tej warstwy wyłącza pozostałe warstwy grupy"
+    "layerRadioGroup": "Grupa wyboru: włączenie tej warstwy wyłącza pozostałe warstwy grupy",
+    "thumbnailColumns": "Kolumny miniatur"
   },
   "scaleBar": {
     "title": "Podziałka liniowa",
@@ -467,6 +481,9 @@
     "scaleAuto": "Skala dokumentu",
     "scaleTooltip": "Zastąp skalę dla tej adnotacji (jednostki na punkt). Pozostaw puste, aby użyć skali dokumentu/obszaru.",
     "unit": "Jednostka",
+    "areaUnit": "Area unit",
+    "areaUnitAuto": "Follows scale",
+    "areaUnitTooltip": "Unit in which the area is shown, such as acres or hectares. Lengths and edge lengths keep the unit of the scale.",
     "precision": "Dokładność (miejsca dziesiętne)",
     "dimType": "Typ",
     "dimTypeCustom": "Niestandardowy",
@@ -488,7 +505,9 @@
     "depthNone": "Brak",
     "depthTooltip": "Wysokość ściany, grubość stropu itp. w jednostce pomiaru. Długość × głębokość daje powierzchnię, pole × głębokość objętość.",
     "surface": "Powierzchnia",
-    "volume": "Objętość"
+    "volume": "Objętość",
+    "noScaleHint": "This document has no scale yet: the value is not the real size.",
+    "noScaleCalibrate": "Set scale (Calibrate)…"
   },
   "schedules": {
     "title": "Zestawienia",
@@ -511,7 +530,18 @@
     },
     "preview": "Podgląd",
     "exportCsv": "Eksportuj CSV",
-    "workbookBindings": "Powiązania z arkuszem kalkulacyjnym"
+    "workbookBindings": "Powiązania z arkuszem kalkulacyjnym",
+    "importTags": "Import tags from CSV",
+    "importTagsTitle": "Import tags",
+    "importTagsDone": "Tags updated on {{count}} markups.",
+    "importTagsNone": "No tags changed: the file matches the drawing.",
+    "importTagsNotFound": "{{count}} rows refer to markups that are no longer in this document.",
+    "importTagsLocked": "{{count}} markups are locked and were not changed.",
+    "importTagsUnknownCount": "Unknown count categories (not applied): {{names}}",
+    "importTagsNoId": "This file has no ID column. Export the schedule as CSV first, edit it and import that file.",
+    "importTagsNoColumns": "The file has no tag column this schedule can take back (Label, IFC category, Location, Count category).",
+    "importTagsEmpty": "The file is empty.",
+    "importTagsRead": "The file could not be read."
   },
   "wizard": {
     "title": "Kreator zestawień",
@@ -584,7 +614,109 @@
   "wall": {
     "joinAtStart": "Połącz na początku",
     "joinAtEnd": "Połącz na końcu",
-    "joinHint": "Wyłączone: ten koniec ściany nigdy nie jest łączony na ukos, łączony w T ani przycinany do innej ściany; zachowuje prosty koniec tam, gdzie został narysowany."
+    "joinHint": "Wyłączone: ten koniec ściany nigdy nie jest łączony na ukos, łączony w T ani przycinany do innej ściany; zachowuje prosty koniec tam, gdzie został narysowany.",
+    "title": "Wall",
+    "thickness": "Thickness (mm)",
+    "thicknessPreset": "Standard thickness",
+    "thicknessCustom": "Custom",
+    "kinds": {
+      "partition": "partition",
+      "cmu": "CMU"
+    },
+    "material": "Material",
+    "insulationMaterial": "Insulation material",
+    "materials": {
+      "nen47-metselwerk-baksteen": "Brickwork",
+      "nen47-metselwerk-kunststeen": "Sand-lime brick",
+      "nen47-beton-prefab": "Precast concrete",
+      "nen47-beton-gewapend": "Concrete (reinforced)",
+      "isolatie": "Insulation",
+      "none": "No hatch"
+    },
+    "insulation": {
+      "steenwol": "Stone wool",
+      "glaswol": "Glass wool"
+    }
+  },
+  "betonbalk": {
+    "title": "Concrete beam",
+    "profile": "Profile (w×h)",
+    "custom": "Custom…",
+    "width": "Width (mm)",
+    "height": "Height (mm)",
+    "lineStyle": "Line style",
+    "lineSolid": "Solid",
+    "lineDashed": "Dashed (above the view plane)",
+    "showCentreline": "Show centreline",
+    "showTag": "Show tag",
+    "tagText": "Tag text"
+  },
+  "systeemraster": {
+    "title": "System",
+    "systemType": "System type",
+    "manageTypes": "Manage types…",
+    "stripWidthType": "Strip width (mm) — type",
+    "cellXType": "Cell size X (mm) — type",
+    "cellYType": "Cell size Y (mm) — type",
+    "tileWidth": "Tile width (mm)",
+    "tileHeight": "Tile height (mm)",
+    "unconfirmed": "unconfirmed",
+    "addOpening": "Add opening",
+    "edgeProfile": "Edge profile",
+    "edgeProfileType": "Edge profile — type",
+    "edgeProfileSegment": "Edge profile (this segment)",
+    "edgeFromType": "(from type: {{value}})",
+    "edge": {
+      "geen": "None",
+      "hoeklijn": "Angle trim",
+      "schaduwvoeg": "Shadow gap"
+    },
+    "gridAngle": "Grid angle (°)",
+    "centreGrid": "Centre grid",
+    "equalizeX": "Equalize X (edge pieces left = right)",
+    "equalizeY": "Equalize Y (edge pieces top = bottom)",
+    "edgeCondition": "Edge condition",
+    "edgeShowCut": "Show cut tiles",
+    "edgeEnforceMin": "Enforce minimum edge size",
+    "minEdge": "Minimum edge size (mm)",
+    "partPanel": "Part: panel ({{ix}},{{iy}})",
+    "partEdge": "Part: edge segment {{n}}",
+    "partStrip": "Part: strip #{{n}}",
+    "partOpening": "Part: opening",
+    "partLine": "Part: grid line {{direction}} #{{n}}",
+    "vertical": "vertical",
+    "horizontal": "horizontal",
+    "panelType": "Panel type",
+    "componentOption": "Component: {{name}}",
+    "otherComponent": "Other component…",
+    "size": "Size",
+    "deleteToTile": "(Delete = back to tile)",
+    "length": "Length",
+    "strip": "Strip",
+    "stripWidth": "Width: {{mm}} mm",
+    "stripFitting": "(fitting strip)",
+    "stripLength": "Length: {{mm}} mm",
+    "stripPosition": "Position: {{mm}} mm from the edge",
+    "openingSize": "Opening size (mm)",
+    "widthLetter": "W",
+    "heightLetter": "H",
+    "openingPosition": "Position (mm, from top left)",
+    "regime": "Regime",
+    "regimeSmall": "Small (plain hole)",
+    "regimeTrimmer": "Trimmer bar",
+    "regimeHeavy": "Reinforced edge line",
+    "deleteRemovesOpening": "Delete removes the opening",
+    "gridLine": "Grid line",
+    "lineDirection": "Direction: {{value}}",
+    "lineIndex": "Index: {{n}}",
+    "linePosition": "Position: {{mm}} mm from the origin",
+    "edgePieces": "Edge pieces",
+    "edgeUnconfirmed": "unconfirmed (the type is missing a size)",
+    "edgeLeft": "Left: {{value}}",
+    "edgeRight": "Right: {{value}}",
+    "edgeTop": "Top: {{value}}",
+    "edgeBottom": "Bottom: {{value}}",
+    "fullTile": "— (full tile)"
   },
   "tekeninstellingen": {
     "title": "Ustawienia rysunku",
@@ -697,6 +829,7 @@
       "height": "Wysokość",
       "location": "Lokalizacja",
       "locationSource": "Źródło lokalizacji",
+      "layer": "Warstwa",
       "rebarMark": "Numer pręta",
       "rebarDiameter": "Ø",
       "rebarShape": "Kształt gięcia",
@@ -745,7 +878,9 @@
       "scheduleTable": "Tabela ilości",
       "builtinText": "Tekst",
       "rebarPosition": "Pręt zbrojeniowy"
-    }
+    },
+    "configImportFailed": "Nie można zaimportować ustawień ilości. Wybierz prawidłowy, obsługiwany plik konfiguracji.",
+    "configExportFailed": "Nie można wyeksportować ustawień ilości."
   },
   "parametricSymbol": {
     "defaultTitle": "Symbol parametryczny",
@@ -882,7 +1017,9 @@
     "errorFileTooLarge": "Plik jest za duży na zestaw narzędzi.",
     "errorFileInvalid": "Ten plik nie jest prawidłowym zestawem narzędzi.",
     "errorFileNewer": "Ten zestaw narzędzi utworzono w nowszej wersji Open PDF Studio. Zaktualizuj aplikację, aby go zaimportować.",
-    "damagedStatus": "Nie można odczytać zapisanych zestawów narzędzi. Uszkodzony plik zachowano jako „{{name}}”."
+    "damagedStatus": "Nie można odczytać zapisanych zestawów narzędzi. Uszkodzony plik zachowano jako „{{name}}”.",
+    "errorXfdfInvalid": "This file is not a readable XFDF file.",
+    "errorXfdfNoTools": "The XFDF file holds no markups that can become tools (lines, arrows, rectangles, ellipses, polygons, polylines, clouds or measurements)."
   },
   "styleTypeNames": {
     "filledArea": {
@@ -964,10 +1101,39 @@
     "total": "In this group",
     "pieces": "{{count}} pcs",
     "color": "Group color",
-    "name": "Group name"
+    "name": "Group name",
+    "size": "Marker size"
   },
   "sectionOrder": {
     "reset": "Reset section order",
     "dragHint": "Click to collapse or expand. Drag to move the section (or Alt+Up/Down)."
+  },
+  "linePatterns": {
+    "fence-circle": "Ogrodzenie (koło)",
+    "fence-square": "Ogrodzenie (kwadrat)",
+    "gas": "Gaz",
+    "hot-water": "Ciepła woda",
+    "zigzag": "Zygzak",
+    "insulation": "Izolacja",
+    "double": "Podwójna",
+    "tracks": "Tory",
+    "road": "Droga"
+  },
+  "toolSetsBulk": {
+    "exportAll": "Export all tool sets to one file...",
+    "nothingToExport": "There are no tool sets to export.",
+    "exportedStatus": "Tool sets exported: {{count}}",
+    "nothingImported": "No tool sets were imported.",
+    "conflictMessage": "Of the {{total}} tool sets, {{count}} already exist under the same name:",
+    "conflictMore": "and {{count}} more",
+    "conflictSkip": "Keep the existing tool sets (these are not imported)",
+    "conflictOverwrite": "Replace the existing tool sets",
+    "conflictKeepBoth": "Keep both (the imported ones get a new name)",
+    "importedSummary": "Tool sets imported: {{count}} (tools: {{items}})",
+    "replacedSummary": "Existing tool sets replaced: {{count}}",
+    "keptSummary": "Already existed and kept as they were: {{count}}",
+    "skippedItemsSummary": "Tools of a type this version does not know, skipped: {{count}}",
+    "notAddedSummary": "Not added: {{names}}",
+    "failedFiles": "Files that could not be imported:"
   }
 }

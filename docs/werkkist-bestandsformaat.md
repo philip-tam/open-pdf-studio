@@ -34,6 +34,21 @@ wijziging is in een diff goed te lezen.
 `toolSet.name` is de naam van de werkkist (hooguit 120 tekens, witruimte
 samengevoegd). `toolSet.items` is een lijst van hooguit 500 gereedschappen.
 
+## Meer werkkisten in één bestand
+
+**Alle werkkisten exporteren** in het paneel schrijft alle werkkisten naar één
+bestand. Dat bestand heeft `version` `2` en in plaats van `toolSet` de sleutel
+`toolSets`: een lijst van hooguit 200 werkkisten, elk `{ "name": …, "items": [ … ] }`
+zoals hierboven. Een bestand met één werkkist blijft versie `1`, zodat oudere
+versies van de app het blijven lezen; een bestand met `toolSets` weigeren die
+met de melding dat het met een nieuwere versie is gemaakt, in plaats van er
+een deel van in te lezen.
+
+Bij **Importeren** kunnen meer bestanden tegelijk gekozen worden. Bestaan er
+namen al, dan vraagt de app één keer wat daarmee moet gebeuren: de bestaande
+houden, vervangen of beide houden. Is één werkkist in zo'n bestand onbruikbaar,
+dan wordt het hele bestand geweigerd.
+
 ## Een gereedschap (item)
 
 | Sleutel | Waarde |
@@ -81,7 +96,7 @@ punten op schaal 1 (onafhankelijk van de zoomstand).
 | Lijnkoppen | `startHead`, `endHead`, `headSize`, `lineTail` |
 | Arcering en vorm | `hatchPattern`, `hatchColor`, `hatchScale`, `hatchAngle`, `cloudIntensity`, `boxShape` |
 | Tekst van het label | `fontSize`, `fontFamily`, `fontBold`, `fontItalic`, `fontUnderline`, `fontStrikethrough`, `textColor`, `textFontSize`, `textAlign`, `textVAlign`, `textPadding`, `labelColor` |
-| Meten | `measureUnit`, `measurePrecision`, `measureDepth`, `measureName`, `measureShowLabel`, `measureShowEdgeLengths` |
+| Meten | `measureUnit`, `measurePrecision`, `measureDepth`, `measureName`, `measureShowLabel`, `measureShowEdgeLengths`, `measureAreaUnit` |
 | Maatvoering | `dimType`, `dimExtension`, `dimShowUnit`, `dimExtOvershootMm`, `dimExtGapMm`, `dimLineOvershootMm`, `dimOvershootEnds` |
 | Omschrijving en classificatie | `subject`, `ifcCategory` |
 | Wand | `dikteMm`, `isolatieType` |
@@ -140,3 +155,33 @@ gereedschap staan.
 - `version` gaat alleen omhoog als een bestaande sleutel iets anders gaat
   betekenen; een oudere app weigert zo'n bestand dan met een melding in plaats
   van het verkeerd te lezen.
+
+## Importeren uit XFDF
+
+Een werkkist kan ook uit een XFDF-bestand komen (ISO 19444-1, het open
+uitwisselformaat voor markeringen dat veel markeerprogramma's exporteren).
+Plaats in het andere programma één voorbeeldmarkering per gereedschap,
+exporteer die als `.xfdf` en kies het bestand bij *Gereedschapsset
+importeren*. De werkkist krijgt de bestandsnaam als naam.
+
+| XFDF-element | `intent` / `style`        | soort              |
+|--------------|---------------------------|--------------------|
+| `line`       | —, of `head`/`tail` gezet | `line` / `arrow`   |
+| `line`       | `LineArrow`               | `arrow`            |
+| `line`       | `LineDimension`           | `measureDistance`  |
+| `polyline`   | —                         | `polyline`         |
+| `polyline`   | `PolyLineDimension`       | `measurePerimeter` |
+| `polygon`    | —                         | `polygon`          |
+| `polygon`    | `PolygonCloud` of `style="cloudy"` | `cloud`   |
+| `polygon`    | `PolygonDimension`        | `measureArea`      |
+| `square`     | —                         | `box`              |
+| `circle`     | —                         | `circle`           |
+
+Overgenomen worden `color`, `interior-color` (niet bij lijnen), `width`,
+`opacity`, `style="dash"` met `dashes` (gestippeld bij een streep van ten
+hoogste 1), `intensity` van een wolk, `head`/`tail` als pijlpunten, en
+`subject` als naam van het gereedschap. Geometrie, auteur, datums en tekst
+reizen niet mee. Markeringen met precies dezelfde instellingen worden één
+gereedschap; andere elementen (notities, inkt, tekstvakken, stempels) worden
+overgeslagen en geteld. Het resultaat doorloopt dezelfde controles als een
+`.opdstools`-bestand (zie `annotations/tool-sets-xfdf.js`).

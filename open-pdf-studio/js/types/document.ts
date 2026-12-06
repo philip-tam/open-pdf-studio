@@ -21,6 +21,7 @@ export interface MeasureScale {
   pixelsPerUnitY?: number;
   unit: string;
   method: string;
+  overridePdfScale?: boolean;
   scaleRatio: number;
 }
 
@@ -89,11 +90,14 @@ export interface ScrollPosition {
 }
 
 export interface DocumentState {
+  centralReview?: { connected: boolean; busy: boolean; writable: boolean; error: string;
+    pending: number; conflicts: { id: string; ready: boolean; remote: unknown }[] };
   id: string;
   filePath: string | null;
   fileName: string;
   pdfDoc: any; // pdfjs-dist PDFDocumentProxy
   currentPage: number;
+  pendingInitialZoom?: 'page' | 'width' | number;
   scale: number;
   viewMode: 'single' | 'continuous';
   /** Boekweergave (issue #201): continuous met 2-pagina-spreads, pagina 1 rechts. */
@@ -128,6 +132,15 @@ export interface DocumentState {
   readerModeActive: boolean;
   /** Reader Mode: stored position that still has to be shown; blocks saving until applied. */
   _readerRestore?: { page?: number; scale?: number; scrollTop?: number; scrollHeight?: number; viewMode?: string } | null;
+  /** Last view (#1245, js/core/last-view.js): stored view that still has to be shown. */
+  _lastViewRestore?: { page: number; mode?: string; zoom?: number; fit?: string; cx?: number; cy?: number } | null;
+  /** Last view: this document had its one chance at a stored view. */
+  _lastViewDone?: boolean;
+  /** Last view: showing the stored view has begun / is under way. */
+  _lastViewStarted?: boolean;
+  _lastViewRestoring?: boolean;
+  /** Last view: opened for a specific target, which wins over the stored view. */
+  _lastViewExplicit?: boolean;
   /** Reader Mode: a jump to the stored position is under way. */
   _readerRestoring?: boolean;
   pageRotations: Record<number, number>;
@@ -163,6 +176,12 @@ export interface DocumentState {
   /** Schaalcontroles per blad (#629, annotations/schaalcontrole.js); reist mee als
    *  /OPS_ScaleChecks op de pagina (pdf/schaal-in-pdf.js). */
   scaleChecks?: Record<number, Array<Record<string, unknown>>> | null;
+  /** Nulpunt van de coördinaatlabels per blad (annotations/coord-nulpunt.js); reist mee als
+   *  /OPS_CoordOrigin op de pagina (pdf/schaal-in-pdf.js). */
+  coordOrigins?: Record<number, { x: number; y: number; yUp: boolean }> | null;
+  /** Paginaschalen (#1065, pdf/pagina-schalen.js) per 1-gebaseerd paginanummer;
+   *  reizen mee als /VP-viewport met /OPS_Bron /Page (pdf/schaal-in-pdf.js). */
+  pageScales?: Record<number, { scaleRatio: string; unit: string; method: string; alternatives?: string[] }> | null;
   /** Meetschalen uit de PDF zelf (/VP + /Measure), per 1-gebaseerd paginanummer,
    *  in app-ruimte; alleen gelezen (js/pdf/pdf-viewports.js, #400). */
   pdfViewports?: Record<number, Array<{ x: number; y: number; width: number; height: number; pixelsPerUnit: number; unit: string; mmPerPoint: number; ratio: string; name: string }>>;
@@ -173,6 +192,8 @@ export interface DocumentState {
   userUnitsGelezen?: boolean;
   /** Benoemde lijnstijl-presets — persist in de PDF (catalog /OPS_StylePresets). */
   stylePresets: StylePreset[];
+  pdfContentView?: { enabled: boolean; grayscale: number; brightness: number; opacity: number };
+  _contentViewCompletion?: Promise<void>;
   /** Annotatielagen (#468); leeg = alleen de standaardlaag (js/annotations/annotatie-lagen.js). */
   annotationLayers: AnnotationLayer[];
   /** De laag waar nieuwe markeringen op landen; null = de standaardlaag. */

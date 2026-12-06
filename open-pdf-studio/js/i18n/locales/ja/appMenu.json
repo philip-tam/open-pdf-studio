@@ -4,6 +4,8 @@
   "open": "開く",
   "save": "保存",
   "saveAs": "名前を付けて保存...",
+  "saveSuperCloud": "Save in the SuperCloud",
+  "comingSoon": "Coming soon",
   "print": "印刷",
   "import": "インポート",
   "export": "エクスポート",
@@ -12,6 +14,7 @@
   "preferences": "環境設定",
   "about": "バージョン情報",
   "exit": "終了",
+  "closeAll": "すべて閉じる",
   "aboutPanel": {
     "title": "バージョン情報",
     "appName": "PT PDF Studio",
@@ -37,7 +40,23 @@
     "loading": "ノートを読み込み中...",
     "error": "リリースノートを読み込めませんでした",
     "empty": "新しいリリースノートはありません",
-    "noDutchFallback": "このリリースにはまだオランダ語のノートがありません。英語で表示しています。"
+    "noDutchFallback": "このリリースにはまだオランダ語のノートがありません。英語で表示しています。",
+    "noNotes": "No release notes were published for this version.",
+    "needsConnection": "Release notes need an internet connection.",
+    "olderNeedConnection": "Older release notes need an internet connection.",
+    "showOlder": "Show older versions",
+    "loadingOlder": "Loading older versions...",
+    "showFullNotes": "Show the full notes",
+    "newBadge": "New",
+    "notInstalled": "Not installed yet",
+    "statReleaseOne": "1 release",
+    "statReleases": "{{n}} releases",
+    "statItemOne": "1 improvement or fix",
+    "statItems": "{{n}} improvements and fixes",
+    "statAddedOne": "1 new or improved",
+    "statAdded": "{{n}} new or improved",
+    "statFixOne": "1 fix",
+    "statFixes": "{{n}} fixes"
   },
   "openPanel": {
     "title": "開く",
@@ -252,5 +271,7 @@
   "sheetLinks": "図面間リンク",
   "approvalRouting": "承認ルーティング",
   "sharedReview": "共有レビュー",
-  "pdfa": "PDF/A..."
+  "pdfa": "PDF/A...",
+  "exportProfile": "Export profile...",
+  "importProfile": "Import profile..."
 }

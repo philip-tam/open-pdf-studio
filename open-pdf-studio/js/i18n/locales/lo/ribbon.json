@@ -74,7 +74,14 @@
     "clearPage": "ລຶບໝົດໜ້າ",
     "redaction": "ການປິດບັງຂໍ້ມູນ",
     "note": "ບັນທຶກຊ່ວຍຈຳ",
-    "distance": "ໄລຍະຫ່າງ"
+    "distance": "ໄລຍະຫ່າງ",
+    "link": "Link",
+    "linkTitle": "Insert a hyperlink: select text first, or drag a rectangle on the page",
+    "fontSize": "Size",
+    "fontSizeHint": "Font size of a text box or callout: select one, or choose the Text Box or Callout tool",
+    "linkMore": "More link options",
+    "batchLinks": "Batch links...",
+    "batchLinksTitle": "Create many links at once: find sheet numbers or other terms on all pages and link them to their pages"
   },
   "drawing": {
     "rebarSeriesTitle": "ແຕ້ມກຸ່ມເຫຼັກເສີມ (ເສັ້ນພ້ອມຕຳແໜ່ງເຫຼັກ ແລະ ປ້າຍກຳກັບ N ⌀ D)",
@@ -211,7 +218,43 @@
     "collectionExplode": "ແຍກກຸ່ມ",
     "stretchDragging": "ຢຶດເສັ້ນ: ລາກ — ມຸມທີ່ຢູ່ໃນກອບຈະເຄື່ອນຕາມຕົວຊີ້",
     "selectAll": "ເລືອກທັງໝົດ",
-    "filletRadiusInvalid": "ມົນມຸມ: ພິມລັດສະໝີທີ່ຫຼາຍກວ່າ 0, ເຊັ່ນ 10"
+    "filletRadiusInvalid": "ມົນມຸມ: ພິມລັດສະໝີທີ່ຫຼາຍກວ່າ 0, ເຊັ່ນ 10",
+    "wallThickness": "Thickness",
+    "wallThicknessTip": "Thickness of the next wall. A sheet in feet or inches offers US sizes, a metric sheet offers millimetres.",
+    "wallLocationLine": "Location line",
+    "wallLocationLineTip": "Which line the clicks follow, seen along the drawing direction. With Left face the clicked points are the left face of the wall and the wall body lies to the right.",
+    "wallLocationCenter": "Centerline",
+    "wallLocationLeft": "Left face",
+    "wallLocationRight": "Right face",
+    "coordOrigin": "ຈຸດເລີ່ມຕົ້ນ",
+    "wallDoor": "Door in wall",
+    "wallWindow": "Window in wall",
+    "wallOpeningHint": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = mm) + Enter",
+    "wallOpeningHintImperial": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = inches) + Enter",
+    "wallOpeningTyped": "Width: {{width}}",
+    "wallOpeningPointerDoor": "Width {{width}}: click on a wall; the door swings to the side you click",
+    "wallOpeningPointerWindow": "Width {{width}}: click on a wall",
+    "wallOpeningBadWidth": "Not a width: {{text}}. Type e.g. {{example}} and press Enter",
+    "wallOpeningNoWall": "No wall here. Click on a wall, or draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningNoWalls": "This page has no walls yet. Draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningOverlap": "Not placed: the opening would overlap another opening in this wall",
+    "wallOpeningNoFit": "Not placed: an opening of {{width}} does not fit in this wall",
+    "wallOpeningNoFitNoScale": "Not placed: {{width}} does not fit in this wall. No scale set: use {{calibrate}} on the {{tab}} tab",
+    "wallOpeningLayered": "Not placed: this wall is one layer of a layered wall",
+    "wallOpeningNoScale": "This page has no measurement scale. Set it first: {{calibrate}} on the {{tab}} tab",
+    "originHint": "ຈຸດເລີ່ມຕົ້ນ: ກົດຈຸດທີ່ຈະເປັນ (0, 0)",
+    "countGroupRename": "Rename the active group to this name",
+    "countGroupSize": "Size",
+    "countGroupDelete": "Delete group",
+    "countGroupDeleteConfirm": "Delete the group \"{{name}}\" and its {{count}} markers?",
+    "countGroupDeleteLocked": "The group \"{{name}}\" has locked markers and was not deleted.",
+    "countNew": "ການນັບໃໝ່",
+    "countNewTip": "New count: starts a new group with its own colour; numbering starts again at 1. Earlier counts keep their numbers and colour. While counting: Enter",
+    "countNewName": "ການນັບ",
+    "countNewStarted": "ການນັບໃໝ່: {{name}}",
+    "countDefaultDoors": "ປະຕູ",
+    "countDefaultWindows": "ປ່ອງຢ້ຽມ",
+    "countDefaultSockets": "ປລັກໄຟ"
   },
   "measure": {
     "viewportTitle": "ຕັ້ງມາດຕາສ່ວນຊ່ອງມຸມມອງ",
@@ -367,7 +410,33 @@
     "legendOld": "ມີສະເພາະໃນເອກະສານເກົ່າ",
     "pair": "ຄູ່",
     "confidence": "ຄວາມໜ້າເຊື່ອຖື",
-    "alignManual": "ດ້ວຍຕົນເອງ"
+    "alignManual": "ດ້ວຍຕົນເອງ",
+    "colourOverlay": "ສີ",
+    "colourOverlayHint": "ສະແດງແຜນຜັງທັງສອງຊ້ອນກັນ, ແຕ່ລະອັນເປັນສີຂອງມັນເອງ",
+    "overlayExport": {
+      "button": "Save overlay as PDF",
+      "hint": "A new PDF of the overlay as it is set up here",
+      "needOverlay": "Choose Overlay or Split line to save the overlay",
+      "current": "Current page…",
+      "all": "All compared pages ({{count}})…",
+      "saved": "Overlay saved",
+      "savedImages": "Overlay saved as page images",
+      "failed": "The overlay could not be saved",
+      "fileSuffix": "overlay"
+    },
+    "precision": "Precision",
+    "precisionHint": "Lower: only larger differences count. Higher: small differences and line edges count too.",
+    "precisionLevel": {
+      "lowest": "Lowest",
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "highest": "Highest"
+    },
+    "selectAll": "Select all",
+    "selectGroup": "Select all of this kind",
+    "selectHint": "Ctrl+click adds or removes a change, Shift+click selects a range, Ctrl+A selects all",
+    "cloudsButton": "Place clouds"
   },
   "organize": {
     "compressLabel": "ບີບອັດ",
@@ -466,7 +535,9 @@
     "sameSize": "ຂະໜາດເທົ່າກັນ",
     "flipVertically": "ພິກລວງຕັ້ງ",
     "spaceHorizontally": "ແຈກຢາຍໄລຍະຫ່າງລວງນອນ",
-    "distributeCenter": "ແຈກຢາຍຈຸດກາງລວງນອນ"
+    "distributeCenter": "ແຈກຢາຍຈຸດກາງລວງນອນ",
+    "fitBoxToText": "Fit Box to Text",
+    "fitBoxToTextTip": "Resize the box of the selected text boxes and callouts to fit their text"
   },
   "elementVisibility": {
     "tint": "ສີຍ້ອມ",
@@ -483,7 +554,9 @@
     "empty": "ບໍ່ມີຄຳອະທິບາຍປະກອບໃນເອກະສານນີ້.",
     "colCount": "ຈຳນວນ",
     "colVisible": "ເບິ່ງເຫັນ",
-    "clearTint": "ລຶບສີຍ້ອມ"
+    "clearTint": "ລຶບສີຍ້ອມ",
+    "pdfContent": "ເນື້ອຫາ PDF",
+    "contentEnabled": "ເປີດໃຊ້ຕົວກອງການສະແດງ"
   },
   "tabs": {
     "organize": "ແກ້ໄຂ ແລະ ຮວມ PDF",
@@ -551,7 +624,8 @@
     "screenshotOptions": "ຕົວເລືອກການຖ່າຍຮູບໜ້າຈໍ",
     "region": "ພື້ນທີ່ສະເພາະ",
     "crop": "ຕັດຂອບ",
-    "ifcExport": "ບັນທຶກເປັນລາຍງານ IFC (.ifcreport)"
+    "ifcExport": "ບັນທຶກເປັນລາຍງານ IFC (.ifcreport)",
+    "rotatePages": "ໝຸນໜ້າ"
   },
   "theme": {
     "blue": "ສີຟ້າ",
@@ -608,14 +682,14 @@
     "categories": {
       "nl-ifc-bouw": "NL IFC ກໍ່ສ້າງ",
       "nl-bouwplaats": "NL ສະຖານທີ່ກໍ່ສ້າງ",
-      "nen1414-tn": "NL NEN 1414 — ໄຟສຸກເສີນ",
-      "nen1414-tr": "NL NEN 1414 — ການລະບາຍຄວັນ/ຄວາມຮ້ອນ",
+      "nen1414-tn": "NL NEN 1414 — ເສັ້ນທາງໜີໄພ",
+      "nen1414-tr": "NL NEN 1414 — ການປະຖົມພະຍາບານ ແລະ ກູ້ໄພ",
       "nen1414-tb": "NL NEN 1414 — ການປ້ອງກັນອັກຄີໄພ",
       "nl-elektra": "NL ໄຟຟ້າ",
       "nl-sanitair": "NL ສຸຂະພັນ",
       "gdt-bewerking": "GD&T ແລະ ງານເຄື່ອງຈັກ",
-      "nen1414-tv": "NL NEN 1414 — ການລະບາຍອາກາດ",
-      "nen1414-tw": "NL NEN 1414 — ນ້ຳ/ສະປຣິງເກີ",
+      "nen1414-tv": "NL NEN 1414 — ປ້າຍຫ້າມ",
+      "nen1414-tw": "NL NEN 1414 — ຄຳເຕືອນ",
       "nen1414-td": "NL NEN 1414 — ປະຕູ",
       "nen1414-tbk": "NL NEN 1414 — ລະບົບດັບເພີງ",
       "nl-keuken": "NL ເຮືອນຄົວ"
@@ -712,7 +786,8 @@
     "closePalette": "ປິດຖາດເຄື່ອງມື",
     "book": "ແບບປຶ້ມ",
     "continuous": "ຕໍ່ເນື່ອງ",
-    "tagsPanelTitle": "ສະແດງແທັກໂຄງສ້າງຂອງເອກະສານ"
+    "tagsPanelTitle": "ສະແດງແທັກໂຄງສ້າງຂອງເອກະສານ",
+    "drawingToolbar": "ແຖບເຄື່ອງມືແຕ້ມ"
   },
   "proofread": {
     "button": "ກວດທານ",
@@ -815,7 +890,11 @@
     "endArrow": "ຫົວລູກສອນທ້າຍເສັ້ນ",
     "blendLabel": "ການປະສົມສີ:",
     "open": "ເປີດ",
-    "strokeOpacity": "ຄວາມໂປ່ງໃສຂອງເສັ້ນ"
+    "strokeOpacity": "ຄວາມໂປ່ງໃສຂອງເສັ້ນ",
+    "noFill": "No fill",
+    "noBorder": "No border",
+    "fontSizeLabel": "Size:",
+    "fontSizeHint": "Font size in points ({{mm}} mm on paper)"
   },
   "workspace": {
     "manage": "Save or manage workspaces...",
@@ -875,7 +954,9 @@
     "settings": "ການຕັ້ງຄ່າ",
     "about": "ກ່ຽວກັບ",
     "checkForUpdates": "ກວດສອບການອັບເດດ",
-    "extensionsTitle": "ຈັດການສ່ວນຂະຫຍາຍ"
+    "extensionsTitle": "ຈັດການສ່ວນຂະຫຍາຍ",
+    "virusWarningTitle": "Did your virus scanner give a warning? Read what to do and report it",
+    "virusWarning": "Virus scanner"
   },
   "image": {
     "brightness": "ຄວາມສະຫວ່າງ",

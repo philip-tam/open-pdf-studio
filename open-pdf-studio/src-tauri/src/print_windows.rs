@@ -6,19 +6,28 @@
 //! koos (anders de standaard van de driver), met het papier uit de
 //! Pagina-instelling erin en de oriëntatie van de eerste pagina. Pas als een
 //! volgende pagina de andere kant op staat volgt `ResetDCW`, met dezelfde
-//! volledige DEVMODE waarin alleen `dmOrientation` anders is.
+//! volledige DEVMODE waarin alleen `dmOrientation` anders is, en alleen als
+//! die DEVMODE echt anders is.
+//!
+//! Een printer die een document schrijft (behalve de ingebouwde pdf- en
+//! xps-stuurprogramma's van Windows) krijgt geen `ResetDCW` halverwege de
+//! opdracht: één vel en één stand voor de hele opdracht, die van de meeste
+//! pagina's, en de andere pagina's gaan een kwartslag gedraaid op dat vel
+//! (`draaiing_voor_vel`). Zo sturen gewone programma's zo'n printer aan; het
+//! begeleidende programma van sommige PDF-printers liep vast op een
+//! `ResetDC` of een eigen maat midden in een opdracht (issue 699). De
+//! beslissingen staan in `print_plan` (`plan_opdracht`, `reset_nodig`).
 //!
 //! Vroeger ging de DC open zonder DEVMODE en kreeg hij vóór elke pagina een
 //! verder lege `DEVMODEW` via `ResetDCW`. Drivers vullen de lege velden dan
 //! met hun eigen standaard aan en nemen het papier vaak alleen over uit de
 //! DEVMODE waarmee de DC gemaakt is: het papier bleef A4 (issue 406).
 //!
-//! Een printer die een document schrijft in plaats van papier (een
-//! PDF-printer, `schrijft_document`) krijgt voor liggende pagina's niet de
-//! liggende stand maar het liggende vel als eigen maat, met een staande
-//! DEVMODE (`liggend_voor_opdracht`). Een stuurprogramma dat "liggend" als
-//! een staand medium met gedraaide inhoud wegschrijft, krijgt zo een liggend
-//! medium. Neemt het die maat niet over, dan alsnog de liggende stand.
+//! Liggende pagina's krijgen de papiercode met de liggende stand. Alleen een
+//! printer die een document schrijft (een PDF-printer, `schrijft_document`)
+//! krijgt bij een vel zonder standaardmaat het liggende vel als papiersoort
+//! of eigen maat, met een staande DEVMODE (`liggend_voor_opdracht`). Neemt
+//! hij dat niet over, dan alsnog de liggende stand.
 //!
 //! Geeft een driver geen bruikbare DEVMODE, dan blijft die oude weg over als
 //! noodweg (`nood_devmode`), maar altijd mét papier: het gevraagde, of het
@@ -51,7 +60,10 @@ use crate::pdfium_renderer;
 use crate::print_devmode::{
     breed, devmode_voor_opdracht, liggend_voor_opdracht, met_orientatie, DevMode, Printer,
 };
-use crate::print_instelling::{dmpaper, liggend_voor_pagina, meld, papier_uit_maat_mm, Orientatie, Papier};
+use crate::print_instelling::{
+    dmpaper, liggend_voor_pagina, meld, papier_uit_maat_mm, schrijft_document, Orientatie, Papier,
+};
+use crate::print_plan::{plan_opdracht, reset_nodig, reset_tussen_paginas, RESETDC_OMGEVING};
 use crate::print_plaatsing::{
     deel_linksom, deel_op_vel, draai_linksom, draaiing_voor_vel, fijnste_afbeelding_dpi, inhoud_deel, marges_uit_dc,
     passend_in_bedrukbaar, render_dpi, Bedrukbaar, DcRechthoek, DcVel, PaginaDeel, Plaatsing,
@@ -97,27 +109,55 @@ impl Drop for Opdracht {
 
 /// De DEVMODE's voor staande en liggende pagina's van één opdracht.
 ///
-/// De liggende is bij een printer die een document schrijft het liggende vel
-/// als eigen maat met een staande stand (`liggend_voor_opdracht`), en anders
-/// de liggende stand zoals altijd.
+/// De liggende is de papiercode met de liggende stand; alleen bij een printer
+/// die een document schrijft en een vel zonder standaardmaat het liggende vel
+/// als papiersoort of eigen maat met een staande stand
+/// (`liggend_voor_opdracht`).
 pub struct OpdrachtDevmodes {
     pub staand: DevMode,
     pub liggend: DevMode,
+    /// Mag de opdracht tussen pagina's van stand wisselen (`reset_beleid`)?
+    pub reset_tussen_paginas: bool,
 }
 
 impl OpdrachtDevmodes {
     pub fn maak(printer: &str, opgeslagen: Option<&[u8]>, papier: Papier) -> Result<OpdrachtDevmodes, String> {
         let prn = Printer::open(printer)?;
+        let gegevens = prn.stuurprogramma_en_poort();
         let basis = devmode_voor_opdracht(&prn, opgeslagen, papier)?;
         let staand = met_orientatie(&prn, &basis, false);
-        let liggend = liggend_voor_opdracht(&prn, &basis, &staand, papier);
-        Ok(OpdrachtDevmodes { staand, liggend })
+        let liggend = liggend_voor_opdracht(&prn, &basis, &staand, papier, gegevens.as_ref());
+        let reset_tussen_paginas = reset_beleid(printer, gegevens.as_ref());
+        Ok(OpdrachtDevmodes { staand, liggend, reset_tussen_paginas })
         // `prn` gaat hier dicht (Drop).
     }
 
     pub fn voor(&self, liggend: bool) -> &DevMode {
         if liggend { &self.liggend } else { &self.staand }
     }
+
+    /// Zijn de staande en de liggende DEVMODE byte voor byte gelijk (het
+    /// stuurprogramma kent geen stand)? Dan verandert een `ResetDC` niets.
+    pub fn gelijk(&self) -> bool {
+        self.staand.bytes() == self.liggend.bytes()
+    }
+}
+
+/// Mag een opdracht op `printer` tussen pagina's van stand wisselen
+/// (`print_plan::reset_tussen_paginas`)? `gegevens` = stuurprogramma en
+/// poort, `None` als de spooler ze niet gaf: dan als papieren printer.
+fn reset_beleid(printer: &str, gegevens: Option<&(String, String)>) -> bool {
+    let document = gegevens.is_some_and(|(s, p)| schrijft_document(s, p));
+    let omgeving = std::env::var(RESETDC_OMGEVING).ok();
+    let mag = reset_tussen_paginas(document, gegevens.map(|(s, _)| s.as_str()), omgeving.as_deref());
+    meld(&format!(
+        "[print] wisselen tussen pagina's: printer '{printer}' stuurprogramma '{}' document={} {RESETDC_OMGEVING}={} -> {}",
+        gegevens.map_or("-", |(s, _)| s.as_str()),
+        if document { "ja" } else { "nee" },
+        omgeving.as_deref().unwrap_or("-"),
+        if mag { "ResetDC waar de stand wisselt" } else { "één stand voor de hele opdracht" }
+    ));
+    mag
 }
 
 /// Het vel van de DC in mm (breedte x hoogte zoals de DC staat).
@@ -274,19 +314,42 @@ pub fn print_pdf_bestand(
     opgeslagen: Option<&[u8]>,
     uitvoer: Option<&Path>,
 ) -> Result<(), String> {
+    print_pdf_bestand_met_duplex(pad, printer, orientatie, papier, plaatsing,
+        crate::print_duplex::Duplex::Printer, false, opgeslagen, uitvoer)
+}
+
+pub fn print_pdf_bestand_met_duplex(
+    pad: &Path,
+    printer: &str,
+    orientatie: Orientatie,
+    papier: Papier,
+    plaatsing: Plaatsing,
+    duplex: crate::print_duplex::Duplex,
+    vector: bool,
+    opgeslagen: Option<&[u8]>,
+    uitvoer: Option<&Path>,
+) -> Result<(), String> {
     if !pad.is_file() {
         return Err("File does not exist".to_string());
     }
     // Geeft de driver geen bruikbare DEVMODE, dan de noodweg in plaats van
     // helemaal niet printen. Bestaat de printer niet, dan faalt CreateDCW.
     let devmodes = match OpdrachtDevmodes::maak(printer, opgeslagen, papier) {
-        Ok(d) => Some(d),
+        Ok(mut d) => {
+            if duplex != crate::print_duplex::Duplex::Printer {
+                let prn = Printer::open(printer)?;
+                d.staand = crate::print_devmode::met_duplex(&prn, &d.staand, duplex)?;
+                d.liggend = crate::print_devmode::met_duplex(&prn, &d.liggend, duplex)?;
+            }
+            Some(d)
+        },
         Err(e) => {
+            if duplex != crate::print_duplex::Duplex::Printer { return Err(e); }
             log::warn!("[print] geen DEVMODE voor '{printer}': {e}; noodweg via ResetDC");
             None
         }
     };
-    print_met_devmodes(pad, printer, orientatie, papier, plaatsing, devmodes.as_ref(), uitvoer)
+    print_met_devmodes(pad, printer, orientatie, papier, plaatsing, vector, devmodes.as_ref(), uitvoer)
 }
 
 /// De printkern. `devmodes` `None` = de noodweg: DC zonder DEVMODE, papier en
@@ -297,6 +360,7 @@ fn print_met_devmodes(
     orientatie: Orientatie,
     papier: Papier,
     plaatsing: Plaatsing,
+    vector: bool,
     devmodes: Option<&OpdrachtDevmodes>,
     uitvoer: Option<&Path>,
 ) -> Result<(), String> {
@@ -309,6 +373,18 @@ fn print_met_devmodes(
     let bytes = std::fs::read(pad).map_err(|e| format!("Read PDF: {e}"))?;
     let handle = pdfium_renderer::PdfiumDocumentHandle::load_from_bytes(Arc::new(bytes))?;
     let doc = handle.document();
+    // The vector job already contains the selected content laid out on physical sheets.
+    // Use the same PDFium module that owns the document and its page handles.
+    type RenderPage = unsafe extern "system" fn(HDC, *mut std::ffi::c_void, i32, i32, i32, i32, i32, i32) -> i32;
+    let vector_library = if vector {
+        let path = pdfium_renderer::bibliotheek_pad().ok_or("PDFium is unavailable")?;
+        Some(unsafe { libloading::Library::new(path) }.map_err(|e| e.to_string())?)
+    } else {
+        None
+    };
+    let render_vector = vector_library.as_ref().map(|lib| unsafe {
+        lib.get::<RenderPage>(b"FPDF_RenderPage\0")
+    }).transpose().map_err(|e| e.to_string())?;
     let page_count = {
         let _guard = pdfium_renderer::inproc_guard();
         doc.pages().len() as u32
@@ -317,13 +393,21 @@ fn print_met_devmodes(
         return Err("PDF has no pages".to_string());
     }
 
-    // Oriëntatie per pagina uit de paginamaat, zonder te renderen: die van de
-    // eerste pagina moet er al zijn voordat de DC bestaat.
-    let liggend_voor = |i: u32| -> Result<bool, String> {
-        let (w, h) = pdfium_renderer::page_size_pt(doc, i)?;
-        Ok(liggend_voor_pagina(orientatie, w, h))
+    // Oriëntatie per pagina uit de paginamaat, zonder te renderen: het plan
+    // (welk vel elke pagina krijgt, en of de opdracht tussen pagina's van
+    // stand wisselt) moet er al zijn voordat de DC bestaat.
+    let liggend: Vec<bool> = (0..page_count)
+        .map(|i| {
+            let (w, h) = pdfium_renderer::page_size_pt(doc, i)?;
+            Ok(liggend_voor_pagina(orientatie, w, h))
+        })
+        .collect::<Result<_, String>>()?;
+    let reset_mag = match devmodes {
+        Some(d) => d.reset_tussen_paginas,
+        None => reset_beleid(printer, Printer::open(printer).ok().and_then(|p| p.stuurprogramma_en_poort()).as_ref()),
     };
-    let eerste_liggend = liggend_voor(0)?;
+    let plan = plan_opdracht(&liggend, reset_mag, devmodes.is_some_and(|d| d.gelijk()));
+    let eerste_liggend = plan.begin_liggend;
 
     let printer_w = breed(printer);
     let begin_devmode = devmodes.map_or(std::ptr::null(), |d| d.voor(eerste_liggend).ptr());
@@ -351,11 +435,12 @@ fn print_met_devmodes(
     let eerste_vel = dc_vel(hdc);
     meld(&format!(
         "[print] opdracht: printer '{printer}' papier={} stand={orientatie:?} plaatsing={plaatsing:?} \
-         pagina's={page_count} devmode={} eerste-pagina={} | DC-vel {dc_b:.1} x {dc_h:.1} mm ({}) \
+         pagina's={page_count} devmode={} begin={} wisselen={} | DC-vel {dc_b:.1} x {dc_h:.1} mm ({}) \
          bedrukbaar {} x {} px, {} x {} dpi",
         papier.sleutel(),
         if devmodes.is_some() { "volledig" } else { "noodweg" },
         if eerste_liggend { "liggend" } else { "staand" },
+        if plan.reset_mag { "ja" } else { "nee" },
         if dc_b > dc_h { "liggend" } else { "staand" },
         eerste_vel.bedrukbaar.0,
         eerste_vel.bedrukbaar.1,
@@ -382,15 +467,19 @@ fn print_met_devmodes(
     let scale = (dpi.min(300) as f32) / 72.0;
 
     for i in 0..page_count {
-        // Papier alleen omdraaien als deze pagina de andere kant op staat;
-        // tussen pagina's, vóór StartPage. Noodweg: ook vóór de eerste pagina
-        // als er een papier gevraagd is.
-        let liggend = if i == 0 { eerste_liggend } else { liggend_voor(i)? };
-        let reset = match &stand {
-            Stand::Volledig(d) => (liggend != dc_liggend).then(|| unsafe { ResetDCW(hdc, d.voor(liggend).ptr()) }),
-            Stand::Nood { papier: code, eerst_zetten } => (liggend != dc_liggend || (i == 0 && *eerst_zetten))
-                .then(|| unsafe { ResetDCW(hdc, &nood_devmode(printer, *code, liggend)) }),
-        };
+        // Het vel uit het plan; alleen omdraaien als het plan dat vraagt en de
+        // DC nu de andere kant op staat (`reset_nodig`), tussen pagina's, vóór
+        // StartPage. Noodweg: ook vóór de eerste pagina als er een papier
+        // gevraagd is. Staat de pagina zelf de andere kant op dan het vel, dan
+        // draait het beeld hieronder (`draaiing_voor_vel`).
+        let liggend = plan.paginas[i as usize].liggend_vel;
+        let nood_papier_zetten = matches!(stand, Stand::Nood { eerst_zetten: true, .. });
+        let reset = reset_nodig(i as usize, liggend, dc_liggend, plan.reset_mag, nood_papier_zetten).then(|| {
+            match &stand {
+                Stand::Volledig(d) => unsafe { ResetDCW(hdc, d.voor(liggend).ptr()) },
+                Stand::Nood { papier: code, .. } => unsafe { ResetDCW(hdc, &nood_devmode(printer, *code, liggend)) },
+            }
+        });
         match reset {
             // De driver weigerde; de pagina gaat met de vorige stand mee in
             // plaats van de opdracht af te breken.
@@ -411,6 +500,30 @@ fn print_met_devmodes(
         }
         // Het vel na een eventuele ResetDC opnieuw lezen.
         let vel = dc_vel(hdc);
+
+        if let Some(render) = &render_vector {
+            use pdfium_render::prelude::PdfiumLibraryBindingsAccessor;
+            let _guard = pdfium_renderer::inproc_guard();
+            let page = doc.pages().get(i as i32).map_err(|e| e.to_string())?;
+            let size = (page.width().value as f64, page.height().value as f64);
+            let rotation = draaiing_voor_vel(size, &vel);
+            let paper = if rotation == 0 { size } else { (size.1, size.0) };
+            let full = PaginaDeel { x: 0.0, y: 0.0, breedte: paper.0, hoogte: paper.1 };
+            let dest = deel_op_vel(paper, full, &vel);
+            let page_handle = page.bindings().get_handle_from_page(&page);
+            const FPDF_PRINTING: i32 = 0x800;
+            if unsafe { StartPage(hdc) } <= 0 {
+                return Err(format!("StartPage failed (page {})", i + 1));
+            }
+            if unsafe { render(hdc, page_handle.cast(), dest.x, dest.y, dest.breedte,
+                dest.hoogte, rotation / 90, FPDF_PRINTING) } == 0 {
+                return Err(format!("Vector printing failed (page {})", i + 1));
+            }
+            if unsafe { EndPage(hdc) } <= 0 {
+                return Err(format!("EndPage failed (page {})", i + 1));
+            }
+            continue;
+        }
 
         let beeld = match plaatsing {
             Plaatsing::Passend => {
@@ -1025,6 +1138,38 @@ mod proef {
         (m.0 - verwacht.0).abs() <= 3.0 && (m.1 - verwacht.1).abs() <= 3.0
     }
 
+    /// Print only to a file through a virtual PDF driver. A vector-only input
+    /// must still contain vector drawing operators after the Windows spooler.
+    #[test]
+    #[ignore = "requires a local virtual PDF printer"]
+    fn selected_area_spools_vector_paths() {
+        let queue = alle_printers().into_iter()
+            .find(|name| drivernaam(name).is_some_and(|d| d.eq_ignore_ascii_case(PROEF_DRIVER)))
+            .expect("virtual PDF printer");
+        init_pdfium();
+        std::fs::create_dir_all(proefmap()).unwrap();
+        let source = uitvoerpad("vector-area-source.pdf");
+        let output = uitvoerpad("vector-area-output.pdf");
+        maak_pdf(&source, &[(595, 842)]);
+        let mut drawing = lopdf::Document::load(&source).unwrap();
+        let source_page = drawing.get_pages()[&1];
+        // A 100 mm reference segment, in points, for scale measurement in the spool output.
+        drawing.add_page_contents(source_page, b"q 1 0 0 RG 1 w 30 300 m 313.46457 300 l S Q".to_vec()).unwrap();
+        drawing.save(&source).unwrap();
+        print_pdf_bestand_met_duplex(&source, &queue, Orientatie::Staand, Papier::A4,
+            Plaatsing::Vel, crate::print_duplex::Duplex::Printer, true, None, Some(&output))
+            .expect("spool vector drawing");
+        wacht_op_pdf(&output);
+        let pdf = lopdf::Document::load(&output).unwrap();
+        assert!(pdf.objects.values().all(|obj| {
+            obj.as_stream().ok().and_then(|s| s.dict.get(b"Subtype").ok())
+                .and_then(|v| v.as_name().ok()) != Some(b"Image")
+        }), "the vector sheet was rasterized");
+        let page = *pdf.get_pages().get(&1).expect("printed page");
+        let ops = lopdf::content::Content::decode(&pdf.get_page_content(page).unwrap()).unwrap();
+        assert!(ops.operations.iter().any(|op| matches!(op.operator.as_str(), "l" | "re" | "Do")));
+    }
+
     /// (b) Eind-tot-eind op de virtuele PDF-printer, met uitvoerbestand.
     #[test]
     #[ignore]
@@ -1137,7 +1282,7 @@ mod proef {
         println!("\nNOODWEG (print_met_devmodes zonder DEVMODE) naar {}", proefmap().display());
         let nood = |naam: &str, bron: &Path, orientatie: Orientatie, papier: Papier| {
             let uit = uitvoerpad(naam);
-            print_met_devmodes(bron, PROEF_PRINTER, orientatie, papier, Plaatsing::Passend, None, Some(&uit)).expect("printen");
+            print_met_devmodes(bron, PROEF_PRINTER, orientatie, papier, Plaatsing::Passend, false, None, Some(&uit)).expect("printen");
             wacht_op_pdf(&uit)
         };
         controleer(

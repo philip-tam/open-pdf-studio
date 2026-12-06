@@ -74,7 +74,14 @@
     "clearPage": "پاک کردن صفحه",
     "redaction": "حذف محرمانه",
     "note": "یادداشت",
-    "distance": "فاصله"
+    "distance": "فاصله",
+    "link": "Link",
+    "linkTitle": "Insert a hyperlink: select text first, or drag a rectangle on the page",
+    "fontSize": "Size",
+    "fontSizeHint": "Font size of a text box or callout: select one, or choose the Text Box or Callout tool",
+    "linkMore": "More link options",
+    "batchLinks": "Batch links...",
+    "batchLinksTitle": "Create many links at once: find sheet numbers or other terms on all pages and link them to their pages"
   },
   "drawing": {
     "rebarSeriesTitle": "رسم سری میلگرد (خطی با موقعیت میلگردها و برچسب N ⌀ D)",
@@ -211,7 +218,43 @@
     "collectionExplode": "تجزیه",
     "stretchDragging": "کشیدن: بکشید — گوشه‌های داخل پنجره نشانگر را دنبال می‌کنند",
     "selectAll": "انتخاب همه",
-    "filletRadiusInvalid": "گرد کردن گوشه: شعاعی بزرگ‌تر از 0 وارد کنید، مثلاً 10"
+    "filletRadiusInvalid": "گرد کردن گوشه: شعاعی بزرگ‌تر از 0 وارد کنید، مثلاً 10",
+    "wallThickness": "Thickness",
+    "wallThicknessTip": "Thickness of the next wall. A sheet in feet or inches offers US sizes, a metric sheet offers millimetres.",
+    "wallLocationLine": "Location line",
+    "wallLocationLineTip": "Which line the clicks follow, seen along the drawing direction. With Left face the clicked points are the left face of the wall and the wall body lies to the right.",
+    "wallLocationCenter": "Centerline",
+    "wallLocationLeft": "Left face",
+    "wallLocationRight": "Right face",
+    "coordOrigin": "مبدأ",
+    "wallDoor": "Door in wall",
+    "wallWindow": "Window in wall",
+    "wallOpeningHint": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = mm) + Enter",
+    "wallOpeningHintImperial": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = inches) + Enter",
+    "wallOpeningTyped": "Width: {{width}}",
+    "wallOpeningPointerDoor": "Width {{width}}: click on a wall; the door swings to the side you click",
+    "wallOpeningPointerWindow": "Width {{width}}: click on a wall",
+    "wallOpeningBadWidth": "Not a width: {{text}}. Type e.g. {{example}} and press Enter",
+    "wallOpeningNoWall": "No wall here. Click on a wall, or draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningNoWalls": "This page has no walls yet. Draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningOverlap": "Not placed: the opening would overlap another opening in this wall",
+    "wallOpeningNoFit": "Not placed: an opening of {{width}} does not fit in this wall",
+    "wallOpeningNoFitNoScale": "Not placed: {{width}} does not fit in this wall. No scale set: use {{calibrate}} on the {{tab}} tab",
+    "wallOpeningLayered": "Not placed: this wall is one layer of a layered wall",
+    "wallOpeningNoScale": "This page has no measurement scale. Set it first: {{calibrate}} on the {{tab}} tab",
+    "originHint": "مبدأ: روی نقطه‌ای که (0, 0) می‌شود کلیک کنید",
+    "countGroupRename": "Rename the active group to this name",
+    "countGroupSize": "Size",
+    "countGroupDelete": "Delete group",
+    "countGroupDeleteConfirm": "Delete the group \"{{name}}\" and its {{count}} markers?",
+    "countGroupDeleteLocked": "The group \"{{name}}\" has locked markers and was not deleted.",
+    "countNew": "شمارش جدید",
+    "countNewTip": "New count: starts a new group with its own colour; numbering starts again at 1. Earlier counts keep their numbers and colour. While counting: Enter",
+    "countNewName": "شمارش",
+    "countNewStarted": "شمارش جدید: {{name}}",
+    "countDefaultDoors": "درها",
+    "countDefaultWindows": "پنجره‌ها",
+    "countDefaultSockets": "پریزها"
   },
   "measure": {
     "viewportTitle": "تنظیم مقیاس دریچه دید",
@@ -367,7 +410,33 @@
     "legendOld": "فقط در قدیمی",
     "pair": "جفت",
     "confidence": "اطمینان",
-    "alignManual": "دستی"
+    "alignManual": "دستی",
+    "colourOverlay": "رنگ‌ها",
+    "colourOverlayHint": "هر دو نقشه را روی هم نشان بده، هرکدام با رنگ خودش",
+    "overlayExport": {
+      "button": "Save overlay as PDF",
+      "hint": "A new PDF of the overlay as it is set up here",
+      "needOverlay": "Choose Overlay or Split line to save the overlay",
+      "current": "Current page…",
+      "all": "All compared pages ({{count}})…",
+      "saved": "Overlay saved",
+      "savedImages": "Overlay saved as page images",
+      "failed": "The overlay could not be saved",
+      "fileSuffix": "overlay"
+    },
+    "precision": "Precision",
+    "precisionHint": "Lower: only larger differences count. Higher: small differences and line edges count too.",
+    "precisionLevel": {
+      "lowest": "Lowest",
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "highest": "Highest"
+    },
+    "selectAll": "Select all",
+    "selectGroup": "Select all of this kind",
+    "selectHint": "Ctrl+click adds or removes a change, Shift+click selects a range, Ctrl+A selects all",
+    "cloudsButton": "Place clouds"
   },
   "organize": {
     "compressLabel": "فشرده‌سازی",
@@ -466,7 +535,9 @@
     "sameSize": "اندازه یکسان",
     "flipVertically": "وارونه عمودی",
     "spaceHorizontally": "فاصله‌گذاری افقی",
-    "distributeCenter": "توزیع وسط"
+    "distributeCenter": "توزیع وسط",
+    "fitBoxToText": "Fit Box to Text",
+    "fitBoxToTextTip": "Resize the box of the selected text boxes and callouts to fit their text"
   },
   "elementVisibility": {
     "tint": "رنگ",
@@ -483,7 +554,9 @@
     "empty": "هیچ حاشیه‌نویسی‌ای در این سند وجود ندارد.",
     "colCount": "تعداد",
     "colVisible": "نمایان",
-    "clearTint": "پاک کردن رنگ"
+    "clearTint": "پاک کردن رنگ",
+    "pdfContent": "محتوای PDF",
+    "contentEnabled": "فعال‌سازی فیلترهای نمایش"
   },
   "tabs": {
     "organize": "سازمان‌دهی",
@@ -551,7 +624,8 @@
     "screenshotOptions": "گزینه‌های تصویر از صفحه",
     "region": "ناحیه",
     "crop": "برش",
-    "ifcExport": "ذخیره به‌صورت گزارش IFC (.ifcreport)"
+    "ifcExport": "ذخیره به‌صورت گزارش IFC (.ifcreport)",
+    "rotatePages": "چرخش صفحه‌ها"
   },
   "theme": {
     "blue": "آبی",
@@ -608,14 +682,14 @@
     "categories": {
       "nl-ifc-bouw": "NL IFC ساختمان",
       "nl-bouwplaats": "NL کارگاه ساختمانی",
-      "nen1414-tn": "NL NEN 1414 — روشنایی اضطراری",
-      "nen1414-tr": "NL NEN 1414 — تخلیه دود/گرما",
+      "nen1414-tn": "NL NEN 1414 — مسیرهای خروج اضطراری",
+      "nen1414-tr": "NL NEN 1414 — کمک‌های اولیه و نجات",
       "nen1414-tb": "NL NEN 1414 — حفاظت در برابر آتش",
       "nl-elektra": "NL برق",
       "nl-sanitair": "NL بهداشتی",
       "gdt-bewerking": "GD&T و ماشین‌کاری",
-      "nen1414-tv": "NL NEN 1414 — تهویه",
-      "nen1414-tw": "NL NEN 1414 — آب/اسپرینکلر",
+      "nen1414-tv": "NL NEN 1414 — علائم ممنوعیت",
+      "nen1414-tw": "NL NEN 1414 — هشدارها",
       "nen1414-td": "NL NEN 1414 — درها",
       "nen1414-tbk": "NL NEN 1414 — سیستم‌های اطفاء",
       "nl-keuken": "NL آشپزخانه"
@@ -712,7 +786,8 @@
     "closePalette": "بستن پالت ابزار",
     "book": "کتاب",
     "continuous": "پیوسته",
-    "tagsPanelTitle": "نمایش برچسب‌های ساختاری سند"
+    "tagsPanelTitle": "نمایش برچسب‌های ساختاری سند",
+    "drawingToolbar": "نوار ابزار ترسیم"
   },
   "proofread": {
     "button": "بازبینی متن",
@@ -815,7 +890,11 @@
     "endArrow": "فلش پایان",
     "blendLabel": "ترکیب:",
     "open": "باز",
-    "strokeOpacity": "شفافیت خط"
+    "strokeOpacity": "شفافیت خط",
+    "noFill": "No fill",
+    "noBorder": "No border",
+    "fontSizeLabel": "Size:",
+    "fontSizeHint": "Font size in points ({{mm}} mm on paper)"
   },
   "workspace": {
     "manage": "Save or manage workspaces...",
@@ -877,7 +956,9 @@
     "fileAssociation": "اقتران فایل",
     "about": "درباره",
     "checkForUpdates": "بررسی به‌روزرسانی‌ها",
-    "extensionsTitle": "مدیریت افزونه‌ها"
+    "extensionsTitle": "مدیریت افزونه‌ها",
+    "virusWarningTitle": "Did your virus scanner give a warning? Read what to do and report it",
+    "virusWarning": "Virus scanner"
   },
   "image": {
     "brightness": "روشنایی",

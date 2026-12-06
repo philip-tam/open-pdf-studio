@@ -14,6 +14,22 @@ import { systeemrasterBuildOpts } from './systeemraster-scale.js';
 import { spreidMaatgrepen, kiesGreep, MIN_GREEPKADER_PX } from './greep-keuze.js';
 import { RECHTHOEK_VORMEN } from './minimummaat.js';
 import { isBewerkbareVeelhoek, veelhoekPunten } from './veelhoek-punten.js';
+import { padOngedraaid } from './curve-shape.js';
+
+// Stuurpunten van de krommen van een polylijn of veelhoek (#1169): een greep
+// per krom uiteinde, in de ongedraaide ruimte van de vorm (de draaiing van
+// een veelhoek komt er aan het eind van getAnnotationHandles overheen).
+function _stuurpuntGrepen(annotation, hs, handles) {
+  const pad = padOngedraaid(annotation);
+  if (!pad || !pad.curves) return;
+  const n = pad.points.length;
+  pad.curves.forEach((s, i) => {
+    if (!s) return;
+    const a = pad.points[i], b = pad.points[(i + 1) % n];
+    handles.push({ type: `${HANDLE_TYPES.CURVE_HANDLE}_${i}_1`, x: a.x + s.c1x - hs / 2, y: a.y + s.c1y - hs / 2, isCurveHandle: true });
+    handles.push({ type: `${HANDLE_TYPES.CURVE_HANDLE}_${i}_2`, x: b.x + s.c2x - hs / 2, y: b.y + s.c2y - hs / 2, isCurveHandle: true });
+  });
+}
 
 // Het vak waar de acht maatgrepen omheen staan (lokale, ongedraaide ruimte),
 // of null voor vormen zonder zo'n vak. Dient voor het uitwijken van de grepen
@@ -106,6 +122,7 @@ function getAnnotationCenter(annotation) {
     case 'scaleBar':
     case 'scheduleTable':
     case 'redaction':
+    case 'link':
     case 'parametricSymbol':
     case 'vectorSnippet':
       return {
@@ -197,6 +214,7 @@ export function getAnnotationHandles(annotation, scale = 1) {
     veelhoekPunten(annotation).forEach((p, i) => {
       handles.push({ type: HANDLE_TYPES.POLYLINE_NODE, x: p.x - hs/2, y: p.y - hs/2, nodeIndex: i });
     });
+    _stuurpuntGrepen(annotation, hs, handles);
     handles.push({
       type: HANDLE_TYPES.RECT_CENTER,
       x: annotation.x + annotation.width/2 - hs/2,
@@ -233,61 +251,6 @@ export function getAnnotationHandles(annotation, scale = 1) {
       // Rotation handle (above the shape)
       handles.push({ type: HANDLE_TYPES.ROTATE, x: annotation.x + annotation.width/2 - hs/2, y: annotation.y - 25 / scale - hs/2 });
 
-      // Textbox leader handles + add button
-      if (annotation.type === 'textbox') {
-        // 16x16 button at top-right outside the box
-        const btnSize = 16 / scale;
-        const btnGap = 16 / scale;
-        const addX = annotation.x + annotation.width + btnGap;
-        const addY = annotation.y - btnSize - 4 / scale;
-        handles.push({
-          type: HANDLE_TYPES.LEADER_ADD,
-          x: addX,
-          y: addY,
-          w: btnSize,
-          h: btnSize,
-          isLeaderUI: true,
-        });
-
-        if (Array.isArray(annotation.leaders)) {
-          for (const leader of annotation.leaders) {
-            // Tip handle (square)
-            handles.push({
-              type: `${HANDLE_TYPES.LEADER_TIP}_${leader.id}`,
-              x: leader.tipX - hs / 2,
-              y: leader.tipY - hs / 2,
-              isLeaderHandle: true,
-              leaderId: leader.id,
-            });
-            // Knee handle (slightly smaller — same width but flagged)
-            handles.push({
-              type: `${HANDLE_TYPES.LEADER_KNEE}_${leader.id}`,
-              x: leader.kneeX - hs / 2,
-              y: leader.kneeY - hs / 2,
-              isLeaderHandle: true,
-              isLeaderKnee: true,
-              leaderId: leader.id,
-            });
-            // Delete (×) button at tip + 14 px along (tip - knee) direction
-            const dx = leader.tipX - leader.kneeX;
-            const dy = leader.tipY - leader.kneeY;
-            const len = Math.sqrt(dx * dx + dy * dy) || 1;
-            const off = 14 / scale;
-            const dxX = leader.tipX + (dx / len) * off;
-            const dxY = leader.tipY + (dy / len) * off;
-            const delSize = 14 / scale;
-            handles.push({
-              type: `${HANDLE_TYPES.LEADER_DELETE}_${leader.id}`,
-              x: dxX - delSize / 2,
-              y: dxY - delSize / 2,
-              w: delSize,
-              h: delSize,
-              isLeaderUI: true,
-              leaderId: leader.id,
-            });
-          }
-        }
-      }
       break;
 
     case 'callout':
@@ -529,6 +492,8 @@ export function getAnnotationHandles(annotation, scale = 1) {
           handles.push({ type: HANDLE_TYPES.POLYLINE_NODE, x: p.x - hs/2, y: p.y - hs/2, nodeIndex: i });
         });
       }
+      // Stuurpunten van krommen (#1169).
+      if (annotation.type === 'polyline') _stuurpuntGrepen(annotation, hs, handles);
       // Free-angle rotate handle above closed area polygons (drag to rotate)
       if (isPointPolygon(annotation) && annotation.height != null) {
         handles.push({ type: HANDLE_TYPES.ROTATE, x: annotation.x + annotation.width/2 - hs/2, y: annotation.y - 25 / scale - hs/2 });
@@ -697,6 +662,11 @@ export function getAnnotationHandles(annotation, scale = 1) {
     // Vectorknipsel: schalen zoals een afbeelding. Geen draaigreep — de
     // draaiing van een los knipsel komt niet in het bestand.
     case 'vectorSnippet':
+    case 'link':
+      // Hyperlink (#953) op tekst: alleen verplaatsen, zoals een tekstmarkering.
+      // Een getrokken vak heeft dezelfde grepen als een redactievlak.
+      if (Array.isArray(annotation.rects) && annotation.rects.length > 0) break;
+      // falls through
     case 'redaction':
       // Corner and edge handles for resize (no rotation)
       handles.push({ type: HANDLE_TYPES.TOP_LEFT, x: annotation.x - hs/2, y: annotation.y - hs/2 });
@@ -749,6 +719,62 @@ export function getAnnotationHandles(annotation, scale = 1) {
         handles.push({ type: HANDLE_TYPES.RIGHT, x: ax + aw - hs/2, y: ay + ah/2 - hs/2 });
       }
       break;
+  }
+
+  // Textbox leader handles + add button
+  if (annotation.type === 'textbox' || annotation.type === 'callout') {
+    // 16x16 button at top-right outside the box
+    const btnSize = 16 / scale;
+    const btnGap = 16 / scale;
+    const addX = annotation.x + (annotation.width || 150) + btnGap;
+    const addY = annotation.y - btnSize - 4 / scale;
+    handles.push({
+      type: HANDLE_TYPES.LEADER_ADD,
+      x: addX,
+      y: addY,
+      w: btnSize,
+      h: btnSize,
+      isLeaderUI: true,
+    });
+
+    if (Array.isArray(annotation.leaders)) {
+      for (const leader of annotation.leaders) {
+        // Tip handle (square)
+        handles.push({
+          type: `${HANDLE_TYPES.LEADER_TIP}_${leader.id}`,
+          x: leader.tipX - hs / 2,
+          y: leader.tipY - hs / 2,
+          isLeaderHandle: true,
+          leaderId: leader.id,
+        });
+        // Knee handle (slightly smaller — same width but flagged)
+        handles.push({
+          type: `${HANDLE_TYPES.LEADER_KNEE}_${leader.id}`,
+          x: leader.kneeX - hs / 2,
+          y: leader.kneeY - hs / 2,
+          isLeaderHandle: true,
+          isLeaderKnee: true,
+          leaderId: leader.id,
+        });
+        // Delete (×) button at tip + 14 px along (tip - knee) direction
+        const dx = leader.tipX - leader.kneeX;
+        const dy = leader.tipY - leader.kneeY;
+        const len = Math.sqrt(dx * dx + dy * dy) || 1;
+        const off = 14 / scale;
+        const dxX = leader.tipX + (dx / len) * off;
+        const dxY = leader.tipY + (dy / len) * off;
+        const delSize = 14 / scale;
+        handles.push({
+          type: `${HANDLE_TYPES.LEADER_DELETE}_${leader.id}`,
+          x: dxX - delSize / 2,
+          y: dxY - delSize / 2,
+          w: delSize,
+          h: delSize,
+          isLeaderUI: true,
+          leaderId: leader.id,
+        });
+      }
+    }
   }
 
   _draaipuntGreep(annotation, hs, handles, scale);
@@ -913,6 +939,11 @@ function createRotatedResizeCursor(angleDeg) {
 export function getCursorForHandle(handleType, rotation, annotation) {
   // Polyline node handles
   if (typeof handleType === 'string' && handleType.startsWith(HANDLE_TYPES.POLYLINE_NODE + '_')) {
+    return 'crosshair';
+  }
+  // Stuurpunt van een kromme of het buigen van een segment (#1169).
+  if (typeof handleType === 'string'
+      && (handleType.startsWith(HANDLE_TYPES.CURVE_HANDLE + '_') || handleType.startsWith(HANDLE_TYPES.CURVE_BEND + '_'))) {
     return 'crosshair';
   }
 

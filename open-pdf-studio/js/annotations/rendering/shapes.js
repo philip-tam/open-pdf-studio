@@ -1,5 +1,7 @@
 import { layoutTextboxLines, textboxTekstInzet, verticaleVerschuiving } from './textbox-layout.js';
+import { aantalBogen } from '../wolk-boog.js';
 import { klemMaat, MIN_VORM_MAAT_PT } from '../minimummaat.js';
+import { hasCurves, tracePath, transformCurves } from '../curve-path.js';
 // First strong-directional character decides the base direction of a text run,
 // mirroring CSS `dir="auto"` (which the free-text/callout editors use, issue #61).
 // Returns true when the first strongly-typed character is RTL (Hebrew, Arabic,
@@ -48,7 +50,9 @@ export function drawPolygonShape(ctx, x, y, width, height, sides = 6) {
 // that buildPolygonPath synthesises. Mapping through the box keeps bbox-based
 // resize handles working (the box is the vertices' own bounds on import, so it
 // is an identity mapping until the user resizes). Issue #286.
-export function buildPolygonPointsPath(ctx, points, x, y, width, height) {
+// `curves` (#1169, curve-path.js): een zijde met een kromme wordt een
+// bezierCurveTo; de stuurpunten rekken mee met het vak.
+export function buildPolygonPointsPath(ctx, points, x, y, width, height, curves) {
   if (!points || points.length < 2) return;
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const p of points) {
@@ -62,6 +66,11 @@ export function buildPolygonPointsPath(ctx, points, x, y, width, height) {
   const sx = spanX > 1e-6 ? width / spanX : 1;
   const sy = spanY > 1e-6 ? height / spanY : 1;
   ctx.beginPath();
+  if (hasCurves(curves)) {
+    const pts = points.map((p) => ({ x: x + (p.x - minX) * sx, y: y + (p.y - minY) * sy }));
+    tracePath(ctx, pts, transformCurves(curves, sx, 0, 0, sy), true);
+    return;
+  }
   points.forEach((p, i) => {
     const px = x + (p.x - minX) * sx;
     const py = y + (p.y - minY) * sy;
@@ -137,9 +146,10 @@ export function drawCloudShape(ctx, x, y, width, height) {
 }
 
 // Build cloud path along arbitrary points (closed polygon with scallop edges)
-export function buildCloudPolylinePath(ctx, points, closed = true) {
+// `boog`: the arc size along the outline (wolk-boog.js); without it the size
+// clouds always had.
+export function buildCloudPolylinePath(ctx, points, closed = true, boog) {
   if (!points || points.length < 2) return;
-  const TARGET_BUMP = 12; // target bump radius in user units
 
   ctx.beginPath();
   const len = closed ? points.length : points.length - 1;
@@ -153,7 +163,7 @@ export function buildCloudPolylinePath(ctx, points, closed = true) {
     // kleine wolk-polylijn onzichtbaar was. Alleen de technische ondergrens.
     if (!(edgeLen >= MIN_VORM_MAAT_PT)) continue;
 
-    const numBumps = Math.max(1, Math.round(edgeLen / (TARGET_BUMP * 1.5)));
+    const numBumps = aantalBogen(edgeLen, boog);
     const bumpRadius = edgeLen / numBumps / 2;
     const angle = Math.atan2(dy, dx);
     // Normal direction (perpendicular, pointing outward for CW winding)

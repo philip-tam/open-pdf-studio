@@ -37,6 +37,7 @@ import { state } from './core/state.js';
 import { loadPreferences, savePreferences } from './core/preferences.js';
 import { verwijderOpslag } from './core/opslag.js';
 import { initDomElements } from './ui/dom-elements.js';
+import { revealStartupWindow } from './core/startup-window.js';
 import { initPropertiesPanel } from './ui/panels/properties-panel.js';
 import { initToolPalette } from './solid/components/ToolPalette.jsx';
 import { initSymbolPalette } from './solid/stores/symbolStore.js';
@@ -58,6 +59,8 @@ import { herstelLinkerPaneel } from './ui/panels/werkruimte-toepassen.js';
 
 // Event setup
 import { setupEventListeners } from './ui/setup.js';
+import { setTool } from './tools/manager.js';
+import { normalizeStartupTool } from './core/startup-tool.js';
 
 // Reactive cursor (single source of truth for the PDF area cursor)
 import { initCursor } from './ui/cursor.js';
@@ -65,7 +68,6 @@ import { initCursor } from './ui/cursor.js';
 // PDF operations (for handling file drops from command line args)
 import { loadPDF, loadPDFIfNeeded } from './pdf/loader.js';
 import { createFileOpenQueue } from './pdf/queued-load.js';
-import { fitPage } from './pdf/renderer.js';
 
 // Text selection
 import { initTextSelection } from './text/text-selection.js';
@@ -83,14 +85,19 @@ import { initFontDropdowns } from './utils/fonts.js';
 
 // MCP bridge — wires up `mcp:*` event listeners so the in-process MCP
 // server (started with `--mcp-server`) can drive the LIVE WebView from
-// outside. Inert when Tauri isn't present.
-import { initMcpBridge } from './mcp-bridge.js';
+// outside. Inert when Tauri isn't present. De brug zelf (ruim 190 kB) laadt
+// pas in init(), als eigen chunk (#454); de console-ringbuffer die hij
+// uitleest, schrijft vanaf hier mee, net als toen de brug hier stond.
+import './core/console-ring.js';
 
 // i18n
 import i18next from './i18n/config.js';
 import { language } from './i18n/useTranslation.js';
 import { installeerGetalVelden, herformatteerGetalVelden } from './ui/getal-veld.js';
+import { beginWaardeSleep, eindeWaardeSleep } from './core/undo-manager.js';
 import { stelNotatieBronIn } from './core/maat-notatie.js';
+import { stelVoetInchBronIn } from './core/voet-inch.js';
+import { stelSchaalSysteemBronIn } from './annotations/scale-presets.js';
 
 // Solid.js
 import { render } from 'solid-js/web';
@@ -109,6 +116,8 @@ import { sessieHerstelBeleid } from './core/sessie-herstel.js';
 import { sessieBestanden, bronPad } from './pdf/wachtwoord-pdf.js';
 // De brug naar de gastpagina (#694): alleen in de gehoste bouw.
 import { startHostBrug } from './core/host-brug-start.js';
+// Taal en thema van de SuperCloud (#977): ook alleen in de gehoste bouw.
+import { startHostVoorkeuren } from './core/host-voorkeuren-start.js';
 import { installeerWorkerShim } from './core/blob-worker.js';
 import { isAfbeeldingPad } from './pdf/open-image-pdf.js';
 import { openAlsAfbeelding } from './pdf/open-image.js';
@@ -132,10 +141,6 @@ const openFiles = createFileOpenQueue({
     if (state.documents.some(d => d.pdfDoc && bronPad(d) === filePath)) {
       addRecentFile(filePath, extractFileName(filePath));
     }
-    // Op een telefoon past de pagina in het scherm, net als bij Openen in de
-    // mobiele weergave; "Openen met" uit een andere app komt hier binnen (#593).
-    const actief = state.documents[state.activeDocumentIndex];
-    if (isMobile() && actief?.pdfDoc && bronPad(actief) === filePath) fitPage();
   },
 });
 
@@ -237,7 +242,14 @@ async function init() {
   installeerWerkmapDialogen(window);
   // Getalvelden accepteren komma én punt; ze tonen het decimaalteken van de
   // app-taal en schakelen mee bij een taalwissel (ui/getal-veld.js).
-  installeerGetalVelden({ taal: () => language() });
+  // Op de getalvelden van het eigenschappenpaneel kan gesleept worden (#1168):
+  // de hele sleep is één ongedaan-stap, Escape zet de beginwaarde terug.
+  installeerGetalVelden({
+    taal: () => language(),
+    sleepHint: () => i18next.t('common:dragToChange'),
+    sleepBegin: () => beginWaardeSleep(),
+    sleepEinde: ({ geannuleerd }) => { eindeWaardeSleep({ annuleer: geannuleerd }).catch((e) => console.error(e)); },
+  });
   // Maten tonen hetzelfde decimaalteken (of de voorkeur measureDecimalNotation)
   // en eventueel duizendtalscheiding: "15,60 m²" in het Nederlands (#629).
   stelNotatieBronIn(() => ({
@@ -245,6 +257,13 @@ async function init() {
     decimaalteken: state.preferences?.measureDecimalNotation,
     groeperen: !!state.preferences?.measureDigitGrouping,
   }));
+  // Imperiale lengtes in voet-inch-breuken als de voorkeur dat zegt (#996).
+  stelVoetInchBronIn(() => ({
+    formaat: state.preferences?.imperialLengthFormat,
+    precisie: state.preferences?.imperialFractionPrecision,
+  }));
+  // Schaallijsten: metrisch, imperiaal of beide (#996).
+  stelSchaalSysteemBronIn(() => state.preferences?.scaleUnitSystem);
   i18next.on('languageChanged', () => queueMicrotask(() => herformatteerGetalVelden()));
   // Dev: versienummer live uit package.json zodat de titelbalk na een
   // versie-bump klopt zonder Vite-herstart.
@@ -281,6 +300,9 @@ async function init() {
 
   // Load user preferences (before render so theme is applied)
   await loadPreferences();
+  // In de werkplek: taal en thema van de host (`openaecHost.taal`/`thema`,
+  // en `openaec-host-preferences` bij een wijziging) winnen van de opslag.
+  if (import.meta.env.MODE === 'hosted') startHostVoorkeuren();
   // De ingebouwde assistent is verwijderd. Een persoonlijke sleutel die hij
   // ooit in de browseropslag zette, wordt hier opgeruimd; staat er niets, dan
   // doet dit niets.
@@ -300,8 +322,11 @@ async function init() {
   if (!isTauri()) await volgendeTaak();
 
   // Single render call — mounts the entire UI tree
-  // render() is synchronous, so DOM elements exist immediately after
-  render(() => App(), document.getElementById('app-root'));
+  // render() is synchronous, so DOM elements exist immediately after.
+  // De mobiele weergave is een eigen chunk (#454): eerst laden, dan net zo
+  // synchroon tekenen; het bureaublad wacht hier nergens op.
+  const MobileApp = mobile ? (await import('./solid/MobileApp.jsx')).default : null;
+  render(() => (MobileApp ? MobileApp() : App()), document.getElementById('app-root'));
   recordStartupDiagnostic('frontend-rendered');
 
   // Restore properties panel visibility from preferences
@@ -334,8 +359,12 @@ async function init() {
   // event-listener registration on window.__TAURI__.event — it does not need
   // the window to be visible or DOM-ready. Wiring it here means the in-process
   // MCP server's `app_*` tools are available during the remaining startup.
-  // Inert outside Tauri.
-  initMcpBridge().catch(e => console.warn('initMcpBridge failed:', e));
+  // Inert outside Tauri: daar wordt de brug niet eens geladen (#454).
+  if (window.__TAURI__?.core?.invoke) {
+    import('./mcp-bridge.js')
+      .then(m => m.initMcpBridge())
+      .catch(e => console.warn('initMcpBridge failed:', e));
+  }
 
   // "Open PDF Printer" job queue: watch the spool so prints from ANY
   // application pop the in-app sort/merge dialog. No-op when the virtual
@@ -357,8 +386,7 @@ async function init() {
     .then(m => m.loadPrinters())
     .catch(() => {});
 
-  // The native window is visible from creation; frontend startup cannot keep
-  // it hidden. Now that Solid has rendered, grab canvas and container refs.
+  // Now that Solid has rendered, grab canvas and container refs.
   initDomElements();
 
   // Wire the reactive cursor — runs once, then updates the .main-view cursor
@@ -389,6 +417,10 @@ async function init() {
   // Setup all event listeners
   setupEventListeners();
 
+  // Apply once, after tool registration and before opening/restoring documents.
+  // Saving preferences during a session must not interrupt the active tool.
+  setTool(normalizeStartupTool(state.preferences.startupTool));
+
   // Setup session save on window close (desktop only — Android lifecycle handles this)
   if (!mobile) {
     setupSessionSaveOnClose();
@@ -413,7 +445,7 @@ async function init() {
               initDomElements();
               // The same file tapped again is already open: only show it. A
               // reload would drop its unsaved annotations and undo history.
-              if (await loadPDFIfNeeded(filePath, index)) await fitPage();
+              await loadPDFIfNeeded(filePath, index);
               addRecentFile(filePath, extractFileName(filePath));
             }
           }
@@ -426,14 +458,23 @@ async function init() {
     }
   }
 
+  // Theme, panels and event handlers are ready. Reveal before opening a PDF,
+  // which can wait for a password dialog or a slow file.
+  await revealStartupWindow({ mobile });
+
   // Check for file passed as command line argument
   const hasCommandLineFile = await checkCommandLineArgs();
 
-  // Drain any files queued by the single-instance plugin before the app was ready
-  if (pendingOpenFiles.length > 0 && !hasCommandLineFile) {
-    openBestanden(pendingOpenFiles);
-  }
+  // Also open what other starts handed over while this window was loading.
+  // Several files opened at once in the file manager start one process each:
+  // the first keeps its own file, the others hand theirs over during start-up.
+  // Some reached the listener before the app was ready (pendingOpenFiles) and
+  // were dropped whenever a command-line file existed; others came before
+  // the listener existed, and the native side kept them. A path that is
+  // already open gets its existing tab, so nothing opens twice.
+  const wachtend = [...new Set([...pendingOpenFiles, ...await overgedragenBestanden()])];
   pendingOpenFiles = [];
+  if (wachtend.length > 0) openFiles(wachtend);
   appReady = true;
   startShellActies({ openFiles }).catch(e => console.warn('[shell-action] failed:', e));
 
@@ -536,6 +577,17 @@ async function init() {
 }
 
 // Check for PDF files passed as command line arguments
+// Files that later starts handed over before this window listened (desktop).
+async function overgedragenBestanden() {
+  if (!isTauri()) return [];
+  try {
+    const files = await invoke('take_handed_over_files');
+    return Array.isArray(files) ? files : [];
+  } catch {
+    return [];
+  }
+}
+
 async function checkCommandLineArgs() {
   if (!isTauri()) return false;
 

@@ -3,7 +3,11 @@ import { useTranslation } from '../../../i18n/useTranslation.js';
 import PrefColorPicker from './PrefColorPicker.jsx';
 import PrefComboBox from './PrefComboBox.jsx';
 import PrefSelect from './PrefSelect.jsx';
+import MarkupStatusesEditor from './MarkupStatusesEditor.jsx';
+import UnitSystemRow from './UnitSystemRow.jsx';
 import { PAPIER_EENHEDEN } from '../../../annotations/papiermaat-eenheid.js';
+import { BREUK_PRECISIES } from '../../../core/voet-inch.js';
+import { OPPERVLAKTE_KEUZES } from '../../../annotations/oppervlakte-eenheid.js';
 
 const SUB_TABS = [
   { id: 'general', key: 'annotations.subtabGeneral' },
@@ -13,6 +17,16 @@ const SUB_TABS = [
   { id: 'shapes', key: 'annotations.subtabShapes' },
   { id: 'measurement', key: 'annotations.subtabMeasurement' },
 ];
+
+// "Geen rand" bij de randkleur van tekstvak en callout (#1370): de voorkeur
+// wordt 'none', zoals "Als standaardstijl instellen" haar schrijft voor een
+// vak zonder kader (fill-utils.js, randkleurVoorVoorkeur).
+function geenRand([kleur, zetKleur]) {
+  return {
+    noneChecked: () => kleur() === 'none',
+    setNoneChecked: (geen) => { if (geen) zetKleur('none'); },
+  };
+}
 
 export default function AnnotationsTab(props) {
   const { t } = useTranslation('preferences');
@@ -76,6 +90,13 @@ export default function AnnotationsTab(props) {
     { value: 'in', label: 'in' }, { value: 'ft', label: 'ft' }, { value: 'pt', label: 'pt' }, { value: 'px', label: 'px' },
   ];
 
+  // Weergave-eenheid van de oppervlakte van nieuwe meetvlakken (#1129):
+  // leeg volgt de schaal, anders m², hectares, ft² of acres.
+  const areaUnitOpts = [
+    { value: '', label: t('measurement.areaUnitAuto') },
+    ...OPPERVLAKTE_KEUZES.map(u => ({ value: u, label: u })),
+  ];
+
   const precisionOpts = [
     { value: 0, label: '1' }, { value: 1, label: '0.1' }, { value: 2, label: '0.01' }, { value: 3, label: '0.001' },
     { value: 4, label: '0.0001' }, { value: 5, label: '0.00001' }, { value: 6, label: '0.000001' },
@@ -94,6 +115,13 @@ export default function AnnotationsTab(props) {
     { value: 'comma', label: t('measurement.decimalComma') },
     { value: 'point', label: t('measurement.decimalPoint') },
   ];
+
+  // Imperiale lengtes en de schaallijsten (#996).
+  const lengthFormatOpts = [
+    { value: 'decimal', label: t('measurement.imperialDecimal') },
+    { value: 'feetInch', label: t('measurement.imperialFeetInch') },
+  ];
+  const fractionOpts = BREUK_PRECISIES.map(n => ({ value: n, label: n === 1 ? `1"` : `1/${n}"` }));
 
   const measureHeadOpts = lineEndingOpts('measurement');
 
@@ -231,6 +259,32 @@ export default function AnnotationsTab(props) {
                 <PrefSelect value={p.commentIcon[0]} setValue={p.commentIcon[1]} options={iconOpts} />
               </div>
             </fieldset>
+
+            {/* Eigen reviewstatussen van markeringen (#1076). */}
+            <fieldset class="pref-fieldset">
+              <legend>{t('annotations.markupStatuses')}</legend>
+              <MarkupStatusesEditor sets={p.markupStatusSets} active={p.activeMarkupStatusSet} legacy={p.markupStatuses} />
+              <div class="pref-row pref-checkbox-row">
+                <label class="pref-checkbox-label" title={t('annotations.showStatusBadgesHint')}>
+                  <input type="checkbox" checked={p.showStatusBadges[0]()} onChange={e => p.showStatusBadges[1](e.target.checked)} />
+                  <span>{t('annotations.showStatusBadges')}</span>
+                </label>
+              </div>
+            </fieldset>
+
+            {/* Stempelkiezer: ingebouwde stempels verbergen (#998). */}
+            <fieldset class="pref-fieldset">
+              <legend>{t('annotations.stamps')}</legend>
+              <div class="pref-row pref-checkbox-row">
+                <label class="pref-checkbox-label">
+                  <input type="checkbox" checked={p.hideBuiltInStamps[0]()} onChange={e => p.hideBuiltInStamps[1](e.target.checked)} />
+                  <span>{t('annotations.hideBuiltInStamps')}</span>
+                </label>
+              </div>
+              <div class="pref-row">
+                <span class="pref-hint">{t('annotations.hideBuiltInStampsHint')}</span>
+              </div>
+            </fieldset>
           </Match>
 
           <Match when={subTab() === 'text'}>
@@ -242,11 +296,11 @@ export default function AnnotationsTab(props) {
               </div>
               <div class="pref-row">
                 <label>{t('annotations.strokeColor')}</label>
-                <PrefColorPicker value={p.textboxStrokeColor[0]} setValue={p.textboxStrokeColor[1]} />
+                <PrefColorPicker value={p.textboxStrokeColor[0]} setValue={p.textboxStrokeColor[1]} {...geenRand(p.textboxStrokeColor)} />
               </div>
               <div class="pref-row">
                 <label>{t('annotations.borderWidth')}</label>
-                <PrefComboBox value={p.textboxBorderWidth[0]} setValue={p.textboxBorderWidth[1]} options={[0.5,1,2,3,4,6,8,10,12]} min={0} max={20} fallback={1} suffix="pt" />
+                <PrefComboBox value={p.textboxBorderWidth[0]} setValue={p.textboxBorderWidth[1]} options={[0,0.5,1,2,3,4,6,8,10,12]} min={0} max={20} fallback={1} suffix="pt" />
               </div>
               <div class="pref-row">
                 <label>{t('annotations.borderStyle')}</label>
@@ -260,6 +314,12 @@ export default function AnnotationsTab(props) {
                 <label>{t('annotations.fontSize')}</label>
                 <PrefComboBox value={p.textboxFontSize[0]} setValue={p.textboxFontSize[1]} options={[7,8,9,10,11,12,14,16,18,20,22,24,26,28,36,48,72]} min={1} max={200} fallback={14} suffix="pt" />
               </div>
+              <div class="pref-row pref-checkbox-row">
+                <label class="pref-checkbox-label">
+                  <input type="checkbox" id="pref-textbox-auto-fit" checked={p.textboxAutoFit[0]()} onChange={e => p.textboxAutoFit[1](e.target.checked)} />
+                  <span>{t('annotations.textboxAutoFit')}</span>
+                </label>
+              </div>
             </fieldset>
 
             <fieldset class="pref-fieldset">
@@ -270,11 +330,11 @@ export default function AnnotationsTab(props) {
               </div>
               <div class="pref-row">
                 <label>{t('annotations.strokeColor')}</label>
-                <PrefColorPicker value={p.calloutStrokeColor[0]} setValue={p.calloutStrokeColor[1]} />
+                <PrefColorPicker value={p.calloutStrokeColor[0]} setValue={p.calloutStrokeColor[1]} {...geenRand(p.calloutStrokeColor)} />
               </div>
               <div class="pref-row">
                 <label>{t('annotations.borderWidth')}</label>
-                <PrefComboBox value={p.calloutBorderWidth[0]} setValue={p.calloutBorderWidth[1]} options={[0.5,1,2,3,4,6,8,10,12]} min={0} max={20} fallback={1} suffix="pt" />
+                <PrefComboBox value={p.calloutBorderWidth[0]} setValue={p.calloutBorderWidth[1]} options={[0,0.5,1,2,3,4,6,8,10,12]} min={0} max={20} fallback={1} suffix="pt" />
               </div>
               <div class="pref-row">
                 <label>{t('annotations.borderStyle')}</label>
@@ -477,6 +537,10 @@ export default function AnnotationsTab(props) {
                 <PrefComboBox value={p.cloudLineWidth[0]} setValue={p.cloudLineWidth[1]} options={[0.5,1,2,3,4,6,8,10,12]} min={0.5} max={20} fallback={2} suffix="pt" />
               </div>
               <div class="pref-row">
+                <label>{t('shapes.cloudArcSize')}</label>
+                <PrefComboBox value={p.cloudArcSize[0]} setValue={p.cloudArcSize[1]} options={[0,6,9,12,15,18,24,36,48]} min={0} max={300} fallback={0} suffix="pt" />
+              </div>
+              <div class="pref-row">
                 <label>{t('shapes.opacity')}</label>
                 <PrefComboBox value={p.cloudOpacity[0]} setValue={p.cloudOpacity[1]} min={10} max={100} fallback={100} />
               </div>
@@ -505,6 +569,23 @@ export default function AnnotationsTab(props) {
                   <input type="checkbox" checked={p.measureDigitGrouping[0]()} onChange={e => p.measureDigitGrouping[1](e.target.checked)} />
                   <span>{t('measurement.digitGrouping')}</span>
                 </label>
+              </div>
+            </fieldset>
+
+            {/* Eenheden (#996, #1158): de ene instelling Metrisch / Imperiaal,
+                met de voet-inch-breuk als detail. Dezelfde instelling staat op
+                het tabblad Algemeen. */}
+            <fieldset class="pref-fieldset">
+              <legend>{t('measurement.units')}</legend>
+              <UnitSystemRow prefs={p} id="pref-units-measurement" />
+              <div class="pref-row">
+                <label>{t('measurement.imperialLengthFormat')}</label>
+                <PrefSelect value={p.imperialLengthFormat[0]} setValue={p.imperialLengthFormat[1]} options={lengthFormatOpts} />
+              </div>
+              <div class="pref-row">
+                <label>{t('measurement.imperialFractionPrecision')}</label>
+                <PrefSelect value={p.imperialFractionPrecision[0]} setValue={p.imperialFractionPrecision[1]} options={fractionOpts}
+                  disabled={() => p.imperialLengthFormat[0]() !== 'feetInch'} />
               </div>
             </fieldset>
 
@@ -615,6 +696,10 @@ export default function AnnotationsTab(props) {
                 <div class="pref-row">
                   <label>{t('measurement.unit')}</label>
                   <PrefSelect value={p.measureAreaDimUnit[0]} setValue={p.measureAreaDimUnit[1]} options={unitOpts} />
+                </div>
+                <div class="pref-row">
+                  <label>{t('measurement.areaUnit')}</label>
+                  <PrefSelect value={p.measureAreaDisplayUnit[0]} setValue={p.measureAreaDisplayUnit[1]} options={areaUnitOpts} />
                 </div>
                 <div class="pref-row">
                   <label>{t('measurement.precision')}</label>

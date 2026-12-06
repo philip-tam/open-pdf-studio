@@ -9,7 +9,9 @@
     "measureTitle": "Panjang sebenar",
     "measureQuestion": "Berapakah panjang sebenar jarak ini?",
     "measuredOnPaper": "Diukur pada kertas",
-    "computedScale": "Skala dikira"
+    "computedScale": "Skala dikira",
+    "width": "Width ({{unit}})",
+    "height": "Height ({{unit}})"
   },
   "measurements": {
     "scale": "Skala",
@@ -46,7 +48,9 @@
     "statusSetBy": "Ditetapkan oleh {{author}} pada {{date}}",
     "layer": "Lapisan",
     "layerMarkupGroup": "Lapisan penanda",
-    "layerDocumentGroup": "Lapisan dokumen"
+    "layerDocumentGroup": "Lapisan dokumen",
+    "statusHistory": "Review history:",
+    "statusHistoryStep": "{{status}} by {{author}} on {{date}}"
   },
   "colorNone": "Tiada",
   "moreColors": "Lagi Warna...",
@@ -73,6 +77,10 @@
     "lineWidth": "Lebar Garisan",
     "borderWidth": "Lebar Sempadan",
     "borderStyle": "Gaya Sempadan",
+    "borderEffect": "Border effect",
+    "borderEffectNone": "None",
+    "borderEffectCloud": "Cloud",
+    "cloudArcSize": "Arc size",
     "cross": "Pangkah",
     "crossHint": "Melukis pangkah di dalam segi empat tepat, bulatan atau elips (cth. bukaan)",
     "lineContinue": "Bersambung (garisan berantai)",
@@ -180,6 +188,8 @@
     "leaderDottedDot": "Dotted line with dot"
   },
   "stylePresets": {
+    "stylePainter": "Berus gaya",
+    "stylePainterHint": "Gerakkan penuding ke atas anotasi untuk menggunakan gaya yang disalin. Esc atau klik kanan menghentikan berus.",
     "label": "Gaya garisan",
     "applyPlaceholder": "Guna gaya…",
     "noPresets": "Tiada gaya disimpan",
@@ -259,6 +269,7 @@
     "title": "Tajuk",
     "author": "Pengarang",
     "subject": "Subjek",
+    "keywords": "Kata Kunci",
     "creator": "Pencipta",
     "producer": "Pengeluar",
     "pdfVersion": "Versi PDF",
@@ -329,7 +340,8 @@
     "redaction": "Redaksi",
     "scaleBar": "Bar Skala",
     "parametricSymbol": "Simbol Parametrik",
-    "fileAttachment": "Lampiran fail"
+    "fileAttachment": "Lampiran fail",
+    "link": "Link"
   },
   "leftPanel": {
     "togglePanel": "Togol Panel",
@@ -446,11 +458,13 @@
     "portfolio": "Portfolio PDF",
     "recognizeForm": "Kenal pasti medan borang",
     "toolSets": "Set Alat",
+    "stamps": "Setem",
     "layersSetDefault": "Tetapkan sebagai lalai",
     "layersSetDefaultTitle": "Simpan keterlihatan lapisan semasa sebagai keadaan lalai dokumen. Ia ditulis ke fail apabila anda menyimpan seterusnya.",
     "layersDefaultPending": "Menjadi lalai apabila disimpan",
     "layerLocked": "Lapisan dikunci: tidak boleh dihidupkan atau dimatikan",
-    "layerRadioGroup": "Kumpulan pilihan: menghidupkan lapisan ini mematikan lapisan lain dalam kumpulan"
+    "layerRadioGroup": "Kumpulan pilihan: menghidupkan lapisan ini mematikan lapisan lain dalam kumpulan",
+    "thumbnailColumns": "Lajur lakaran kecil"
   },
   "scaleBar": {
     "title": "Bar Skala",
@@ -467,6 +481,9 @@
     "scaleAuto": "Skala dokumen",
     "scaleTooltip": "Atasi skala untuk anotasi ini (unit setiap mata). Biarkan kosong untuk menggunakan skala dokumen/kawasan.",
     "unit": "Unit",
+    "areaUnit": "Area unit",
+    "areaUnitAuto": "Follows scale",
+    "areaUnitTooltip": "Unit in which the area is shown, such as acres or hectares. Lengths and edge lengths keep the unit of the scale.",
     "precision": "Ketepatan (Perpuluhan)",
     "dimType": "Jenis",
     "dimTypeCustom": "Tersuai",
@@ -488,7 +505,9 @@
     "depthNone": "Tiada",
     "depthTooltip": "Ketinggian dinding, ketebalan lantai dsb., dalam unit pengukuran. Panjang × kedalaman memberi permukaan, luas × kedalaman memberi isi padu.",
     "surface": "Permukaan",
-    "volume": "Isi padu"
+    "volume": "Isi padu",
+    "noScaleHint": "This document has no scale yet: the value is not the real size.",
+    "noScaleCalibrate": "Set scale (Calibrate)…"
   },
   "schedules": {
     "title": "Jadual",
@@ -511,7 +530,18 @@
     },
     "preview": "Pratonton",
     "exportCsv": "Eksport CSV",
-    "workbookBindings": "Pengikatan hamparan"
+    "workbookBindings": "Pengikatan hamparan",
+    "importTags": "Import tags from CSV",
+    "importTagsTitle": "Import tags",
+    "importTagsDone": "Tags updated on {{count}} markups.",
+    "importTagsNone": "No tags changed: the file matches the drawing.",
+    "importTagsNotFound": "{{count}} rows refer to markups that are no longer in this document.",
+    "importTagsLocked": "{{count}} markups are locked and were not changed.",
+    "importTagsUnknownCount": "Unknown count categories (not applied): {{names}}",
+    "importTagsNoId": "This file has no ID column. Export the schedule as CSV first, edit it and import that file.",
+    "importTagsNoColumns": "The file has no tag column this schedule can take back (Label, IFC category, Location, Count category).",
+    "importTagsEmpty": "The file is empty.",
+    "importTagsRead": "The file could not be read."
   },
   "wizard": {
     "title": "Wizard jadual",
@@ -584,7 +614,109 @@
   "wall": {
     "joinAtStart": "Cantum di permulaan",
     "joinAtEnd": "Cantum di hujung",
-    "joinHint": "Mati: hujung dinding ini tidak sekali-kali disambung serong, dicantum bentuk T atau dipangkas terhadap dinding lain; ia kekal berhujung rata di tempat dilukis."
+    "joinHint": "Mati: hujung dinding ini tidak sekali-kali disambung serong, dicantum bentuk T atau dipangkas terhadap dinding lain; ia kekal berhujung rata di tempat dilukis.",
+    "title": "Wall",
+    "thickness": "Thickness (mm)",
+    "thicknessPreset": "Standard thickness",
+    "thicknessCustom": "Custom",
+    "kinds": {
+      "partition": "partition",
+      "cmu": "CMU"
+    },
+    "material": "Material",
+    "insulationMaterial": "Insulation material",
+    "materials": {
+      "nen47-metselwerk-baksteen": "Brickwork",
+      "nen47-metselwerk-kunststeen": "Sand-lime brick",
+      "nen47-beton-prefab": "Precast concrete",
+      "nen47-beton-gewapend": "Concrete (reinforced)",
+      "isolatie": "Insulation",
+      "none": "No hatch"
+    },
+    "insulation": {
+      "steenwol": "Stone wool",
+      "glaswol": "Glass wool"
+    }
+  },
+  "betonbalk": {
+    "title": "Concrete beam",
+    "profile": "Profile (w×h)",
+    "custom": "Custom…",
+    "width": "Width (mm)",
+    "height": "Height (mm)",
+    "lineStyle": "Line style",
+    "lineSolid": "Solid",
+    "lineDashed": "Dashed (above the view plane)",
+    "showCentreline": "Show centreline",
+    "showTag": "Show tag",
+    "tagText": "Tag text"
+  },
+  "systeemraster": {
+    "title": "System",
+    "systemType": "System type",
+    "manageTypes": "Manage types…",
+    "stripWidthType": "Strip width (mm) — type",
+    "cellXType": "Cell size X (mm) — type",
+    "cellYType": "Cell size Y (mm) — type",
+    "tileWidth": "Tile width (mm)",
+    "tileHeight": "Tile height (mm)",
+    "unconfirmed": "unconfirmed",
+    "addOpening": "Add opening",
+    "edgeProfile": "Edge profile",
+    "edgeProfileType": "Edge profile — type",
+    "edgeProfileSegment": "Edge profile (this segment)",
+    "edgeFromType": "(from type: {{value}})",
+    "edge": {
+      "geen": "None",
+      "hoeklijn": "Angle trim",
+      "schaduwvoeg": "Shadow gap"
+    },
+    "gridAngle": "Grid angle (°)",
+    "centreGrid": "Centre grid",
+    "equalizeX": "Equalize X (edge pieces left = right)",
+    "equalizeY": "Equalize Y (edge pieces top = bottom)",
+    "edgeCondition": "Edge condition",
+    "edgeShowCut": "Show cut tiles",
+    "edgeEnforceMin": "Enforce minimum edge size",
+    "minEdge": "Minimum edge size (mm)",
+    "partPanel": "Part: panel ({{ix}},{{iy}})",
+    "partEdge": "Part: edge segment {{n}}",
+    "partStrip": "Part: strip #{{n}}",
+    "partOpening": "Part: opening",
+    "partLine": "Part: grid line {{direction}} #{{n}}",
+    "vertical": "vertical",
+    "horizontal": "horizontal",
+    "panelType": "Panel type",
+    "componentOption": "Component: {{name}}",
+    "otherComponent": "Other component…",
+    "size": "Size",
+    "deleteToTile": "(Delete = back to tile)",
+    "length": "Length",
+    "strip": "Strip",
+    "stripWidth": "Width: {{mm}} mm",
+    "stripFitting": "(fitting strip)",
+    "stripLength": "Length: {{mm}} mm",
+    "stripPosition": "Position: {{mm}} mm from the edge",
+    "openingSize": "Opening size (mm)",
+    "widthLetter": "W",
+    "heightLetter": "H",
+    "openingPosition": "Position (mm, from top left)",
+    "regime": "Regime",
+    "regimeSmall": "Small (plain hole)",
+    "regimeTrimmer": "Trimmer bar",
+    "regimeHeavy": "Reinforced edge line",
+    "deleteRemovesOpening": "Delete removes the opening",
+    "gridLine": "Grid line",
+    "lineDirection": "Direction: {{value}}",
+    "lineIndex": "Index: {{n}}",
+    "linePosition": "Position: {{mm}} mm from the origin",
+    "edgePieces": "Edge pieces",
+    "edgeUnconfirmed": "unconfirmed (the type is missing a size)",
+    "edgeLeft": "Left: {{value}}",
+    "edgeRight": "Right: {{value}}",
+    "edgeTop": "Top: {{value}}",
+    "edgeBottom": "Bottom: {{value}}",
+    "fullTile": "— (full tile)"
   },
   "tekeninstellingen": {
     "title": "Tetapan lukisan",
@@ -697,6 +829,7 @@
       "height": "Tinggi",
       "location": "Lokasi",
       "locationSource": "Sumber lokasi",
+      "layer": "Lapisan",
       "rebarMark": "Tanda bar",
       "rebarDiameter": "Ø",
       "rebarShape": "Bentuk lenturan",
@@ -745,7 +878,9 @@
       "scheduleTable": "Jadual kuantiti",
       "builtinText": "Teks",
       "rebarPosition": "Bar tetulang"
-    }
+    },
+    "configImportFailed": "Tidak dapat mengimport tetapan kuantiti. Pilih fail konfigurasi yang sah dan disokong.",
+    "configExportFailed": "Tidak dapat mengeksport tetapan kuantiti."
   },
   "parametricSymbol": {
     "defaultTitle": "Simbol parametrik",
@@ -882,7 +1017,9 @@
     "errorFileTooLarge": "Fail terlalu besar untuk set alat.",
     "errorFileInvalid": "Fail ini bukan set alat yang sah.",
     "errorFileNewer": "Set alat ini dibuat dengan versi Open PDF Studio yang lebih baharu. Kemas kini aplikasi untuk mengimportnya.",
-    "damagedStatus": "Set alat yang disimpan tidak dapat dibaca. Fail yang rosak disimpan sebagai \"{{name}}\"."
+    "damagedStatus": "Set alat yang disimpan tidak dapat dibaca. Fail yang rosak disimpan sebagai \"{{name}}\".",
+    "errorXfdfInvalid": "This file is not a readable XFDF file.",
+    "errorXfdfNoTools": "The XFDF file holds no markups that can become tools (lines, arrows, rectangles, ellipses, polygons, polylines, clouds or measurements)."
   },
   "styleTypeNames": {
     "filledArea": {
@@ -964,10 +1101,39 @@
     "total": "In this group",
     "pieces": "{{count}} pcs",
     "color": "Group color",
-    "name": "Group name"
+    "name": "Group name",
+    "size": "Marker size"
   },
   "sectionOrder": {
     "reset": "Reset section order",
     "dragHint": "Click to collapse or expand. Drag to move the section (or Alt+Up/Down)."
+  },
+  "linePatterns": {
+    "fence-circle": "Pagar (bulatan)",
+    "fence-square": "Pagar (segi empat)",
+    "gas": "Gas",
+    "hot-water": "Air panas",
+    "zigzag": "Zigzag",
+    "insulation": "Penebat",
+    "double": "Berganda",
+    "tracks": "Landasan",
+    "road": "Jalan"
+  },
+  "toolSetsBulk": {
+    "exportAll": "Export all tool sets to one file...",
+    "nothingToExport": "There are no tool sets to export.",
+    "exportedStatus": "Tool sets exported: {{count}}",
+    "nothingImported": "No tool sets were imported.",
+    "conflictMessage": "Of the {{total}} tool sets, {{count}} already exist under the same name:",
+    "conflictMore": "and {{count}} more",
+    "conflictSkip": "Keep the existing tool sets (these are not imported)",
+    "conflictOverwrite": "Replace the existing tool sets",
+    "conflictKeepBoth": "Keep both (the imported ones get a new name)",
+    "importedSummary": "Tool sets imported: {{count}} (tools: {{items}})",
+    "replacedSummary": "Existing tool sets replaced: {{count}}",
+    "keptSummary": "Already existed and kept as they were: {{count}}",
+    "skippedItemsSummary": "Tools of a type this version does not know, skipped: {{count}}",
+    "notAddedSummary": "Not added: {{names}}",
+    "failedFiles": "Files that could not be imported:"
   }
 }

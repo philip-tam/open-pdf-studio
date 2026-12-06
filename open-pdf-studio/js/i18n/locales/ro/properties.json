@@ -9,7 +9,9 @@
     "measureTitle": "Lungime reală",
     "measureQuestion": "Care este lungimea reală a acestei distanțe?",
     "measuredOnPaper": "Măsurată pe hârtie",
-    "computedScale": "Scară calculată"
+    "computedScale": "Scară calculată",
+    "width": "Width ({{unit}})",
+    "height": "Height ({{unit}})"
   },
   "measurements": {
     "scale": "Scară",
@@ -46,7 +48,9 @@
     "statusSetBy": "Setat de {{author}} pe {{date}}",
     "layer": "Strat",
     "layerMarkupGroup": "Straturi de marcaje",
-    "layerDocumentGroup": "Straturile documentului"
+    "layerDocumentGroup": "Straturile documentului",
+    "statusHistory": "Review history:",
+    "statusHistoryStep": "{{status}} by {{author}} on {{date}}"
   },
   "colorNone": "Niciunul",
   "moreColors": "Mai multe culori...",
@@ -73,6 +77,10 @@
     "lineWidth": "Grosime linie",
     "borderWidth": "Latime chenar",
     "borderStyle": "Stil chenar",
+    "borderEffect": "Border effect",
+    "borderEffectNone": "None",
+    "borderEffectCloud": "Cloud",
+    "cloudArcSize": "Arc size",
     "cross": "Cruce",
     "crossHint": "Desenează o cruce în interiorul dreptunghiului, cercului sau elipsei (ex. un gol)",
     "lineContinue": "Continuare (linii înlănțuite)",
@@ -180,6 +188,8 @@
     "leaderDottedDot": "Dotted line with dot"
   },
   "stylePresets": {
+    "stylePainter": "Pensulă de stil",
+    "stylePainterHint": "Treceți peste adnotări pentru a aplica stilul copiat. Esc sau clic dreapta oprește pensula.",
     "label": "Stil de linie",
     "applyPlaceholder": "Aplicare stil…",
     "noPresets": "Niciun stil salvat",
@@ -259,6 +269,7 @@
     "title": "Titlu",
     "author": "Autor",
     "subject": "Subiect",
+    "keywords": "Cuvinte cheie",
     "creator": "Creator",
     "producer": "Producator",
     "pdfVersion": "Versiune PDF",
@@ -329,7 +340,8 @@
     "redaction": "Redactare",
     "scaleBar": "Bară de scară",
     "parametricSymbol": "Simbol parametric",
-    "fileAttachment": "Atașament fișier"
+    "fileAttachment": "Atașament fișier",
+    "link": "Link"
   },
   "leftPanel": {
     "togglePanel": "Comutare panou",
@@ -446,11 +458,13 @@
     "portfolio": "Portofoliu PDF",
     "recognizeForm": "Recunoaștere câmpuri de formular",
     "toolSets": "Seturi de unelte",
+    "stamps": "Ștampile",
     "layersSetDefault": "Setează ca implicit",
     "layersSetDefaultTitle": "Păstrează vizibilitatea actuală a straturilor ca stare implicită a documentului. Este scrisă în fișier la următoarea salvare.",
     "layersDefaultPending": "Devine implicit la salvare",
     "layerLocked": "Strat blocat: nu poate fi activat sau dezactivat",
-    "layerRadioGroup": "Grup de alegere: activarea acestui strat le dezactivează pe celelalte din grup"
+    "layerRadioGroup": "Grup de alegere: activarea acestui strat le dezactivează pe celelalte din grup",
+    "thumbnailColumns": "Coloane de miniaturi"
   },
   "scaleBar": {
     "title": "Bară de scară",
@@ -467,6 +481,9 @@
     "scaleAuto": "Scara documentului",
     "scaleTooltip": "Suprascrie scara pentru această adnotare (unități pe punct). Lăsați gol pentru a folosi scara documentului/regiunii.",
     "unit": "Unitate",
+    "areaUnit": "Area unit",
+    "areaUnitAuto": "Follows scale",
+    "areaUnitTooltip": "Unit in which the area is shown, such as acres or hectares. Lengths and edge lengths keep the unit of the scale.",
     "precision": "Precizie (zecimale)",
     "dimType": "Tip",
     "dimTypeCustom": "Personalizat",
@@ -488,7 +505,9 @@
     "depthNone": "Niciuna",
     "depthTooltip": "Înălțimea peretelui, grosimea plăcii etc., în unitatea măsurătorii. Lungime × adâncime dă o suprafață, arie × adâncime un volum.",
     "surface": "Suprafață",
-    "volume": "Volum"
+    "volume": "Volum",
+    "noScaleHint": "This document has no scale yet: the value is not the real size.",
+    "noScaleCalibrate": "Set scale (Calibrate)…"
   },
   "schedules": {
     "title": "Extrase",
@@ -511,7 +530,18 @@
     },
     "preview": "Previzualizare",
     "exportCsv": "Exportă CSV",
-    "workbookBindings": "Legături cu foaia de calcul"
+    "workbookBindings": "Legături cu foaia de calcul",
+    "importTags": "Import tags from CSV",
+    "importTagsTitle": "Import tags",
+    "importTagsDone": "Tags updated on {{count}} markups.",
+    "importTagsNone": "No tags changed: the file matches the drawing.",
+    "importTagsNotFound": "{{count}} rows refer to markups that are no longer in this document.",
+    "importTagsLocked": "{{count}} markups are locked and were not changed.",
+    "importTagsUnknownCount": "Unknown count categories (not applied): {{names}}",
+    "importTagsNoId": "This file has no ID column. Export the schedule as CSV first, edit it and import that file.",
+    "importTagsNoColumns": "The file has no tag column this schedule can take back (Label, IFC category, Location, Count category).",
+    "importTagsEmpty": "The file is empty.",
+    "importTagsRead": "The file could not be read."
   },
   "wizard": {
     "title": "Expert extrase",
@@ -584,7 +614,109 @@
   "wall": {
     "joinAtStart": "Îmbinare la început",
     "joinAtEnd": "Îmbinare la sfârșit",
-    "joinHint": "Dezactivat: acest capăt al peretelui nu este niciodată îmbinat pe bisectoare, racordat în T sau retezat față de alt perete; păstrează un capăt drept acolo unde este desenat."
+    "joinHint": "Dezactivat: acest capăt al peretelui nu este niciodată îmbinat pe bisectoare, racordat în T sau retezat față de alt perete; păstrează un capăt drept acolo unde este desenat.",
+    "title": "Wall",
+    "thickness": "Thickness (mm)",
+    "thicknessPreset": "Standard thickness",
+    "thicknessCustom": "Custom",
+    "kinds": {
+      "partition": "partition",
+      "cmu": "CMU"
+    },
+    "material": "Material",
+    "insulationMaterial": "Insulation material",
+    "materials": {
+      "nen47-metselwerk-baksteen": "Brickwork",
+      "nen47-metselwerk-kunststeen": "Sand-lime brick",
+      "nen47-beton-prefab": "Precast concrete",
+      "nen47-beton-gewapend": "Concrete (reinforced)",
+      "isolatie": "Insulation",
+      "none": "No hatch"
+    },
+    "insulation": {
+      "steenwol": "Stone wool",
+      "glaswol": "Glass wool"
+    }
+  },
+  "betonbalk": {
+    "title": "Concrete beam",
+    "profile": "Profile (w×h)",
+    "custom": "Custom…",
+    "width": "Width (mm)",
+    "height": "Height (mm)",
+    "lineStyle": "Line style",
+    "lineSolid": "Solid",
+    "lineDashed": "Dashed (above the view plane)",
+    "showCentreline": "Show centreline",
+    "showTag": "Show tag",
+    "tagText": "Tag text"
+  },
+  "systeemraster": {
+    "title": "System",
+    "systemType": "System type",
+    "manageTypes": "Manage types…",
+    "stripWidthType": "Strip width (mm) — type",
+    "cellXType": "Cell size X (mm) — type",
+    "cellYType": "Cell size Y (mm) — type",
+    "tileWidth": "Tile width (mm)",
+    "tileHeight": "Tile height (mm)",
+    "unconfirmed": "unconfirmed",
+    "addOpening": "Add opening",
+    "edgeProfile": "Edge profile",
+    "edgeProfileType": "Edge profile — type",
+    "edgeProfileSegment": "Edge profile (this segment)",
+    "edgeFromType": "(from type: {{value}})",
+    "edge": {
+      "geen": "None",
+      "hoeklijn": "Angle trim",
+      "schaduwvoeg": "Shadow gap"
+    },
+    "gridAngle": "Grid angle (°)",
+    "centreGrid": "Centre grid",
+    "equalizeX": "Equalize X (edge pieces left = right)",
+    "equalizeY": "Equalize Y (edge pieces top = bottom)",
+    "edgeCondition": "Edge condition",
+    "edgeShowCut": "Show cut tiles",
+    "edgeEnforceMin": "Enforce minimum edge size",
+    "minEdge": "Minimum edge size (mm)",
+    "partPanel": "Part: panel ({{ix}},{{iy}})",
+    "partEdge": "Part: edge segment {{n}}",
+    "partStrip": "Part: strip #{{n}}",
+    "partOpening": "Part: opening",
+    "partLine": "Part: grid line {{direction}} #{{n}}",
+    "vertical": "vertical",
+    "horizontal": "horizontal",
+    "panelType": "Panel type",
+    "componentOption": "Component: {{name}}",
+    "otherComponent": "Other component…",
+    "size": "Size",
+    "deleteToTile": "(Delete = back to tile)",
+    "length": "Length",
+    "strip": "Strip",
+    "stripWidth": "Width: {{mm}} mm",
+    "stripFitting": "(fitting strip)",
+    "stripLength": "Length: {{mm}} mm",
+    "stripPosition": "Position: {{mm}} mm from the edge",
+    "openingSize": "Opening size (mm)",
+    "widthLetter": "W",
+    "heightLetter": "H",
+    "openingPosition": "Position (mm, from top left)",
+    "regime": "Regime",
+    "regimeSmall": "Small (plain hole)",
+    "regimeTrimmer": "Trimmer bar",
+    "regimeHeavy": "Reinforced edge line",
+    "deleteRemovesOpening": "Delete removes the opening",
+    "gridLine": "Grid line",
+    "lineDirection": "Direction: {{value}}",
+    "lineIndex": "Index: {{n}}",
+    "linePosition": "Position: {{mm}} mm from the origin",
+    "edgePieces": "Edge pieces",
+    "edgeUnconfirmed": "unconfirmed (the type is missing a size)",
+    "edgeLeft": "Left: {{value}}",
+    "edgeRight": "Right: {{value}}",
+    "edgeTop": "Top: {{value}}",
+    "edgeBottom": "Bottom: {{value}}",
+    "fullTile": "— (full tile)"
   },
   "tekeninstellingen": {
     "title": "Setări desen",
@@ -697,6 +829,7 @@
       "height": "Înălțime",
       "location": "Locație",
       "locationSource": "Sursa locației",
+      "layer": "Strat",
       "rebarMark": "Poziție",
       "rebarDiameter": "Ø",
       "rebarShape": "Formă de fasonare",
@@ -745,7 +878,9 @@
       "scheduleTable": "Tabel de cantități",
       "builtinText": "Text",
       "rebarPosition": "Bară de armătură"
-    }
+    },
+    "configImportFailed": "Setările cantităților nu au putut fi importate. Alegeți un fișier de configurare valid și acceptat.",
+    "configExportFailed": "Setările cantităților nu au putut fi exportate."
   },
   "parametricSymbol": {
     "defaultTitle": "Simbol parametric",
@@ -882,7 +1017,9 @@
     "errorFileTooLarge": "Fișierul este prea mare pentru un set de unelte.",
     "errorFileInvalid": "Acest fișier nu este un set de unelte valid.",
     "errorFileNewer": "Acest set de unelte a fost creat cu o versiune mai nouă de Open PDF Studio. Actualizați aplicația pentru a-l importa.",
-    "damagedStatus": "Seturile de unelte salvate nu au putut fi citite. Fișierul deteriorat a fost păstrat ca „{{name}}”."
+    "damagedStatus": "Seturile de unelte salvate nu au putut fi citite. Fișierul deteriorat a fost păstrat ca „{{name}}”.",
+    "errorXfdfInvalid": "This file is not a readable XFDF file.",
+    "errorXfdfNoTools": "The XFDF file holds no markups that can become tools (lines, arrows, rectangles, ellipses, polygons, polylines, clouds or measurements)."
   },
   "styleTypeNames": {
     "filledArea": {
@@ -964,10 +1101,39 @@
     "total": "In this group",
     "pieces": "{{count}} pcs",
     "color": "Group color",
-    "name": "Group name"
+    "name": "Group name",
+    "size": "Marker size"
   },
   "sectionOrder": {
     "reset": "Reset section order",
     "dragHint": "Click to collapse or expand. Drag to move the section (or Alt+Up/Down)."
+  },
+  "linePatterns": {
+    "fence-circle": "Gard (cerc)",
+    "fence-square": "Gard (pătrat)",
+    "gas": "Gaz",
+    "hot-water": "Apă caldă",
+    "zigzag": "Zigzag",
+    "insulation": "Izolație",
+    "double": "Dublă",
+    "tracks": "Șine",
+    "road": "Drum"
+  },
+  "toolSetsBulk": {
+    "exportAll": "Export all tool sets to one file...",
+    "nothingToExport": "There are no tool sets to export.",
+    "exportedStatus": "Tool sets exported: {{count}}",
+    "nothingImported": "No tool sets were imported.",
+    "conflictMessage": "Of the {{total}} tool sets, {{count}} already exist under the same name:",
+    "conflictMore": "and {{count}} more",
+    "conflictSkip": "Keep the existing tool sets (these are not imported)",
+    "conflictOverwrite": "Replace the existing tool sets",
+    "conflictKeepBoth": "Keep both (the imported ones get a new name)",
+    "importedSummary": "Tool sets imported: {{count}} (tools: {{items}})",
+    "replacedSummary": "Existing tool sets replaced: {{count}}",
+    "keptSummary": "Already existed and kept as they were: {{count}}",
+    "skippedItemsSummary": "Tools of a type this version does not know, skipped: {{count}}",
+    "notAddedSummary": "Not added: {{names}}",
+    "failedFiles": "Files that could not be imported:"
   }
 }

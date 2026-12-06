@@ -30,7 +30,8 @@
     "formRadio": "Tombol Radio Formulir",
     "screenshot": "Tangkapan Layar",
     "pageLabelPick": "Pilih Teks untuk Label Halaman",
-    "proofread": "Koreksi"
+    "proofread": "Koreksi",
+    "count": "Hitung"
   },
   "toolLabel": "Alat:",
   "annotationsLabel": "Anotasi:",
@@ -42,6 +43,7 @@
   "page": "Halaman",
   "zoomOut": "Perkecil",
   "zoomIn": "Perbesar",
+  "dropHereToDock": "Lepaskan di sini untuk menambatkan tab",
   "noDocumentsOpen": "Tidak ada dokumen terbuka",
   "closeTab": "Tutup",
   "openPdfFile": "Buka file PDF",
@@ -164,5 +166,18 @@
   "sharedReviewTitle": "Anotasi dibagikan melalui {{folder}}. Klik untuk membuka tinjauan bersama.",
   "sharedReviewError": "Tinjauan bersama: folder tidak tersedia",
   "pdfaReadOnly": "Dokumen ini mematuhi standar {{label}} dan telah dibuka dalam mode baca saja untuk mencegah modifikasi.",
-  "pdfaValidate": "Validasi"
+  "pdfaValidate": "Validasi",
+  "countGroupTip": "Active count group: the next marker goes into this group",
+  "pageScale": {
+    "label": "Scale:",
+    "notSet": "Not set",
+    "document": "{{scale}} (document)",
+    "calibrated": "Calibrated",
+    "titlePage": "Page {{page}} has its own scale {{scale}}. Choose a scale to change it, or Clear Page Scale to use the document scale.",
+    "titleDocument": "Page {{page}} has no scale of its own: the document scale {{scale}} applies. Choose a scale to set one for this page.",
+    "titleNone": "Page {{page}} has no scale. Choose a scale to set one for this page.",
+    "selectionHint": "Applies to the {{count}} selected pages",
+    "clear": "Clear Page Scale",
+    "calibrate": "Scale Calibration..."
+  }
 }

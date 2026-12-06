@@ -536,7 +536,6 @@ js/pdf/pdf-viewport-paginaschilder.test.mjs
 js/annotations/rendering/textbox-vorm.test.mjs
 
 js/annotations/rendering/textbox-vuitlijning.test.mjs
-
 js/annotations/rendering/afbeelding-kader.test.mjs
 js/annotations/rendering/leider-stijl.test.mjs
 js/pdf/document-beveiliging.test.mjs
@@ -643,8 +642,6 @@ js/annotations/eigen-stempel-bron.test.mjs
 js/pdf/eigen-stempel-rondgang.test.mjs
 js/annotations/redaction-melding.test.mjs
 js/annotations/draaipunt.test.mjs
-
-
 js/ui/lint-keuzelijst-thema.test.mjs
 js/tools/tools/dubbelklik-greep.test.mjs
 js/solid/components/ribbon/lint-tooltips-i18n.test.mjs
@@ -721,7 +718,6 @@ js/core/draagbaar.test.mjs
 js/i18n/draagbaar-i18n.test.mjs
 scripts/draagbare-zip.test.mjs
 # Bijwerken via de OpenAEC Installer
-js/ui/chrome/installer-update.test.mjs
 js/pdf/annotatie-uitsnede.test.mjs
 js/solid/components/tool-palette-i18n.test.mjs
 scripts/ui-scale.test.mjs
@@ -775,3 +771,299 @@ js/pdf/saver/bron-snelheid.test.mjs
 scripts/meet-opslaan-grote-set.test.mjs
 js/annotations/tool-sets-formaat.test.mjs
 scripts/check-readme-images.test.mjs
+# Unit-tests voor npm run test:unit (scripts/draai-unit-tests.mjs).
+# Eén pad per regel, relatief aan open-pdf-studio/. Nieuwe tests hier toevoegen,
+# niet in package.json. Regels met # zijn commentaar.
+js/annotations/rendering/leider-tekenen.test.mjs
+js/pdf/loader/samengestelde-stempel.test.mjs
+js/core/temp-pdf.test.mjs
+js/plattegrond/blad-conventie.test.mjs
+js/plattegrond/opening-breedte-invoer.test.mjs
+js/plattegrond/wand-locatielijn.test.mjs
+js/core/undo-waarde-sleep.test.mjs
+js/tools/type-length-lezer.test.mjs
+js/search/rust-zoektekst.test.mjs
+js/pdf/canvas-budget.test.mjs
+js/pdf/doorlopend-pagina-events.test.mjs
+js/pdf/link-rondgang.test.mjs
+js/pdf/link-doelbeeld.test.mjs
+js/annotations/link/link-model.test.mjs
+js/annotations/link/link-maken.test.mjs
+js/annotations/link/link-i18n.test.mjs
+js/annotations/link/link-paginas.test.mjs
+js/annotations/link/link-mcp.test.mjs
+js/help/virusscanner-melding.test.mjs
+js/quantities/eenheid-omrekening.test.mjs
+js/solid/stores/staat-gemengde-eenheden.test.mjs
+js/pdf/print-formulieren.test.mjs
+js/pdf/print-plan-bron.test.mjs
+js/pdf/loader/vreemde-draaiing.test.mjs
+js/tools/voet-inch-toets.test.mjs
+js/core/last-view.test.mjs
+js/pdf/last-view-wiring.test.mjs
+js/core/dialog-folder.test.mjs
+js/solid/components/dialogs/PrintDialog.test.mjs
+js/solid/stores/maat-opmaak-paneel.test.mjs
+js/pdf/dwfx/dwfx.test.mjs
+js/pdf/page-manager-samenvoegen-invoer.test.mjs
+js/core/venstertoestand.test.mjs
+js/plattegrond/scale-region.test.mjs
+js/plattegrond/kozijn-us.test.mjs
+js/annotations/wand-openingen.test.mjs
+js/annotations/wand-vorm-openingen.test.mjs
+js/plattegrond/gehoste-opening.test.mjs
+js/plattegrond/hosting-app.test.mjs
+js/pdf/saver/wand-openingen-rondgang.test.mjs
+js/plattegrond/ruimte-vierkante-voet.test.mjs
+web-unit/src/inbedden.test.mjs
+web-unit/bundel-budget.test.mjs
+js/pdf/vorm-rand-rondgang.test.mjs
+js/pdf/gedraaide-vormen-interop-rondgang.test.mjs
+js/annotations/label-vooraf.test.mjs
+js/annotations/dynamic-scaling-eenheid.test.mjs
+js/annotations/lengte-eenheid.test.mjs
+js/tools/ortho-punt.test.mjs
+js/ui/chrome/tabs-sluiten-model.test.mjs
+js/core/host-voorkeuren.test.mjs
+js/pdf/render-sharpen-route.test.mjs
+js/annotations/coord-nulpunt.test.mjs
+# Extensies beheren via MCP en eigen linttabbladen (#550, #551)
+js/plugins/plugin-selectie.test.mjs
+# Ctrl-sneltoetsen met Caps Lock aan (#577)
+# Snellere pdf-lib-standaarden voor inlezen en opslaan (#581)
+# Draagbare Cargo-instellingen, geen absolute paden (#582)
+# Bladwijzerpaneel: huidige bladwijzer en zoekveld (#578)
+# Bladwijzers: kleur en vet/cursief (#689), rondgang en undo
+# Bladwijzers selecteren, verplaatsen en nesten (#690)
+# Bladwijzers naar een plek op de pagina (#1157)
+js/pdf/bladwijzer-plek-rondgang.test.mjs
+js/pdf/bladwijzer-doel.test.mjs
+# Miniaturen groeien mee, kolommen en scherpte (#579)
+js/ui/panels/thumbnail-clipboard.test.mjs
+js/pdf/pagina-labels-onleesbaar.test.mjs
+# Agenttaken van extensies zonder assistentvenster (#556)
+scripts/pdfjs-bidi-glyphs.test.mjs
+scripts/android-signing.test.mjs
+js/compare/rust-compare.test.mjs
+js/compare/pane-geometry.test.mjs
+js/compare/compare-pan.test.mjs
+js/compare/compare-paneel-tab.test.mjs
+js/compare/overlay-export.test.mjs
+js/compare/change-selection.test.mjs
+js/solid/stores/print-queue-startup.test.mjs
+js/solid/stores/print-queue-presented.test.mjs
+js/pdf/tekstvak-leider-koppen-rondgang.test.mjs
+js/pdf/tekstvak-interop.test.mjs
+js/pdf/tekstvak-interop-rondgang.test.mjs
+js/pdf/tekstvak-zonder-kader-rondgang.test.mjs
+js/pdf/saver/tekstvak-bijwerken.test.mjs
+js/solid/components/ribbon/lettergrootte.test.mjs
+js/annotations/curve-path.test.mjs
+js/annotations/curve-shape.test.mjs
+js/annotations/kale-lijst.test.mjs
+js/tools/tekstlaag-doorval.test.mjs
+js/pdf/loader/stempel-beeld-rust.test.mjs
+js/pdf/bezier-rondgang.test.mjs
+js/annotations/stamp-picker-filter.test.mjs
+js/annotations/stamp-keuze.test.mjs
+js/ui/getal-slepen.test.mjs
+js/core/getal-slepen.test.mjs
+js/open-bestanden-overdragen.test.mjs
+js/search/symbol-review.test.mjs
+js/batch-links/batch-links-model.test.mjs
+js/approval-routing/core.test.mjs
+js/approval-routing/document-store.test.mjs
+js/approval-routing/i18n-sleutels.test.mjs
+js/core/standaardstijl-tekststijl.test.mjs
+js/pdf/meerdere-inktstreken.test.mjs
+js/profile/profile-model.test.mjs
+js/profile/profile-backups.test.mjs
+js/profile/profile-app.test.mjs
+js/profile/profile-formaat.test.mjs
+js/profile/profile-wiring.test.mjs
+js/quantities/schedule-pointer-drag.test.mjs
+# Hoekpunten van meetvlakken direct bewerken (#872)
+js/tools/tools/wand-conventie.test.mjs
+# MCP-verbindingssignaal in de statusbalk
+# Beheerde modus (OPENAEC_BEHEERD=1)
+# Draagbare Windows-versie (#881)
+# Updateroute: beheerd, draagbaar of de eigen updater
+js/ui/chrome/update-route.test.mjs
+js/pdf/ccitt-g4.test.mjs
+js/annotations/kader-passend.test.mjs
+js/pdf/resize-margins-geometry.test.mjs
+js/pdf/resize-page-content.test.mjs
+js/pdf/resize-pages-i18n.test.mjs
+js/review/shared-review-session.test.mjs
+js/core/shell-acties-uitvoering.test.mjs
+js/quantities/vlak-omtrek.test.mjs
+js/solid/stores/staat-omtrek.test.mjs
+js/pdf/huisstijl-kaders.test.mjs
+scripts/pdf-lib-intern-pools.test.mjs
+scripts/bundel-grootte.test.mjs
+js/pdf/export-verlies.test.mjs
+js/pdf/export-verlies-bedrading.test.mjs
+js/annotations/xfdf-samenvoegen.test.mjs
+js/tools/loodrecht-snap.test.mjs
+js/tools/tools/lijn-snap.test.mjs
+js/solid/components/svg-icoon-maat.test.mjs
+js/solid/components/left-panel/panels/annotations-filter-thema.test.mjs
+js/core/keybindings/sequences.test.mjs
+js/annotations/document-scale-imperiaal.test.mjs
+js/annotations/scale-weergave.test.mjs
+js/annotations/schaal-stelsel.test.mjs
+js/core/voet-inch.test.mjs
+js/core/maat-opmaak.test.mjs
+js/pdf/maat-voet-inch-rondgang.test.mjs
+js/core/us-papierformaten.test.mjs
+js/core/vloeiend-scrollen.test.mjs
+js/annotations/plaatsingspagina.test.mjs
+js/pdf/bestand-openen.test.mjs
+js/solid/components/ribbon/lint-tab-laden.test.mjs
+js/symbols/templates/vloer-dxf.test.mjs
+js/solid/data/nen1414-laden.test.mjs
+js/solid/components/contextmenu-lui.test.mjs
+js/annotations/segment-ops-lagen.test.mjs
+js/quantities/takeoff-tags.test.mjs
+js/quantities/takeoff-tags-wiring.test.mjs
+js/review/status-history.test.mjs
+js/review/status-sets.test.mjs
+js/review/status-history-rondgang.test.mjs
+js/review/status-lijst-filter.test.mjs
+js/review/status-badge.test.mjs
+js/annotations/tool-sets-xfdf.test.mjs
+js/pdf/monochrome-rust.test.mjs
+js/pdf/rust-routes.test.mjs
+js/pdf/embed-png-rust.test.mjs
+js/pdf/beeld-gevallen.test.mjs
+js/pdf/raster-scan-rust.test.mjs
+js/tools/snap-geometrie-binair.test.mjs
+js/pdf/documentgegevens.test.mjs
+js/core/documentgegevens-undo.test.mjs
+js/tools/gereedschap-lagen.test.mjs
+js/tools/pan-vangnet.test.mjs
+js/core/svg-veilig.test.mjs
+js/help/release-notes-markdown.test.mjs
+js/solid/components/ribbon/lint-indeling.test.mjs
+js/symbols/templates/wapening-lijn.test.mjs
+js/symbols/templates/overspanningspijl-vloer.test.mjs
+js/symbols/templates/sondering.test.mjs
+js/symbols/templates/paalpuntniveau.test.mjs
+js/symbols/templates/stenenrij.test.mjs
+# Ronde 2026.46.1
+js/pdf/saver/systeem-fonts.test.mjs
+js/text/text-rotation.test.mjs
+scripts/pdfjs-soft-mask-bounds.test.mjs
+scripts/startup-window.test.mjs
+# Ronde 2026.46.3
+js/pdf/systeem-font-rondgang.test.mjs
+js/pdf/saver/ttf-subset-padding.test.mjs
+js/core/wheel-zoom.test.mjs
+js/pdf/saver/rotation-render-copy.test.mjs
+js/watermark/kopvoet-rotatie-herladen.test.mjs
+# Centrale review (#1067)
+js/review/central-review-client.test.mjs
+js/review/central-review-live.test.mjs
+js/review/central-review-sync.test.mjs
+js/review/central-review-session.test.mjs
+js/review/central-review-opening.test.mjs
+js/review/central-review-pdf-adapter.test.mjs
+js/review/central-review-upload.test.mjs
+# Pagina-schalen (#1065)
+js/pdf/pagina-schalen.test.mjs
+js/pdf/pagina-schalen-app.test.mjs
+js/pdf/pagina-schalen-i18n.test.mjs
+js/pdf/pagina-schaal-statusbalk.test.mjs
+# OCR-talen (#1083)
+js/pdf/ocr-talen.test.mjs
+js/pdf/ocr-talen-i18n.test.mjs
+scripts/pdf-lib-xref-bounds.test.mjs
+scripts/pdf-lib-classic-xref.test.mjs
+# Xref-stroom buiten de xref-keten (werkkopie van een beveiligde PDF)
+scripts/pdf-lib-xref-wees.test.mjs
+js/tools/space-pan.test.mjs
+# Formulierlaag op het scherm (#1101)
+js/pdf/formulierlaag-scherm.test.mjs
+# Staten via MCP: verwijderen, bijwerken, config vooraf gecontroleerd (#1130)
+js/quantities/schedule-mcp.test.mjs
+js/quantities/schedule-mcp-app.test.mjs
+# Acres en hectares als oppervlakte-eenheid (#1129)
+js/annotations/oppervlakte-eenheid.test.mjs
+js/annotations/meetvlak-acres.test.mjs
+js/quantities/staat-oppervlakte-eenheid.test.mjs
+js/pdf/meetvlak-acres-rondgang.test.mjs
+js/core/startup-tool.test.mjs
+js/ui/chrome/presentatie-beleid.test.mjs
+js/solid/stores/stickyNotePopupStore.test.mjs
+js/solid/components/ribbon/afbreken.test.mjs
+js/pdf/ifcx-opslaan.test.mjs
+scripts/fontkit-reverse-substitution.test.mjs
+scripts/download-stats.test.mjs
+scripts/deploy-uitcheck.test.mjs
+js/pdf/saver/veld-lettertype.test.mjs
+js/solid/components/properties-panel/geen-vaste-nl-labels.test.mjs
+js/solid/components/left-panel/panels/paneel-schuift.test.mjs
+js/annotations/eenhedenstelsel.test.mjs
+js/core/eenheden-opslag.test.mjs
+js/core/standaard-weergave.test.mjs
+js/tools/hand-zoom-beleid.test.mjs
+js/pdf/doorlopend-scherp.test.mjs
+js/pdf/pagina-vak.test.mjs
+js/pdf/annotatie-datums-rondgang.test.mjs
+js/pdf/bitmap-orchestrator-race.test.mjs
+js/pdf/bitmap-orchestrator-tile-pan.test.mjs
+js/pdf/pdfjs-canvas-render.test.mjs
+js/annotations/geometric-line-styles.test.mjs
+js/pdf/geometric-line-styles-roundtrip.test.mjs
+js/tools/annotation-drag-snap.test.mjs
+js/pdf/loader/ap-lijnkleur.test.mjs
+js/pdf/loader/tekstvak-vulling-ap.test.mjs
+js/pdf/loader/tekstvak-randkleur-laden.test.mjs
+js/pdf/print-marges.test.mjs
+js/pdf/print-niet-draaien.test.mjs
+js/solid/stores/telgroep-grootte-verwijderen.test.mjs
+js/annotations/link/link-gebied.test.mjs
+js/annotations/linked-leaders.test.mjs
+js/annotations/callout-draaien.test.mjs
+js/pdf/bladwijzers-van-paginas.test.mjs
+js/quantities/kleur-cel.test.mjs
+js/tools/rechtermuis-pan.test.mjs
+js/annotations/link/link-bladwijzer.test.mjs
+js/plugins/pdf-links.test.mjs
+js/pdf/bitmap-orchestrator-cap.test.mjs
+js/pdf/saver/gedeelde-resources.test.mjs
+js/solid/data/nen1414-metadata.test.mjs
+js/annotations/rendering/pdf-only-thin-lines.test.mjs
+js/ui/panels/miniatuur-kolommen.test.mjs
+# Clipboard across document windows (#1274)
+js/annotations/window-clipboard-channel.test.mjs
+js/annotations/paste-source.test.mjs
+js/annotations/signature-storage.test.mjs
+js/annotations/signature-image.test.mjs
+scripts/pdfjs-bidi-currency.test.mjs
+js/pdf/crop-margins-geometrie.test.mjs
+js/pdf/save-commands.test.mjs
+js/pdf/content-view.test.mjs
+js/pdf/link-doelmarkering.test.mjs
+js/ui/panels/paneel-breedte.test.mjs
+js/core/android-document-save.test.mjs
+js/pdf/cloud-note-rondgang.test.mjs
+js/pdf/form-layer/blur-validation.test.mjs
+js/annotations/knoop-hoeksnap.test.mjs
+scripts/venster-permissies.test.mjs
+js/help/release-notes-keuze.test.mjs
+js/help/release-notes-overzicht.test.mjs
+js/help/release-notes-paginas.test.mjs
+js/annotations/draaipunt-slepen.test.mjs
+js/pdf/tekstvak-randkleur-da.test.mjs
+js/annotations/rendering/hatch-grond-gras-honingraat.test.mjs
+js/annotations/kader-auto-passend.test.mjs
+js/annotations/wolk-boog.test.mjs
+js/pdf/wolkrand-rondgang.test.mjs
+scripts/hoofdvenster-popup.test.mjs
+js/account/account-model.test.mjs
+js/ui/setup/wiel-beleid.test.mjs
+js/help/feedback-contact.test.mjs
+js/pdf/weergave-geschiedenis.test.mjs
+js/annotations/spline-krommen.test.mjs
+js/annotations/hoekgrepen-verhouding.test.mjs

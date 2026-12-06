@@ -1,3 +1,4 @@
+import { hasPageRotations, rotationRenderCopy } from './saver/rotation-render-copy.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -7,6 +8,7 @@ import { isVersleuteld, beveiligingUitSessie } from './document-beveiliging.js';
 import { foutMelding } from './protect-pdf-regels.js';
 import { bestandsnaamUitPad } from '../core/bestandsnaam.js';
 import { opslaanVraagtOpslaanAls } from './handtekeningen/opslaan.js';
+import { opslaanNaarOpslaanAls } from './bestand-openen.js';
 import { isOntbrekendeGlyfenFout, tekensVoorMelding } from '../text/glyf-dekking.js';
 import { hostFoutMelding } from '../core/host-brug.js';
 import { maakOpslagAnnulering, isOpslagGeannuleerd, GEEN_ANNULERING } from './saver/opslag-annuleren.js';
@@ -31,11 +33,14 @@ function harness() {
   const deps = {
     state: { documents: [a, b] }, getActiveDocument: () => active,
     showLoading() {}, hideLoading() {}, updateTabBar() {}, updateWindowTitle() {},
+    hasPageRotations, rotationRenderCopy,
     getCachedPdfBytes: path => new TextEncoder().encode(path), setCachedPdfBytes() {}, rememberPreviousPdfBytes() {},
     verzamelSchaalBronnen: () => ({}),
     PDFDocument: { load: async bytes => ({ context: { largestObjectNumber: 1 }, getPages: () => [], catalog: { get: () => null },
       formCache: { getValue: () => undefined }, flush: async () => {}, save: async () => bytes }) },
     ruimOngebruikteObjectenOp() {}, ruimOngebruikteObjectenOpMetPauzes: async () => {},
+    // Geen pagina's, dus geen gedeelde /Resources (saver/gedeelde-resources.js).
+    deelResourcesWeer: () => 0,
     // Annuleren (#766, echt).
     maakOpslagAnnulering, isOpslagGeannuleerd, GEEN_ANNULERING, updateStatusMessage() {},
     // Geen pagina's, dus geen annotaties om pdfBron van bij te werken (saver/bron-behoud.js).
@@ -49,6 +54,8 @@ function harness() {
     lagenNaOpslaan: async () => {},
     // Opslaan als verhuist de laagstand mee naar het nieuwe pad (#684).
     verhuisLaagstand: (doc, oud, nieuw) => { laagstandVerhuisd.push([doc.id, oud, nieuw]); return false; },
+    // Geen tekstvakken in deze documenten: geen lettertype om in te bedden (#1020).
+    maakSysteemFontKeten: () => ({ voor: async () => null }), splitsOpDekking: () => [],
     maakCjkFontKeten: () => ({}), layersForSave: doc => { owners.push(doc); return []; }, currentLayerId() {},
     saveTextEditsToPages: async (_pdf, _pages, doc) => owners.push(doc),
     saveWatermarksToPages: async (_pdf, _pages, doc) => owners.push(doc),
@@ -56,6 +63,9 @@ function harness() {
     writeOcrLayers: async () => null,
     saveBookmarksToOutline: (_pdf, doc) => owners.push(doc), saveStylePresetsToCatalog() {},
     slaPaginaLabelsOp: (_pdf, doc) => owners.push(doc),
+    schrijfDocumentgegevens() {},
+    // De Rust-route voor PNG insluiten valt hier terug op pdf-lib.
+    embedPngSnel: (pdf, bytes) => pdf.embedPng(bytes),
     pasBijlagenToe: (_pdf, wijzigingen) => attachmentEdits.push(wijzigingen),
     // Structuurbewerkingen van het tagspaneel (#384): het schrijven is een stub,
     // de keuze wat na opslaan blijft staan is echt (struct-edits.js).
@@ -83,6 +93,8 @@ function harness() {
     hostFoutMelding,
     // Naamloos of zonder pad: Opslaan vraagt om een plek (handtekeningen/opslaan.js, echt).
     opslaanVraagtOpslaanAls,
+    // Alleen-lezen geopend (#1005): Opslaan wordt Opslaan als (bestand-openen.js, echt).
+    opslaanNaarOpslaanAls,
     // Leesbare naam, ook voor een content://-URI van Android (#596).
     bestandsnaamUitPad,
     // Herstelmomentopname weg na opslaan (js/herstel/haken.js).
@@ -102,6 +114,8 @@ function harness() {
       if (path.includes('document-release')) return { losgelatenWerkbestanden: () => [], ruimWerkbestandenOp: async () => {} };
       // Redactions applied since the last save (#762): none in these documents.
       if (path.includes('redaction/apply')) return { applyPendingRedactions: async () => null };
+      // Goedkeuringsaanvragen (#651): geen in deze documenten.
+      if (path.includes('approval-routing/save-hook')) return { approvalBeforeSave: async () => {} };
       // PDF/A behouden bij opslaan (#379): de echte, app-vrije modules.
       if (path === './pdfa/herconversie.js' || path === './pdfa/meldingen.js') return import(new URL(path, import.meta.url));
       if (path.includes('page-manager')) return { reloadFromBytes: async (_b, _a, _r, _p, _x, doc) => {
@@ -238,6 +252,25 @@ test('write failure preserves modified and PDF/A state and re-locks the file', a
   assert.equal(h.a.modified, true);
   assert.equal(h.a.pdfaCompliance, 'PDF/A-2b');
   assert.equal(locks, 1);
+});
+
+test('a document opened read-only (#1005) saves through Save As and is editable afterwards', async () => {
+  const h = harness(); let dialogs = 0;
+  h.a.bestandAlleenLezen = { reden: 'in-gebruik' };
+  h.deps.saveFileDialog = async () => { dialogs++; return 'copy-of-a.pdf'; };
+  assert.equal(await h.api.savePDF(null, { zonderHandtekeningVraag: true }), true);
+  assert.equal(dialogs, 1, 'Save asks where to save instead of writing over the file');
+  assert.deepEqual(h.writes, [{ path: 'copy-of-a.pdf', source: 'a.pdf' }]);
+  assert.equal(h.a.bestandAlleenLezen, null);
+});
+
+test('access denied while writing (#1005) names the path instead of "in use by another application"', async () => {
+  const h = harness(); const meldingen = [];
+  h.deps.i18next = { t: (k, o) => (o?.path ? `${k}:${o.path}` : o?.error ? `${k}:${o.error}` : (o?.defaultValue ?? k)) };
+  h.deps.showMessage = (m) => meldingen.push(m);
+  h.deps.writeBinaryFileAtomic = async () => { throw 'Access is denied. (os error 5)'; };
+  assert.equal(await h.api.savePDF(null, { zonderHandtekeningVraag: true }), false);
+  assert.ok(meldingen.some(m => m.includes('fileWriteDenied:a.pdf')), meldingen.join(' | '));
 });
 
 test('a structural reload during serialization cannot overwrite the prior document', async () => {
@@ -649,4 +682,38 @@ test('an alt text edited during a long save is kept and the document stays modif
   assert.deepEqual(h.a.structEdits, { alt: { '0.3': { role: 'Para', value: 'made during the save' } }, order: {} },
     'only the edit the save did not write is left');
   assert.equal(h.a.modified, true, 'the unsaved edit keeps the document modified');
+});
+
+test('saving a read-only Android attachment asks for a destination and reuses its write grant', async () => {
+  const h = harness();
+  const source = 'content://example.mail/attachments/51';
+  const destination = 'content://example.documents/document/123';
+  h.a.filePath = source;
+  h.a.fileName = 'Plan.pdf';
+  globalThis.OpdsAndroid = { canWrite: uri => uri === destination };
+  try {
+    let result = null;
+    let dialogs = 0;
+    h.deps.saveFileDialog = async () => { dialogs++; return result; };
+    assert.equal(await h.api.savePDF(), false);
+    assert.equal(h.a.modified, true);
+    assert.equal(h.a.filePath, source);
+    assert.deepEqual(h.writes, []);
+    result = destination;
+    const write = h.deps.writeBinaryFileAtomic;
+    h.deps.writeBinaryFileAtomic = async () => { throw new Error('Provider closed stream'); };
+    assert.equal(await h.api.savePDF(), false);
+    assert.equal(h.a.modified, true);
+    assert.equal(h.a.filePath, source);
+    assert.deepEqual(h.opgeslagenGemeld, []);
+    h.deps.writeBinaryFileAtomic = write;
+    assert.equal(await h.api.savePDF(), true);
+    assert.equal(h.a.filePath, destination);
+    h.a.modified = true;
+    assert.equal(await h.api.savePDF(), true);
+    assert.deepEqual(h.writes.map(write => write.path), [destination, destination]);
+    assert.equal(dialogs, 3);
+  } finally {
+    delete globalThis.OpdsAndroid;
+  }
 });

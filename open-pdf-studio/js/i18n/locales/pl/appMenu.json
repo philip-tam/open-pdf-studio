@@ -4,6 +4,8 @@
   "open": "Otwórz",
   "save": "Zapisz",
   "saveAs": "Zapisz jako...",
+  "saveSuperCloud": "Save in the SuperCloud",
+  "comingSoon": "Coming soon",
   "print": "Drukuj",
   "import": "Importuj",
   "export": "Eksportuj",
@@ -12,6 +14,7 @@
   "preferences": "Preferencje",
   "about": "O programie",
   "exit": "Zakończ",
+  "closeAll": "Zamknij wszystko",
   "aboutPanel": {
     "title": "O programie",
     "appName": "PT PDF Studio",
@@ -37,7 +40,23 @@
     "loading": "Wczytywanie informacji...",
     "error": "Nie udało się wczytać informacji o wersji",
     "empty": "Brak nowych informacji o wersji",
-    "noDutchFallback": "Brak jeszcze informacji w języku niderlandzkim dla tej wersji — wyświetlana jest wersja angielska."
+    "noDutchFallback": "Brak jeszcze informacji w języku niderlandzkim dla tej wersji — wyświetlana jest wersja angielska.",
+    "noNotes": "No release notes were published for this version.",
+    "needsConnection": "Release notes need an internet connection.",
+    "olderNeedConnection": "Older release notes need an internet connection.",
+    "showOlder": "Show older versions",
+    "loadingOlder": "Loading older versions...",
+    "showFullNotes": "Show the full notes",
+    "newBadge": "New",
+    "notInstalled": "Not installed yet",
+    "statReleaseOne": "1 release",
+    "statReleases": "{{n}} releases",
+    "statItemOne": "1 improvement or fix",
+    "statItems": "{{n}} improvements and fixes",
+    "statAddedOne": "1 new or improved",
+    "statAdded": "{{n}} new or improved",
+    "statFixOne": "1 fix",
+    "statFixes": "{{n}} fixes"
   },
   "openPanel": {
     "title": "Otwórz",
@@ -252,5 +271,7 @@
   "sheetLinks": "Łącza między arkuszami",
   "approvalRouting": "Obieg zatwierdzania",
   "sharedReview": "Wspólna recenzja",
-  "pdfa": "PDF/A..."
+  "pdfa": "PDF/A...",
+  "exportProfile": "Export profile...",
+  "importProfile": "Import profile..."
 }

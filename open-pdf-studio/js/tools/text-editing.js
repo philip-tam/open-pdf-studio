@@ -17,6 +17,7 @@ import { editorAchtergrond, caretKleur, meetOndergrond } from './editor-ondergro
 import { layerForNewAnnotation } from '../annotations/annotatie-lagen.js';
 import { deleteAnnotationsWithUndo } from '../annotations/mutations.js';
 import { besluitBijEsc, ESC_VERWIJDEREN } from './text-edit-esc.js';
+import { pasKaderNaTypen } from '../annotations/alignment.js';
 import {
   showTextEditOverlay, hideTextEditOverlay,
   getTextEditValue as getTextValue, getTextEditHeightGrowth as getHeightGrowth,
@@ -234,6 +235,9 @@ export function startTextEditing(annotation, { nieuw = false } = {}) {
       ann.height = (ann.height || 50) + growth / commitScale;
     }
 
+    // Voorkeur "kader passend na het typen" (#1328), binnen deze ongedaan-stap.
+    pasKaderNaTypen(ann);
+
     if (state._textEditSnapshot && ann.id) {
       // Formatting toggles (bold/italic/underline/textColor/fontFamily/fontSize)
       // are recorded by their own panel-edit recordModify calls. The text-edit
@@ -329,6 +333,9 @@ export function finishTextEditing() {
     annotation.height = (annotation.height || 50) + growth / finishScale;
   }
 
+  // Voorkeur "kader passend na het typen" (#1328), binnen deze ongedaan-stap.
+  pasKaderNaTypen(annotation);
+
   if (state._textEditSnapshot && annotation.id) {
     // Align formatting fields with the current annotation so this recordModify
     // only captures text/height changes — formatting toggles have their own
@@ -398,9 +405,11 @@ export async function addTextAnnotation(x, y, pageNum, canvasEl) {
 
   // Determine page height for coordinate conversion
   const addTextScale = doc?.scale || 1.5;
-  const dpr = window.devicePixelRatio || 1;
   const activeCanvas = canvasEl || annotationCanvas || document.getElementById('annotation-canvas');
   if (!activeCanvas) return;
+  // Een begrensde backing store (#1247) heeft minder px per CSS-px dan de dpr.
+  const backing = parseFloat(activeCanvas.dataset?.backingScale);
+  const dpr = Number.isFinite(backing) && backing > 0 ? backing : (window.devicePixelRatio || 1);
   const geometry = resolveTextEditPageGeometry(
     doc?.pageDims?.[page],
     activeCanvas.width / (addTextScale * dpr),

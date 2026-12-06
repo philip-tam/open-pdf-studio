@@ -2,12 +2,14 @@ import { state, getActiveDocument, selectAllOnPage, clearSelection } from '../co
 import { isVerwijderToets } from './verwijder-toets.js';
 import { undo, redo, recordAdd, recordModify, recordBulkModify, recordClearPage } from '../core/undo-manager.js';
 import { setTool } from './manager.js';
+import { startStylePainter } from './tools/style-painter-tool.js';
 import { heeftGekozenAfbeelding, wisAfbeeldingSelectie, deleteSelectedEmbeddedImage } from './tools/remove-image-tool.js';
 import { showPreferencesDialog, setAsDefaultStyle } from '../core/preferences.js';
 import { getAnnotationType } from '../plugins/annotation-type-registry.js';
 import { copyAndMove } from './edit-ops.js';
 import { showDocPropertiesDialog, showNewDocDialog, showPrintDialog } from '../ui/chrome/dialogs.js';
-import { copyAnnotation, copyAnnotations, pasteAnnotation, pasteAnnotations } from '../annotations/clipboard.js';
+import { copyAnnotation, copyAnnotations, pasteAnnotation, pasteAnnotations, pasteNewestCopy, readSystemClipboardImage } from '../annotations/clipboard.js';
+import { imageFromPasteEvent } from '../annotations/paste-source.js';
 import { redrawAnnotations, redrawContinuous } from '../annotations/rendering.js';
 import { applyMove } from '../annotations/transforms.js';
 import { cloneAnnotation } from '../annotations/factory.js';
@@ -17,10 +19,11 @@ import { actualSize, fitWidth, fitPage, goToPage } from '../pdf/renderer.js';
 import { draaiVanafKnop } from '../pdf/pagina-draaien.js';
 import { weergaveVectorNaarPagina } from '../pdf/weergave-ruimte.js';
 import { activeTab } from '../solid/stores/leftPanelStore.js';
-import { savePDF, savePDFAs } from '../pdf/saver.js';
+import { startNewCount } from '../solid/stores/countStore.js';
+import { savePDF, savePDFAs } from '../pdf/save-commands.js';
 import { toggleAnnotationsListPanel } from '../ui/panels/annotations-list.js';
 import { toggleLeftPanel } from '../ui/panels/left-panel.js';
-import { switchRibbonTab as switchToTab } from '../bridge.js';
+import { switchRibbonTab as switchToTab, copyStyleFromSelection, pasteStyleToSelection } from '../bridge.js';
 import { openFindBar, closeFindBar, onFindNext } from '../search/find-bar.js';
 import { closeActiveTab, wisselTabMetSneltoets } from '../ui/chrome/tabs.js';
 import { isTextEntryTarget, tabSneltoetsRichting, maakTabSneltoetsHandler, maakTabWisselaar } from '../ui/chrome/tab-sneltoets.js';
@@ -35,6 +38,7 @@ import { toggleFullscreen, exitFullscreen, getFullscreenState } from '../ui/chro
 import { typeLengthActive, consumeKey as typeLengthConsumeKey, typeLengthCursor } from './type-length-input.js';
 import { startGripLengteInvoer, stopGripLengteInvoer, herstelStramienMeeslepen } from './tool-dispatcher.js';
 import { tabDoorOnderdelen, verwijderOnderdeel } from '../gevelelement/app-bewerking.js';
+import { hostingTijdensSleep } from '../plattegrond/hosting-haak.js';
 import { gevelPreset } from '../gevelelement/herkenning.js';
 import { isTextAnchored, expandCorrectionGroups, replaceParentOf } from '../annotations/corrections/model.js';
 import { deleteAnnotationsWithUndo } from '../annotations/mutations.js';
@@ -43,8 +47,9 @@ import { paginaSneltoetsRichting, paginaToetsVoorInvoer, paginaSprongDoel, maakP
 import { splitToetsOpdracht, splitToetsGeblokkeerd, isSplitOpdracht } from '../pdf/split-view/split-sneltoets.js';
 import {
   sneltoetsActief, eigenSneltoetsVoor, voerSneltoetsUit, sneltoetsInInvoer,
-  maakStandaardToets, zetIngebouwdeUitvoerder, isSneltoetsOpname,
+  maakStandaardToets, zetIngebouwdeUitvoerder, isSneltoetsOpname, sneltoetsReeksen, eigenLetter,
 } from '../core/keybindings/app-shortcuts.js';
+import { createSequenceMatcher } from '../core/keybindings/sequences.js';
 
 function redraw() {
   if (getActiveDocument()?.viewMode === 'continuous') redrawContinuous();
@@ -78,6 +83,24 @@ function wisselObjectSnap() {
 
 // Een ingebouwde opdracht uitvoeren voor een zelf gekozen toets.
 async function voerIngebouwdeOpdrachtUit(id, e) {
+  if (['edit.copyStyle', 'edit.pasteStyle', 'edit.stylePainter', 'edit.setDefaultStyle'].includes(id)) {
+    const doc = getActiveDocument();
+    if (!doc?.pdfDoc || modaalOpen() || isTextEntryTarget(e?.target)
+        || state.isEditingText || state.pdfTextEditState) return;
+    const selected = doc.selectedAnnotations?.[0] || doc.selectedAnnotation;
+    if (id === 'edit.stylePainter') {
+      if (selected && !isPdfAReadOnly()) {
+        startStylePainter();
+      }
+    } else if (id === 'edit.copyStyle') {
+      if (selected) copyStyleFromSelection();
+    } else if (id === 'edit.pasteStyle') {
+      if (!isPdfAReadOnly()) pasteStyleToSelection();
+    } else if (selected && !selected.locked) {
+      setAsDefaultStyle(selected);
+    }
+    return;
+  }
   if (id === 'search.find') { openFindBar(); return; }
   if (id === 'search.findNext') {
     if (state.search.isOpen) onFindNext();
@@ -87,6 +110,11 @@ async function voerIngebouwdeOpdrachtUit(id, e) {
   if (id === 'drafting.objectSnap') { wisselObjectSnap(); return; }
   // Ctrl+P staat in main.js (vóór de afdrukdialoog van de WebView), F2 in proofreading-mode.js.
   if (id === 'file.print') { showPrintDialog(); return; }
+  // Alle tabbladen sluiten (#1156): geen standaardtoets; niet achter een open venster.
+  if (id === 'file.closeAll') {
+    if (!modaalOpen()) import('../ui/chrome/tabs-sluiten.js').then(m => m.sluitAlleTabs()).catch((err) => console.warn('[tabs] alles sluiten mislukt:', err));
+    return;
+  }
   if (id === 'review.proofreading') { toggleProofreading(); return; }
   // Gesplitste weergave (#858); Groter/Kleiner hebben geen standaardtoets.
   if (isSplitOpdracht(id)) {
@@ -181,7 +209,7 @@ function _buildEscapeToolContext() {
 
 // ── CAD-style two-letter command chords (AutoCAD-style command line) ──
 // Map of command → action. Two-letter codes win over one-letter codes; if a
-// one-letter prefix is also a valid command, the timeout fires it after CHORD_MS.
+// one-letter prefix is also a valid command, the timeout fires it (sequences.js).
 const CAD_CHORDS = {
   // 't' alleen = tekstvak (bestaande enkel-toets-sneltoets). Moet als
   // chord-commando geregistreerd staan: de buffer consumeert 't' als prefix
@@ -247,52 +275,41 @@ function createSimilarFromSelection() {
     setTool(toolName);
   }
 }
-const CHORD_MS = 1200;
-let _chordBuffer = '';
-let _chordTimer = null;
+// De letters worden herkend door sequences.js, samen met de toetsreeksen uit
+// de sneltoetsen ("D L" = Lijn, aanpasbaar onder Voorkeuren). Een reeks uit de
+// sneltoetsen gaat voor een ingebouwd commando met dezelfde letters.
+// De wachttijd (ongeveer een seconde) staat in sequences.js.
+let _reeksHerkenner = null;
+function reeksHerkenner() {
+  if (!_reeksHerkenner) _reeksHerkenner = createSequenceMatcher() || null;
+  return _reeksHerkenner;
+}
 
-function _resetChord() {
-  _chordBuffer = '';
-  if (_chordTimer) { clearTimeout(_chordTimer); _chordTimer = null; }
+// De tabel van dit moment: letters -> actie.
+function reeksTabel(e) {
+  const tabel = new Map();
+  // Een letter die de gebruiker zelf aan een opdracht gaf (#714), gaat voor
+  // de ingebouwde commando's die ermee beginnen.
+  for (const [letters, actie] of Object.entries(CAD_CHORDS)) {
+    if (!eigenLetter(letters[0])) tabel.set(letters, actie);
+  }
+  // Toetsreeksen alleen zonder Shift (Caps Lock geeft geen shiftKey).
+  if (!e.shiftKey) {
+    const reeksen = sneltoetsReeksen();
+    if (reeksen instanceof Map) {
+      for (const [letters, id] of reeksen) tabel.set(letters, () => { voerSneltoetsUit(id); });
+    }
+  }
+  return tabel;
 }
 
 // Returns true if the keystroke was consumed by the chord system.
-function _cadChordTry(letter) {
-  // Skip if a single-key tool shortcut would handle this letter alone (G is
-  // already returned-on earlier; A toggles arc-mode; Esc/Tab handled separately).
-  if (letter === 'g' || letter === 'a') return false;
-
-  const next = _chordBuffer + letter;
-
-  // Langere chords winnen van korte: een exacte match vuurt alleen direct
-  // als hij GEEN prefix van een langere chord is ('t' wacht dus op de
-  // time-out zodat 'tr'/'tx'/'tl' bereikbaar blijven).
-  const isPrefix = Object.keys(CAD_CHORDS).some(k => k.startsWith(next) && k !== next);
-
-  // Exact match zonder langere kandidaat: fire and clear.
-  if (CAD_CHORDS[next] && !isPrefix) {
-    _resetChord();
-    try { CAD_CHORDS[next](); } catch (_) {}
-    return true;
-  }
-
-  // Prefix of some longer chord? Buffer and wait.
-  if (isPrefix) {
-    _chordBuffer = next;
-    if (_chordTimer) clearTimeout(_chordTimer);
-    _chordTimer = setTimeout(() => {
-      // Timeout: if the buffer itself is a valid (single-letter) command, fire it.
-      if (CAD_CHORDS[_chordBuffer]) {
-        try { CAD_CHORDS[_chordBuffer](); } catch (_) {}
-      }
-      _resetChord();
-    }, CHORD_MS);
-    return true;
-  }
-
-  // No match and not a prefix → reset and let the keystroke fall through.
-  _resetChord();
-  return false;
+function _cadChordTry(letter, e) {
+  // G (verplaatsen) is hierboven al afgehandeld en hoort nooit bij een reeks.
+  if (letter === 'g') return false;
+  const herkenner = reeksHerkenner();
+  if (!herkenner) return false;
+  return herkenner.key(letter, reeksTabel(e));
 }
 
 // ── Tabblad wisselen: Ctrl+Tab / Ctrl+PageDown en terug (#539) ─────────────
@@ -586,10 +603,14 @@ export async function handleKeydown(e) {
   // "L"=Line, "C"=Circle, "M"=Move, "CO"=Copy, "TR"=Trim, "EX"=Extend, ...).
   // Buffer alphabetic keys for ~1.2s; on each keystroke check for a match.
   // No modifier keys (ctrl/alt) and not while a tool is mid-operation.
-  // Een letter die de gebruiker zelf aan een opdracht gaf (#714), gaat voor.
-  if (!ctrl && !e.altKey && /^[a-zA-Z]$/.test(e.key) && !isGMoveModeActive() && !isGRotateModeActive() && !typeLengthActive()
-      && !eigenSneltoetsVoor(e, { modalOpen: dialoogOpen })) {
-    if (_cadChordTry(e.key.toLowerCase())) {
+  // Ook de toetsreeksen uit de sneltoetsen ("D L" = Lijn), zie sequences.js.
+  // Een letter die de gebruiker zelf aan een opdracht gaf (#714), gaat voor de
+  // ingebouwde commando's (reeksTabel); met Shift gaat zo'n eigen toets
+  // helemaal voor. Niet in een modaal venster. Escape vergeet de reeks.
+  if (e.key === 'Escape') reeksHerkenner()?.cancel?.();
+  if (!ctrl && !e.altKey && !dialoogOpen && /^[a-zA-Z]$/.test(e.key) && !isGMoveModeActive() && !isGRotateModeActive() && !typeLengthActive()
+      && !(shift && eigenSneltoetsVoor(e, { modalOpen: dialoogOpen }))) {
+    if (_cadChordTry(e.key.toLowerCase(), e)) {
       e.preventDefault();
       return;
     }
@@ -626,6 +647,16 @@ export async function handleKeydown(e) {
     }
     state.measurePoints = null;
     redraw();
+    return;
+  }
+
+  // Enter met het telgereedschap: een nieuwe telling (#1004) - een nieuwe
+  // groep met eigen naam en kleur, de nummering begint weer bij 1. Zelfde als
+  // de knop Nieuwe telling in het lint.
+  if (e.key === 'Enter' && state.currentTool === 'count' && !ctrl && !shift && !e.altKey
+      && !isInInput && !dialoogOpen && getActiveDocument()?.pdfDoc && !isPdfAReadOnly()) {
+    e.preventDefault();
+    startNewCount();
     return;
   }
 
@@ -774,6 +805,13 @@ async function voerStandaardToetsUit(e) {
       redraw();
     }
   }
+  // Vorige / volgende weergave (#1326): Alt+pijl, vóór het verschuiven met de pijlen.
+  else if (e.altKey && !ctrl && !shift && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+      && aan(e, e.key === 'ArrowLeft' ? 'view.previousView' : 'view.nextView', e.key === 'ArrowLeft' ? 'Alt+ArrowLeft' : 'Alt+ArrowRight')) {
+    e.preventDefault();
+    const vorige = e.key === 'ArrowLeft';
+    import('../pdf/weergave-geschiedenis.js').then((m) => (vorige ? m.vorigeWeergave() : m.volgendeWeergave()));
+  }
   // Arrow keys: nudge selected annotations (skip when Ctrl held)
   else if (!ctrl && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
     const voorBesturing = pijlVoorBesturing(e);
@@ -911,37 +949,16 @@ async function voerStandaardToetsUit(e) {
     // Fallback: in some Tauri webview contexts the native 'paste' event does
     // not fire when no editable element has focus (canvas focused, or no focus
     // at all). Schedule a deferred check — if the native handler did not run,
-    // try the async Clipboard API for image data, then fall back to the
-    // internal annotation clipboard.
+    // read the image from the system clipboard here (desktop: the Rust side,
+    // browser: the async Clipboard API) and make the same choice as
+    // handlePaste: the most recent copy wins (#1353).
     const beforeMark = state._lastNativePasteAt || 0;
-    setTimeout(async () => {
+    setTimeout(() => {
       const afterMark = state._lastNativePasteAt || 0;
       if (afterMark > beforeMark) return; // native paste already handled
       if (!getActiveDocument()?.pdfDoc) return;
       if (isPdfAReadOnly()) return;
-      // Try async Clipboard API for image data
-      let handledImage = false;
-      try {
-        if (navigator.clipboard?.read) {
-          const items = await navigator.clipboard.read();
-          for (const it of items) {
-            const imgType = it.types.find(t => t.startsWith('image/'));
-            if (imgType) {
-              const blob = await it.getType(imgType);
-              const { pasteImageFromBlob } = await import('../annotations/clipboard.js');
-              await pasteImageFromBlob(blob);
-              handledImage = true;
-              break;
-            }
-          }
-        }
-      } catch (_) { /* permission denied or no focus — fall through */ }
-      if (handledImage) return;
-      // No image — fall back to internal annotation clipboard
-      const { pasteAnnotation, pasteAnnotations } = await import('../annotations/clipboard.js');
-      const clips = state.clipboardAnnotations;
-      if (clips && clips.length > 1) pasteAnnotations();
-      else if ((clips && clips.length === 1) || state.clipboardAnnotation) pasteAnnotation();
+      Promise.resolve(pasteNewestCopy(readSystemClipboardImage)).catch(() => {});
     }, 50);
   } else if (ctrl && e.key === ',') {
     if (!aan(e, 'app.preferences', 'Ctrl+,')) return;
@@ -953,6 +970,12 @@ async function voerStandaardToetsUit(e) {
     showDocPropertiesDialog();
   } else if (ctrl && shortcutKey === 'l') {
     if (!aan(e, 'view.fullscreen', 'Ctrl+L')) return;
+    e.preventDefault();
+    toggleFullscreen();
+  } else if (e.altKey && !ctrl && !shift && e.key === 'Enter') {
+    // Tweede toets voor volledig scherm (#1137): een browser houdt Ctrl+L
+    // zelf (de adresbalk), dus in de webversie komt die toets nooit aan.
+    if (!aan(e, 'view.fullscreen', 'Alt+Enter')) return;
     e.preventDefault();
     toggleFullscreen();
   }
@@ -1002,6 +1025,8 @@ async function voerStandaardToetsUit(e) {
       }
       // Meegeschoven stramienuiteinden gaan ook terug.
       herstelStramienMeeslepen();
+      // Meegelopen kozijnen van een wand ook (#1229).
+      hostingTijdensSleep(_doc);
       state.isResizing = false;
       state.isDragging = false;
       state.activeHandle = null;
@@ -1241,31 +1266,15 @@ function handlePaste(e) {
   // Must preventDefault synchronously before any async work
   e.preventDefault();
 
-  // Check for image data in the native clipboard event
-  const items = e.clipboardData?.items;
-  if (items) {
-    for (const item of items) {
-      if (item.type.startsWith('image/')) {
-        const blob = item.getAsFile();
-        if (blob) {
-          import('../annotations/clipboard.js').then(({ pasteImageFromBlob }) => {
-            pasteImageFromBlob(blob);
-          });
-        }
-        return;
-      }
-    }
-  }
+  // Take the image out of the event NOW. The browser empties the event's
+  // clipboard data as soon as this handler gives control back, so reading it
+  // after an await (the annotation clipboard of the other windows is asked
+  // first) found nothing and no image was ever pasted (#1353).
+  const image = imageFromPasteEvent(e);
 
-  // No image found — paste from internal annotation clipboard
-  import('../annotations/clipboard.js').then(({ pasteAnnotation, pasteAnnotations }) => {
-    const clips = state.clipboardAnnotations;
-    if (clips && clips.length > 1) {
-      pasteAnnotations();
-    } else if ((clips && clips.length === 1) || state.clipboardAnnotation) {
-      pasteAnnotation();
-    }
-  });
+  // The most recent copy wins: this image, or the annotations copied in the
+  // app after it (annotations/paste-source.js).
+  Promise.resolve(pasteNewestCopy(image)).catch(() => {});
 }
 
 // Initialize keyboard handlers
@@ -1280,6 +1289,9 @@ export function initKeyboardHandlers() {
   document.addEventListener('paste', handlePaste);
   // Focusverlies bijhouden voor de plak-voorrangsregel (zie Ctrl+V hierboven).
   window.addEventListener('blur', () => { state._appBlurAt = Date.now(); });
+  // PrtScn puts a screenshot on the system clipboard without taking the focus
+  // away: from then on that image may be newer than the annotation copy (#1353).
+  window.addEventListener('keyup', (e) => { if (e.key === 'PrintScreen') state._appBlurAt = Date.now(); }, true);
   // G-move-mode requires knowing the current cursor position when G is pressed,
   // so install a passive tracker that updates state._lastMouseAppX/Y on every
   // mousemove. This is cheap (just two assignments + rect calc).

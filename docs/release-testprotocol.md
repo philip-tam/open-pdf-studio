@@ -56,6 +56,7 @@ blokkeert de release.
 | Tekstrotatie | `node scripts/verify-tekstrotatie.mjs` | referentie-fixture, extern aangemaakt bestand, eigen opslag-rondgang |
 | Plaatsing onder cursor | `node scripts/verify-plaatsing-cursor.mjs` | maatlijn op zoom 1/2/3.52, afwijking ≤ 1,5 pt |
 | Doorlopende weergave | `node scripts/verify-doorlopend-inkt.mjs` | zichtbaar beeld op zoom 75/100/150/250% |
+| Doorlopend scherp | `node scripts/verify-doorlopend-scherp.mjs` | boven de bitmap-cap (#1163): apparaatresolutie op 100/200/400%, ook na scrollen, gedraaid, met meer pagina's en met /UserUnit; vensteropname komt overeen met de canvassen (niet wit); onder de cap het gewone canvas. `OUD=1` meet alleen (met `OPDS_CONT_SHARP=0`) |
 | Snelzoom | `node scripts/verify-snelzoom.mjs` | anker houdt bij snelle zoomreeksen |
 | Opslag-rondgang | `node scripts/verify-opslag-rondgang.mjs` | opslaan → heropenen zonder verlies |
 | Opslag-duplicaten | `node scripts/verify-opslag-duplicaten.mjs` | geen verdubbeling bij opslaan of sluiten-met-opslaan |
@@ -110,6 +111,18 @@ release eerst verklaren. Achtergrond en eerdere metingen:
    tekstrotatie + doorlopende weergave) ertegen, of controleer visueel:
    annotaties zichtbaar en scherp, tekstrotaties intact, doorlopende modus
    zonder witte pagina's.
+4. Linux-handtekeningen (#842): de samenvatting van de job `publish-release`
+   moet "signed and verified" melden zonder ontbrekend formaat. Een
+   waarschuwing "NOT signed" betekent dat het organisatiegeheim
+   `OPENAEC_GPG_PRIVATE_KEY` niet bij deze run kon; dan niet publiceren.
+   Controleer daarna op het concept zelf: elke `.deb`, `.AppImage` en
+   `.snap` heeft een `.asc`, en `SHA256SUMS` en `SHA256SUMS.asc` staan
+   erbij. Steekproef na download (zie `docs/install-linux.md`):
+   `gpg --verify SHA256SUMS.asc SHA256SUMS` met sleutel
+   `13F6D414ADEE4ED4CD09AC60601D86C93C504D29` en
+   `sha256sum --check --ignore-missing SHA256SUMS`. Is de snap ná de
+   job `sign-linux` opnieuw geüpload, dan moet `snap.yml` de stap
+   "Sign the Linux assets again" hebben uitgevoerd.
 
 ## 6. Visuele eindcontrole
 

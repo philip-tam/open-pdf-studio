@@ -1,6 +1,7 @@
 import { state, getActiveDocument, clearSelection, addToSelection, removeFromSelection, isSelected, getAnnotationBounds, getSelectionBounds } from '../core/state.js';
 import { annotationCanvas, annotationCtx } from '../ui/dom-elements.js';
 import { createAnnotation, cloneAnnotation } from '../annotations/factory.js';
+import { metLabelVooraf } from '../annotations/label-vooraf.js';
 import { findAnnotationAt } from '../annotations/geometry.js';
 import { findHandleAt, getCursorForHandle } from '../annotations/handles.js';
 import { applyResize, applyMove, applyRotation } from '../annotations/transforms.js';
@@ -11,7 +12,7 @@ import { openStickyPopup } from '../bridge.js';
 import { findTextEditAtPosition, startTextEditEditing } from './text-edit-tool.js';
 import { markDocumentModified } from '../ui/chrome/tabs.js';
 import { recordAdd, recordModify, recordBulkModify } from '../core/undo-manager.js';
-import { showStampPicker, placeOverrideStamp } from '../annotations/stamps.js';
+import { showStampPicker, placeOverrideStamp, plaatsGekozenStempel } from '../annotations/stamps.js';
 import { showSignatureDialog } from '../annotations/signature.js';
 import { startPan, startContinuousPan } from './pan-handler.js';
 import { snapAngle } from '../utils/helpers.js';
@@ -163,7 +164,7 @@ export function buildToolContext(e, coords) {
     viewMode: ctxDoc?.viewMode || 'continuous',
 
     // Snapping
-    snap: (x, y, excludeId, extraPoints) => performSnap(x, y, ctxDoc?.annotations || [], coords.pageNum, ctxScale, excludeId, extraPoints),
+    snap: (x, y, excludeId, extraPoints, opties) => performSnap(x, y, ctxDoc?.annotations || [], coords.pageNum, ctxScale, excludeId, extraPoints, opties),
     snapToGrid,
     snapAngle,
     setPolarAnchor,
@@ -183,7 +184,8 @@ export function buildToolContext(e, coords) {
     // De cursor volgt de richting op het scherm: annotatierotatie plus de
     // weergaverotatie (#200).
     getCursorForHandle: (handle, rotation, ann) => getCursorForHandle(handle, (rotation || 0) + weergaveRotatie(ctxDoc), ann),
-    createAnnotation,
+    // Neem het onderwerp of de meetnaam van het actieve gereedschap mee.
+    createAnnotation: (props) => createAnnotation(metLabelVooraf(props)),
     cloneAnnotation,
     applyResize,
     applyMove,
@@ -228,6 +230,7 @@ export function buildToolContext(e, coords) {
     // Stamps and signatures
     showStampPicker,
     placeOverrideStamp,
+    plaatsGekozenStempel,
     showSignatureDialog,
 
     // Pan
@@ -237,8 +240,8 @@ export function buildToolContext(e, coords) {
     // Drawing — het voorbeeld op het canvas onder de cursor: in de
     // doorlopende weergave het paginacanvas, niet de onzichtbare overlay
     // (#616). Een eigen doel van de aanroeper blijft winnen.
-    drawShapePreview: (currentX, currentY, e, doelCtx) =>
-      drawShapePreview(currentX, currentY, e, doelCtx || coords.canvasCtx),
+    drawShapePreview: (currentX, currentY, e, doelCtx, tool) =>
+      drawShapePreview(currentX, currentY, e, doelCtx || coords.canvasCtx, tool),
     getAnnotationType,
     getColorPickerValue,
     getLineWidthValue,

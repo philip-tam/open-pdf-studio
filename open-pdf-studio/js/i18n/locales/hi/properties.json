@@ -9,7 +9,9 @@
     "measureTitle": "वास्तविक लंबाई",
     "measureQuestion": "इस दूरी की वास्तविक लंबाई क्या है?",
     "measuredOnPaper": "कागज़ पर मापी गई",
-    "computedScale": "गणना किया गया स्केल"
+    "computedScale": "गणना किया गया स्केल",
+    "width": "Width ({{unit}})",
+    "height": "Height ({{unit}})"
   },
   "measurements": {
     "scale": "स्केल",
@@ -46,7 +48,9 @@
     "statusSetBy": "{{author}} द्वारा {{date}} को सेट किया गया",
     "layer": "परत",
     "layerMarkupGroup": "मार्कअप परतें",
-    "layerDocumentGroup": "दस्तावेज़ की परतें"
+    "layerDocumentGroup": "दस्तावेज़ की परतें",
+    "statusHistory": "Review history:",
+    "statusHistoryStep": "{{status}} by {{author}} on {{date}}"
   },
   "colorNone": "कोई नहीं",
   "moreColors": "और रंग...",
@@ -73,6 +77,10 @@
     "lineWidth": "रेखा चौड़ाई",
     "borderWidth": "बॉर्डर चौड़ाई",
     "borderStyle": "बॉर्डर शैली",
+    "borderEffect": "Border effect",
+    "borderEffectNone": "None",
+    "borderEffectCloud": "Cloud",
+    "cloudArcSize": "Arc size",
     "cross": "क्रॉस",
     "crossHint": "आयत, वृत्त या दीर्घवृत्त के अंदर क्रॉस बनाता है (जैसे किसी खुले स्थान के लिए)",
     "lineContinue": "जारी रखें (जुड़ी हुई रेखाएं)",
@@ -180,6 +188,8 @@
     "leaderDottedDot": "Dotted line with dot"
   },
   "stylePresets": {
+    "stylePainter": "शैली ब्रश",
+    "stylePainterHint": "कॉपी की गई शैली लागू करने के लिए टिप्पणियों पर पॉइंटर ले जाएँ। Esc या दायाँ क्लिक ब्रश रोकता है।",
     "label": "रेखा शैली",
     "applyPlaceholder": "शैली लागू करें…",
     "noPresets": "कोई सहेजी गई शैली नहीं",
@@ -259,6 +269,7 @@
     "title": "शीर्षक",
     "author": "लेखक",
     "subject": "विषय",
+    "keywords": "कीवर्ड",
     "creator": "निर्माता",
     "producer": "उत्पादक",
     "pdfVersion": "PDF संस्करण",
@@ -329,7 +340,8 @@
     "redaction": "संपादन-रहित",
     "scaleBar": "स्केल बार",
     "parametricSymbol": "पैरामीट्रिक प्रतीक",
-    "fileAttachment": "फ़ाइल अनुलग्नक"
+    "fileAttachment": "फ़ाइल अनुलग्नक",
+    "link": "Link"
   },
   "leftPanel": {
     "togglePanel": "पैनल टॉगल करें",
@@ -446,11 +458,13 @@
     "portfolio": "PDF पोर्टफोलियो",
     "recognizeForm": "फ़ॉर्म फ़ील्ड पहचानें",
     "toolSets": "टूल सेट",
+    "stamps": "स्टैम्प",
     "layersSetDefault": "डिफ़ॉल्ट के रूप में सेट करें",
     "layersSetDefaultTitle": "परतों की वर्तमान दृश्यता को दस्तावेज़ की डिफ़ॉल्ट स्थिति के रूप में रखें। यह अगली बार सहेजने पर फ़ाइल में लिखी जाती है।",
     "layersDefaultPending": "सहेजने पर डिफ़ॉल्ट बनेगी",
     "layerLocked": "लॉक की गई परत: इसे चालू या बंद नहीं किया जा सकता",
-    "layerRadioGroup": "विकल्प समूह: इस परत को चालू करने से समूह की अन्य परतें बंद हो जाती हैं"
+    "layerRadioGroup": "विकल्प समूह: इस परत को चालू करने से समूह की अन्य परतें बंद हो जाती हैं",
+    "thumbnailColumns": "थंबनेल स्तंभ"
   },
   "scaleBar": {
     "title": "स्केल बार",
@@ -467,6 +481,9 @@
     "scaleAuto": "दस्तावेज़ स्केल",
     "scaleTooltip": "इस एनोटेशन के लिए स्केल ओवरराइड करें (इकाई प्रति पॉइंट)। दस्तावेज़/क्षेत्र स्केल का उपयोग करने के लिए खाली छोड़ें।",
     "unit": "इकाई",
+    "areaUnit": "Area unit",
+    "areaUnitAuto": "Follows scale",
+    "areaUnitTooltip": "Unit in which the area is shown, such as acres or hectares. Lengths and edge lengths keep the unit of the scale.",
     "precision": "परिशुद्धता (दशमलव)",
     "dimType": "प्रकार",
     "dimTypeCustom": "कस्टम",
@@ -488,7 +505,9 @@
     "depthNone": "कोई नहीं",
     "depthTooltip": "दीवार की ऊँचाई, फ़र्श की मोटाई आदि, माप की इकाई में। लंबाई × गहराई से सतह और क्षेत्रफल × गहराई से आयतन मिलता है।",
     "surface": "सतह",
-    "volume": "आयतन"
+    "volume": "आयतन",
+    "noScaleHint": "This document has no scale yet: the value is not the real size.",
+    "noScaleCalibrate": "Set scale (Calibrate)…"
   },
   "schedules": {
     "title": "शेड्यूल",
@@ -511,7 +530,18 @@
     },
     "preview": "पूर्वावलोकन",
     "exportCsv": "CSV निर्यात करें",
-    "workbookBindings": "स्प्रेडशीट बाइंडिंग"
+    "workbookBindings": "स्प्रेडशीट बाइंडिंग",
+    "importTags": "Import tags from CSV",
+    "importTagsTitle": "Import tags",
+    "importTagsDone": "Tags updated on {{count}} markups.",
+    "importTagsNone": "No tags changed: the file matches the drawing.",
+    "importTagsNotFound": "{{count}} rows refer to markups that are no longer in this document.",
+    "importTagsLocked": "{{count}} markups are locked and were not changed.",
+    "importTagsUnknownCount": "Unknown count categories (not applied): {{names}}",
+    "importTagsNoId": "This file has no ID column. Export the schedule as CSV first, edit it and import that file.",
+    "importTagsNoColumns": "The file has no tag column this schedule can take back (Label, IFC category, Location, Count category).",
+    "importTagsEmpty": "The file is empty.",
+    "importTagsRead": "The file could not be read."
   },
   "wizard": {
     "title": "शेड्यूल विज़ार्ड",
@@ -584,7 +614,109 @@
   "wall": {
     "joinAtStart": "शुरुआत में जोड़ें",
     "joinAtEnd": "अंत में जोड़ें",
-    "joinHint": "बंद: दीवार का यह सिरा कभी भी मीटर जोड़, T जोड़ या किसी अन्य दीवार के विरुद्ध ट्रिम नहीं होता; यह जहां बनाया गया वहीं सपाट सिरा बना रहता है।"
+    "joinHint": "बंद: दीवार का यह सिरा कभी भी मीटर जोड़, T जोड़ या किसी अन्य दीवार के विरुद्ध ट्रिम नहीं होता; यह जहां बनाया गया वहीं सपाट सिरा बना रहता है।",
+    "title": "Wall",
+    "thickness": "Thickness (mm)",
+    "thicknessPreset": "Standard thickness",
+    "thicknessCustom": "Custom",
+    "kinds": {
+      "partition": "partition",
+      "cmu": "CMU"
+    },
+    "material": "Material",
+    "insulationMaterial": "Insulation material",
+    "materials": {
+      "nen47-metselwerk-baksteen": "Brickwork",
+      "nen47-metselwerk-kunststeen": "Sand-lime brick",
+      "nen47-beton-prefab": "Precast concrete",
+      "nen47-beton-gewapend": "Concrete (reinforced)",
+      "isolatie": "Insulation",
+      "none": "No hatch"
+    },
+    "insulation": {
+      "steenwol": "Stone wool",
+      "glaswol": "Glass wool"
+    }
+  },
+  "betonbalk": {
+    "title": "Concrete beam",
+    "profile": "Profile (w×h)",
+    "custom": "Custom…",
+    "width": "Width (mm)",
+    "height": "Height (mm)",
+    "lineStyle": "Line style",
+    "lineSolid": "Solid",
+    "lineDashed": "Dashed (above the view plane)",
+    "showCentreline": "Show centreline",
+    "showTag": "Show tag",
+    "tagText": "Tag text"
+  },
+  "systeemraster": {
+    "title": "System",
+    "systemType": "System type",
+    "manageTypes": "Manage types…",
+    "stripWidthType": "Strip width (mm) — type",
+    "cellXType": "Cell size X (mm) — type",
+    "cellYType": "Cell size Y (mm) — type",
+    "tileWidth": "Tile width (mm)",
+    "tileHeight": "Tile height (mm)",
+    "unconfirmed": "unconfirmed",
+    "addOpening": "Add opening",
+    "edgeProfile": "Edge profile",
+    "edgeProfileType": "Edge profile — type",
+    "edgeProfileSegment": "Edge profile (this segment)",
+    "edgeFromType": "(from type: {{value}})",
+    "edge": {
+      "geen": "None",
+      "hoeklijn": "Angle trim",
+      "schaduwvoeg": "Shadow gap"
+    },
+    "gridAngle": "Grid angle (°)",
+    "centreGrid": "Centre grid",
+    "equalizeX": "Equalize X (edge pieces left = right)",
+    "equalizeY": "Equalize Y (edge pieces top = bottom)",
+    "edgeCondition": "Edge condition",
+    "edgeShowCut": "Show cut tiles",
+    "edgeEnforceMin": "Enforce minimum edge size",
+    "minEdge": "Minimum edge size (mm)",
+    "partPanel": "Part: panel ({{ix}},{{iy}})",
+    "partEdge": "Part: edge segment {{n}}",
+    "partStrip": "Part: strip #{{n}}",
+    "partOpening": "Part: opening",
+    "partLine": "Part: grid line {{direction}} #{{n}}",
+    "vertical": "vertical",
+    "horizontal": "horizontal",
+    "panelType": "Panel type",
+    "componentOption": "Component: {{name}}",
+    "otherComponent": "Other component…",
+    "size": "Size",
+    "deleteToTile": "(Delete = back to tile)",
+    "length": "Length",
+    "strip": "Strip",
+    "stripWidth": "Width: {{mm}} mm",
+    "stripFitting": "(fitting strip)",
+    "stripLength": "Length: {{mm}} mm",
+    "stripPosition": "Position: {{mm}} mm from the edge",
+    "openingSize": "Opening size (mm)",
+    "widthLetter": "W",
+    "heightLetter": "H",
+    "openingPosition": "Position (mm, from top left)",
+    "regime": "Regime",
+    "regimeSmall": "Small (plain hole)",
+    "regimeTrimmer": "Trimmer bar",
+    "regimeHeavy": "Reinforced edge line",
+    "deleteRemovesOpening": "Delete removes the opening",
+    "gridLine": "Grid line",
+    "lineDirection": "Direction: {{value}}",
+    "lineIndex": "Index: {{n}}",
+    "linePosition": "Position: {{mm}} mm from the origin",
+    "edgePieces": "Edge pieces",
+    "edgeUnconfirmed": "unconfirmed (the type is missing a size)",
+    "edgeLeft": "Left: {{value}}",
+    "edgeRight": "Right: {{value}}",
+    "edgeTop": "Top: {{value}}",
+    "edgeBottom": "Bottom: {{value}}",
+    "fullTile": "— (full tile)"
   },
   "tekeninstellingen": {
     "title": "ड्रॉइंग सेटिंग्स",
@@ -697,6 +829,7 @@
       "height": "ऊंचाई",
       "location": "स्थान",
       "locationSource": "स्थान स्रोत",
+      "layer": "परत",
       "rebarMark": "सरिया चिह्न",
       "rebarDiameter": "Ø",
       "rebarShape": "मोड़ आकृति",
@@ -745,7 +878,9 @@
       "scheduleTable": "मात्रा तालिका",
       "builtinText": "टेक्स्ट",
       "rebarPosition": "सरिया"
-    }
+    },
+    "configImportFailed": "मात्रा सेटिंग आयात नहीं की जा सकीं। मान्य और समर्थित कॉन्फ़िगरेशन फ़ाइल चुनें।",
+    "configExportFailed": "मात्रा सेटिंग निर्यात नहीं की जा सकीं।"
   },
   "parametricSymbol": {
     "defaultTitle": "पैरामीट्रिक प्रतीक",
@@ -882,7 +1017,9 @@
     "errorFileTooLarge": "फ़ाइल टूल सेट के लिए बहुत बड़ी है।",
     "errorFileInvalid": "यह फ़ाइल मान्य टूल सेट नहीं है।",
     "errorFileNewer": "यह टूल सेट Open PDF Studio के नए संस्करण से बनाया गया था। आयात करने के लिए ऐप अपडेट करें।",
-    "damagedStatus": "सहेजे गए टूल सेट पढ़े नहीं जा सके। क्षतिग्रस्त फ़ाइल \"{{name}}\" के रूप में रखी गई है।"
+    "damagedStatus": "सहेजे गए टूल सेट पढ़े नहीं जा सके। क्षतिग्रस्त फ़ाइल \"{{name}}\" के रूप में रखी गई है।",
+    "errorXfdfInvalid": "This file is not a readable XFDF file.",
+    "errorXfdfNoTools": "The XFDF file holds no markups that can become tools (lines, arrows, rectangles, ellipses, polygons, polylines, clouds or measurements)."
   },
   "styleTypeNames": {
     "filledArea": {
@@ -964,10 +1101,39 @@
     "total": "In this group",
     "pieces": "{{count}} pcs",
     "color": "Group color",
-    "name": "Group name"
+    "name": "Group name",
+    "size": "Marker size"
   },
   "sectionOrder": {
     "reset": "Reset section order",
     "dragHint": "Click to collapse or expand. Drag to move the section (or Alt+Up/Down)."
+  },
+  "linePatterns": {
+    "fence-circle": "बाड़ (वृत्त)",
+    "fence-square": "बाड़ (वर्ग)",
+    "gas": "गैस",
+    "hot-water": "गर्म पानी",
+    "zigzag": "ज़िगज़ैग",
+    "insulation": "इन्सुलेशन",
+    "double": "दोहरी",
+    "tracks": "पटरियाँ",
+    "road": "सड़क"
+  },
+  "toolSetsBulk": {
+    "exportAll": "Export all tool sets to one file...",
+    "nothingToExport": "There are no tool sets to export.",
+    "exportedStatus": "Tool sets exported: {{count}}",
+    "nothingImported": "No tool sets were imported.",
+    "conflictMessage": "Of the {{total}} tool sets, {{count}} already exist under the same name:",
+    "conflictMore": "and {{count}} more",
+    "conflictSkip": "Keep the existing tool sets (these are not imported)",
+    "conflictOverwrite": "Replace the existing tool sets",
+    "conflictKeepBoth": "Keep both (the imported ones get a new name)",
+    "importedSummary": "Tool sets imported: {{count}} (tools: {{items}})",
+    "replacedSummary": "Existing tool sets replaced: {{count}}",
+    "keptSummary": "Already existed and kept as they were: {{count}}",
+    "skippedItemsSummary": "Tools of a type this version does not know, skipped: {{count}}",
+    "notAddedSummary": "Not added: {{names}}",
+    "failedFiles": "Files that could not be imported:"
   }
 }

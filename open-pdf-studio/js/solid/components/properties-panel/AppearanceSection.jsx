@@ -1,3 +1,6 @@
+import { BLEND_MODES } from '../../../annotations/blend-modes.js';
+import { GEOMETRIC_LINE_STYLES, supportsGeometricLineStyle } from '../../../annotations/geometric-line-styles.js';
+import { getActiveDocument } from '../../../core/state.js';
 import { Show, For, createSignal, createEffect } from 'solid-js';
 import { annotProps, sectionVis, updateAnnotProp, getLineWidthLabel, cycleSelectNext } from '../../stores/propertiesStore.js';
 import CollapsibleSection from './CollapsibleSection.jsx';
@@ -14,7 +17,11 @@ import {
 
 export default function AppearanceSection() {
   const { t } = useTranslation('properties');
+  const { t: tRibbon } = useTranslation('ribbon');
   const { t: tCommon } = useTranslation('common');
+  const geometricStylesAvailable = () => annotProps.multiCount > 0
+    ? (getActiveDocument()?.selectedAnnotations || []).every(a => supportsGeometricLineStyle(a.type))
+    : supportsGeometricLineStyle(annotProps.type);
   const isLocked = () => annotProps.locked === true || annotProps.locked === 'mixed';
   // Aparte dekking voor lijn en vulling (#685): zonder vulling of zonder rand
   // heeft die dekking niets om op te werken; het veld blijft zichtbaar maar
@@ -156,6 +163,33 @@ export default function AppearanceSection() {
           />
         </Show>
 
+        {/* Vectorknipsel (#1024): alle lijnen in één kleur, of de eigen kleuren. */}
+        <Show when={sectionVis.lijnKleurGroup}>
+          <ColorPalettePicker
+            label={t('appearance.lineworkColor')}
+            color={() => annotProps.lijnKleur}
+            showNone={true}
+            disabled={isLocked()}
+            onColorChange={(color) => updateAnnotProp('lijnKleur', color || null)}
+          />
+        </Show>
+
+        <Show when={sectionVis.opacityGroup && (annotProps.multiCount > 0 || annotProps.id !== '__tool-defaults__')}>
+          <div class="property-group">
+            <label for="prop-blend-mode">{tRibbon('format.blendLabel')}</label>
+            <select id="prop-blend-mode" value={annotProps.blendMode} disabled={isLocked()}
+              title={tRibbon('format.blendHint')} onDblClick={cycleSelectNext}
+              onChange={(e) => updateAnnotProp('blendMode', e.target.value)}>
+              <Show when={annotProps.blendMode === 'mixed'}>
+                <option value="mixed" disabled hidden>{tCommon('mixed')}</option>
+              </Show>
+              <For each={BLEND_MODES}>{mode =>
+                <option value={mode}>{tRibbon(`format.blend.${mode}`, mode)}</option>
+              }</For>
+            </select>
+          </div>
+        </Show>
+
         <Show when={sectionVis.opacityGroup}>
           <div class="property-group">
             <label>{sectionVis.aparteDekking ? t('appearance.strokeOpacity') : t('appearance.opacity')}</label>
@@ -192,7 +226,7 @@ export default function AppearanceSection() {
               value={() => annotProps.lineWidth}
               setValue={(val) => updateAnnotProp('lineWidth', val)}
               options={[0, 0.5, 1, 2, 3, 4, 6, 8, 10, 12]}
-              min={0} max={20} fallback={1} suffix="pt"
+              min={0} max={20} fallback={1} suffix="pt" dragStep={0.1}
               disabled={isLocked}
             />
           </div>
@@ -235,7 +269,7 @@ export default function AppearanceSection() {
         <Show when={sectionVis.borderStyleGroup}>
           <div class="property-group">
             <label>{t('appearance.borderStyle')}</label>
-            <select value={annotProps.borderStyle} disabled={isLocked()}
+            <select id="prop-border-style" value={annotProps.borderStyle} disabled={isLocked()}
               onDblClick={cycleSelectNext}
               onChange={(e) => updateAnnotProp('borderStyle', e.target.value)}>
               <Show when={annotProps.borderStyle === 'mixed'}>
@@ -249,7 +283,33 @@ export default function AppearanceSection() {
               <option value="long-dash">{tCommon('longDash')}</option>
               <option value="long-dash-dot">{tCommon('longDashDot')}</option>
               <option value="long-dash-dot-dot">{tCommon('longDashDotDot')}</option>
+                <Show when={geometricStylesAvailable()}><For each={GEOMETRIC_LINE_STYLES}>{style =>
+                  <option value={style}>{t(`linePatterns.${style}`)}</option>
+                }</For></Show>
             </select>
+          </div>
+        </Show>
+
+        {/* Wolkrand van een veelhoek en de booggrootte van een wolk (#1334). */}
+        <Show when={sectionVis.cloudBorderGroup}>
+          <div class="property-group">
+            <label for="prop-border-effect">{t('appearance.borderEffect')}</label>
+            <select id="prop-border-effect" value={annotProps.borderEffect} disabled={isLocked()}
+              onChange={(e) => updateAnnotProp('borderEffect', e.target.value)}>
+              <Show when={annotProps.borderEffect === 'mixed'}>
+                <option value="mixed" disabled hidden>{tCommon('mixed')}</option>
+              </Show>
+              <option value="none">{t('appearance.borderEffectNone')}</option>
+              <option value="cloudy">{t('appearance.borderEffectCloud')}</option>
+            </select>
+          </div>
+        </Show>
+        <Show when={(sectionVis.cloudArcGroup && !sectionVis.cloudBorderGroup) || annotProps.borderEffect === 'cloudy'}>
+          <div class="property-group">
+            <label for="prop-cloud-arc">{t('appearance.cloudArcSize')}</label>
+            <input id="prop-cloud-arc" type="text" inputmode="decimal" data-getal
+              value={annotProps.cloudArcSize} disabled={isLocked()}
+              onChange={(e) => updateAnnotProp('cloudArcSize', e.target.value)} />
           </div>
         </Show>
 

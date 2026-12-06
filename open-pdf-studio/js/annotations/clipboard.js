@@ -16,6 +16,128 @@ import { annotationBounds } from './spatial-index.js';
 import { applyMoveRigid } from './transforms.js';
 import { omhullendKader, centreerVerschuiving, puntOpPagina } from './plak-bij-muis.js';
 import { addToClipboardHistory } from './clipboard-history.js';
+import { shareAnnotationClipboard, refreshAnnotationClipboard } from './window-clipboard.js';
+import { isAlleenLezen } from '../pdf/wachtwoord-pdf.js';
+import { isTauri, isMobile, invoke } from '../core/platform.js';
+import {
+  choosePasteSource, outOfFocusSinceCopy, writeAnnotationMarker, readClipboardImage, samePixels,
+} from './paste-source.js';
+
+function pasteTargetUnchanged(doc) {
+  return doc && getActiveDocument() === doc && !isAlleenLezen(doc);
+}
+
+// ── The most recent copy wins (#1353) ────────────────────────────────────
+// Ctrl+V pastes the image on the system clipboard or the app's own annotation
+// clipboard, whichever was copied last. The rule is in paste-source.js.
+
+/** Does the app's own annotation clipboard hold something? */
+function hasAnnotationCopy() {
+  return !!(state.clipboardAnnotations?.length || state.clipboardAnnotation);
+}
+
+/**
+ * May something else have been copied since the annotation copy? False as
+ * long as the app stayed in front: the annotations are then pasted without
+ * looking at the system clipboard. state._appBlurAt is the latest moment the
+ * system clipboard may have changed (see noteSystemClipboardChange).
+ */
+function annotationCopyOutOfFocus() {
+  return outOfFocusSinceCopy({ copyAt: state._internalCopyAt, leftAt: state._appBlurAt });
+}
+
+/**
+ * The system clipboard may hold something newer than the annotation copy
+ * from here on: the app lost focus, or the app itself put something else
+ * there (a screenshot).
+ */
+export function noteSystemClipboardChange(at = Date.now()) {
+  state._appBlurAt = Math.max(state._appBlurAt || 0, at);
+}
+
+// An annotation copy also replaces what is on the system clipboard, so that
+// an image copied earlier cannot pass for a newer copy later on.
+function markSystemClipboard() {
+  writeAnnotationMarker({ clipboard: globalThis.navigator?.clipboard, ClipboardItem: globalThis.ClipboardItem });
+}
+
+/** The image on the system clipboard, outside a native paste event. */
+export function readSystemClipboardImage() {
+  return readClipboardImage({
+    desktop: isTauri() && !isMobile(),
+    invoke,
+    clipboard: globalThis.navigator?.clipboard,
+  });
+}
+
+function pixelsOf(source, width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(source, 0, 0, width, height);
+  return { width, height, data: ctx.getImageData(0, 0, width, height).data };
+}
+
+// Copying an image annotation puts its picture on the system clipboard (for
+// other applications). That picture is not a newer copy: when it comes back
+// at paste time, the annotation itself is pasted, with its rotation and crop.
+const OWN_IMAGE_MAX_PIXELS = 40e6;
+async function clipboardImageIsOwnCopy(blob) {
+  try {
+    if (state.clipboardAnnotations?.length > 1) return false;
+    const a = state.clipboardAnnotation;
+    if (!a || !['image', 'signature', 'stamp'].includes(a.type)) return false;
+    const own = imageCache.get(a.imageId);
+    const width = own?.naturalWidth, height = own?.naturalHeight;
+    if (!own?.complete || !width || !height || width * height > OWN_IMAGE_MAX_PIXELS) return false;
+    const pasted = await createImageBitmap(blob);
+    try {
+      if (pasted.width !== width || pasted.height !== height) return false;
+      return samePixels(pixelsOf(own, width, height), pixelsOf(pasted, width, height));
+    } finally {
+      pasted.close?.();
+    }
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Paste whatever was copied last: the image on the system clipboard or the
+ * app's own annotation clipboard. `image` is the image of a native paste
+ * event (or null), or a function that reads the system clipboard; that
+ * function is only called when the annotations are not certainly the newest.
+ * @returns {Promise<'annotations' | 'image' | 'none'>}
+ */
+export async function pasteNewestCopy(image = null) {
+  const doc = getActiveDocument();
+  if (!doc?.pdfDoc || isAlleenLezen(doc)) return 'none';
+  // A copy made in another window of the app may still be on its way.
+  await refreshAnnotationClipboard();
+  if (!pasteTargetUnchanged(doc)) return 'none';
+
+  const outOfFocus = annotationCopyOutOfFocus();
+  let blob = null;
+  if (typeof image !== 'function') blob = image;
+  else if (!hasAnnotationCopy() || outOfFocus) blob = await Promise.resolve().then(image).catch(() => null);
+  const imageIsOwn = !!blob && hasAnnotationCopy() && outOfFocus && await clipboardImageIsOwnCopy(blob);
+  if (!pasteTargetUnchanged(doc)) return 'none';
+
+  const source = choosePasteSource({
+    hasAnnotations: hasAnnotationCopy(),
+    hasImage: !!blob,
+    outOfFocusSinceCopy: outOfFocus,
+    imageIsOwn,
+  });
+  if (source === 'image') {
+    await pasteImageFromBlob(blob);
+  } else if (source === 'annotations') {
+    if (state.clipboardAnnotations?.length > 1) pasteAnnotations({ _synced: true });
+    else pasteAnnotation({ _synced: true });
+  }
+  return source;
+}
 
 // ── Plakken bij de muis (#928) ───────────────────────────────────────────
 // Ctrl+V legt wat geplakt wordt gecentreerd op de muis wanneer de muis boven
@@ -72,7 +194,10 @@ export function copyAnnotation(annotation, { geschiedenis = true } = {}) {
   state._internalCopyAt = Date.now();
   state.clipboardAnnotation = cloneAnnotation(annotation);
   state.clipboardAnnotations = null;
-  if (geschiedenis) addToClipboardHistory([annotation]);
+  if (geschiedenis) {
+    addToClipboardHistory([annotation]);
+    shareAnnotationClipboard([state.clipboardAnnotation]);
+  }
   // Reset the paste cascade so the first paste lands one step from the source
   // and each subsequent paste steps a further step (instead of every paste
   // stacking on the exact same spot, which made repeated Ctrl+V look like it
@@ -80,6 +205,7 @@ export function copyAnnotation(annotation, { geschiedenis = true } = {}) {
   state._pasteSeq = 0;
 
   // Also copy image data to system clipboard so other apps can paste it
+  let imageOnSystemClipboard = false;
   if ((annotation.type === 'image' || annotation.type === 'signature' || annotation.type === 'stamp') && annotation.imageData) {
     try {
       const img = imageCache.get(annotation.imageId);
@@ -92,33 +218,37 @@ export function copyAnnotation(annotation, { geschiedenis = true } = {}) {
         canvas.toBlob((blob) => {
           if (blob) {
             navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).catch(() => {});
+          } else if (geschiedenis) {
+            markSystemClipboard();
           }
         }, 'image/png');
+        imageOnSystemClipboard = true;
       }
     } catch (_) {}
   }
+  // Every other copy by the user replaces the system clipboard too (#1353).
+  if (geschiedenis && !imageOnSystemClipboard) markSystemClipboard();
 
   updateStatusMessage('Annotation copied');
 }
 
-// Paste from clipboard (handles both images and annotations)
-// Triggers a native paste so the 'paste' event handler in keyboard-handlers.js
-// can read clipboardData without requiring the async Clipboard API permission.
+// Paste from the ribbon and the context menus (handles both images and
+// annotations): the same choice as Ctrl+V, see pasteNewestCopy.
 export function pasteFromClipboard() {
   if (!getActiveDocument()?.pdfDoc) return;
 
-  // Try triggering a native paste event which the handlePaste listener will pick up.
-  // This avoids navigator.clipboard.read() which requires explicit browser permission.
-  const didPaste = document.execCommand('paste');
-
-  if (!didPaste) {
-    // execCommand('paste') not supported — fall back to internal clipboard
-    if (state.clipboardAnnotations && state.clipboardAnnotations.length > 1) {
-      pasteAnnotations();
-    } else if (state.clipboardAnnotation) {
-      pasteAnnotation();
-    }
+  // Annotations copied while the app stayed in front are the newest copy;
+  // otherwise the system clipboard has to be looked at.
+  if (!hasAnnotationCopy() || annotationCopyOutOfFocus()) {
+    // Try triggering a native paste event which the handlePaste listener
+    // (keyboard-handlers.js) will pick up. This avoids
+    // navigator.clipboard.read(), which requires explicit browser permission.
+    let didPaste = false;
+    try { didPaste = document.execCommand('paste'); } catch (_) {}
+    if (didPaste) return;
   }
+  // execCommand('paste') not supported (most WebViews): read the image here.
+  return pasteNewestCopy(readSystemClipboardImage);
 }
 
 // Middelpunt van het ZICHTBARE deel van een pagina, in app-annotatie-
@@ -176,7 +306,12 @@ export function visibleCenterOnPage(pageNum) {
 }
 
 // Paste image from blob
-export async function pasteImageFromBlob(blob) {
+/**
+ * Place an image on the page the user is looking at (under the mouse, else the
+ * centre of the view). `maat` {width, height} gives the size in page units;
+ * without it the image's own pixel size counts, capped for huge images.
+ */
+export async function pasteImageFromBlob(blob, { maat = null } = {}) {
   const imageId = generateImageId();
   const url = URL.createObjectURL(blob);
 
@@ -210,7 +345,11 @@ export async function pasteImageFromBlob(blob) {
   let height = img.naturalHeight;
   const maxSize = 1500;
 
-  if (width > maxSize || height > maxSize) {
+  if (maat && maat.width > 0 && maat.height > 0) {
+    // A screenshot keeps the size of the area it was taken from.
+    width = maat.width;
+    height = maat.height;
+  } else if (width > maxSize || height > maxSize) {
     const ratio = Math.min(maxSize / width, maxSize / height);
     width *= ratio;
     height *= ratio;
@@ -268,7 +407,14 @@ export async function pasteImageFromBlob(blob) {
 }
 
 // Paste annotation from internal clipboard
-export function pasteAnnotation({ bijMuis = true } = {}) {
+export function pasteAnnotation({ bijMuis = true, _synced = false } = {}) {
+  if (!_synced) {
+    const doc=getActiveDocument(), pending=refreshAnnotationClipboard();
+    if (pending) return pending.then(()=>{
+      if (!pasteTargetUnchanged(doc)) return;
+      return state.clipboardAnnotations?.length>1 ? pasteAnnotations({_synced:true}) : pasteAnnotation({bijMuis,_synced:true});
+    });
+  }
   if (!state.clipboardAnnotation || !getActiveDocument()?.pdfDoc) return;
 
   const newAnnotation = cloneAnnotation(state.clipboardAnnotation);
@@ -279,17 +425,7 @@ export function pasteAnnotation({ bijMuis = true } = {}) {
   // met 20 pt (1280 px bij 6400 %) buiten beeld.
   state._pasteSeq = (state._pasteSeq || 0) + 1;
   const off = plakVerschuivingPt(state._pasteSeq, getEffectiveScale());
-  if (newAnnotation.x !== undefined) newAnnotation.x += off;
-  if (newAnnotation.y !== undefined) newAnnotation.y += off;
-  if (newAnnotation.startX !== undefined) newAnnotation.startX += off;
-  if (newAnnotation.startY !== undefined) newAnnotation.startY += off;
-  if (newAnnotation.endX !== undefined) newAnnotation.endX += off;
-  if (newAnnotation.endY !== undefined) newAnnotation.endY += off;
-  if (newAnnotation.centerX !== undefined) newAnnotation.centerX += off;
-  if (newAnnotation.centerY !== undefined) newAnnotation.centerY += off;
-  if (newAnnotation.path) {
-    newAnnotation.path = newAnnotation.path.map(p => ({ x: p.x + off, y: p.y + off }));
-  }
+  applyMoveRigid(newAnnotation, off, off);
 
   // Update page, id, and timestamps
   newAnnotation.id = Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
@@ -337,7 +473,7 @@ export function duplicateAnnotation() {
   // Dupliceren is geen kopieeractie van de gebruiker: niet in de
   // klembordgeschiedenis, en de kopie volgt de cascade, niet de muis.
   copyAnnotation(_dupDoc.selectedAnnotation, { geschiedenis: false });
-  pasteAnnotation({ bijMuis: false });
+  pasteAnnotation({ bijMuis: false, _synced: true });
 }
 
 // Copy multiple annotations to internal clipboard
@@ -349,12 +485,18 @@ export function copyAnnotations(annotations) {
   state.clipboardAnnotations = annotations.map(a => cloneAnnotation(a));
   state.clipboardAnnotation = state.clipboardAnnotations[0]; // backward compat
   addToClipboardHistory(annotations);
+  shareAnnotationClipboard(state.clipboardAnnotations);
+  markSystemClipboard();
   state._pasteSeq = 0; // reset paste cascade (see copyAnnotation)
   updateStatusMessage(`${annotations.length} annotations copied`);
 }
 
 // Paste multiple annotations from internal clipboard
-export function pasteAnnotations() {
+export function pasteAnnotations({ _synced = false } = {}) {
+  if (!_synced) {
+    const doc=getActiveDocument(), pending=refreshAnnotationClipboard();
+    if (pending) return pending.then(()=>{ if (pasteTargetUnchanged(doc)) return pasteAnnotations({_synced:true}); });
+  }
   if (!state.clipboardAnnotations || state.clipboardAnnotations.length === 0) {
     if (state.clipboardAnnotation) {
       pasteAnnotation();
@@ -370,18 +512,7 @@ export function pasteAnnotations() {
   for (const source of state.clipboardAnnotations) {
     const newAnn = cloneAnnotation(source);
 
-    // Offset position
-    if (newAnn.x !== undefined) newAnn.x += off;
-    if (newAnn.y !== undefined) newAnn.y += off;
-    if (newAnn.startX !== undefined) newAnn.startX += off;
-    if (newAnn.startY !== undefined) newAnn.startY += off;
-    if (newAnn.endX !== undefined) newAnn.endX += off;
-    if (newAnn.endY !== undefined) newAnn.endY += off;
-    if (newAnn.centerX !== undefined) newAnn.centerX += off;
-    if (newAnn.centerY !== undefined) newAnn.centerY += off;
-    if (newAnn.path) {
-      newAnn.path = newAnn.path.map(p => ({ x: p.x + off, y: p.y + off }));
-    }
+    applyMoveRigid(newAnn, off, off);
 
     newAnn.id = Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
     newAnn.page = getActiveDocument()?.currentPage || 1;
@@ -434,7 +565,11 @@ export function pasteAnnotations() {
 // markeringen van de ene verdiepings-pagina op de volgende te stempelen.
 // Herhaalbaar: navigeer naar de volgende pagina en plak opnieuw. De gewone
 // Plakken (Ctrl+V, met stap-cascade) blijft onaangetast.
-export function pasteAnnotationsInPlace() {
+export function pasteAnnotationsInPlace({ _synced = false } = {}) {
+  if (!_synced) {
+    const doc=getActiveDocument(), pending=refreshAnnotationClipboard();
+    if (pending) return pending.then(()=>{ if (pasteTargetUnchanged(doc)) return pasteAnnotationsInPlace({_synced:true}); });
+  }
   const doc = getActiveDocument();
   if (!doc?.pdfDoc) return;
 

@@ -30,7 +30,8 @@
     "formRadio": "Перемикач форми",
     "screenshot": "Знімок екрана",
     "pageLabelPick": "Вибір тексту для мітки сторінки",
-    "proofread": "Коректура"
+    "proofread": "Коректура",
+    "count": "Підрахунок"
   },
   "toolLabel": "Інструмент:",
   "annotationsLabel": "Анотації:",
@@ -42,6 +43,7 @@
   "page": "Сторінка",
   "zoomOut": "Зменшити",
   "zoomIn": "Збільшити",
+  "dropHereToDock": "Відпустіть тут, щоб закріпити вкладку",
   "noDocumentsOpen": "Документи не відкрито",
   "closeTab": "Закрити",
   "openPdfFile": "Відкрити файл PDF",
@@ -164,5 +166,18 @@
   "sharedReviewTitle": "Анотації передаються через {{folder}}. Натисніть, щоб відкрити спільну перевірку.",
   "sharedReviewError": "Спільна перевірка: папка недоступна",
   "pdfaReadOnly": "Цей документ відповідає стандарту {{label}} і відкритий лише для читання, щоб запобігти його зміні.",
-  "pdfaValidate": "Перевірити"
+  "pdfaValidate": "Перевірити",
+  "countGroupTip": "Active count group: the next marker goes into this group",
+  "pageScale": {
+    "label": "Scale:",
+    "notSet": "Not set",
+    "document": "{{scale}} (document)",
+    "calibrated": "Calibrated",
+    "titlePage": "Page {{page}} has its own scale {{scale}}. Choose a scale to change it, or Clear Page Scale to use the document scale.",
+    "titleDocument": "Page {{page}} has no scale of its own: the document scale {{scale}} applies. Choose a scale to set one for this page.",
+    "titleNone": "Page {{page}} has no scale. Choose a scale to set one for this page.",
+    "selectionHint": "Applies to the {{count}} selected pages",
+    "clear": "Clear Page Scale",
+    "calibrate": "Scale Calibration..."
+  }
 }

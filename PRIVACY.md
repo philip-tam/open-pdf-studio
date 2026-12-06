@@ -46,7 +46,8 @@ address and the app's user agent; the app adds no identifier of its own.
 | Extensions panel: catalogue, install and update | `raw.githubusercontent.com`, `api.github.com`, `github.com`, and the catalogues and links you add | requests for the catalogue and the package you choose |
 | Symbol library: online collections | `raw.githubusercontent.com`, `api.github.com` | requests for the collection index and the collections you download |
 | Help → Feedback, when you press Send | `open-feedback-studio.pages.dev` | the text you typed and what you chose to attach |
-| Sign in with OpenAEC | the OpenAEC Accounts server you sign in to; a development build defaults to `kubernetes.docker.internal` | the standard sign-in exchange (OAuth with PKCE) |
+| Sign in with your OpenAEC account, when you press Sign in | `cloud.open-aec.eu` | the standard sign-in exchange (OAuth with PKCE) in your web browser; after that the app asks the same address for a fresh token when it needs one and, on Sign out, to withdraw it. The tokens stay in the credential store of your computer, shared by the OpenAEC tools |
+| "Create one" and "Open the SuperCloud" in the account window | `cloud.open-aec.eu` and the address of your environment | opened in your web browser, only when you click them; nothing from the app |
 | Signing with a timestamp | the timestamp server you configure | a hash of the signature, never the document |
 | File → Open from URL | the address you enter | a request for that file |
 | Links in About and in messages (`open-aec.com`, `github.com`, `developer.microsoft.com`) | opened in your web browser, only when you click them | nothing from the app |
@@ -58,7 +59,11 @@ Local only, never the internet:
 
 - the automation server (MCP) is on for a new installation and listens only on
   `127.0.0.1` (`localhost`); switch it off under Settings > General (a managed
-  deployment can bind it elsewhere, see docs/managed-deployments.md);
+  deployment can bind it elsewhere, see docs/managed-deployments.md). The
+  connection is local, but the assistant that connects to it is not part of
+  the app: if that assistant uses an online AI service, what it reads through
+  the tools (page text, screenshots, annotations) can go to that service under
+  its own terms;
 - printing on Linux and macOS talks to the local print service;
 - the sign-in flow returns to the app through `localhost`;
 - `ipc.localhost` is the internal channel between the window and the app.

@@ -185,6 +185,7 @@ impl Functies {
 const ALLE_RECHTEN: c_ulong = 0xFFFF_FFFF;
 
 /// Een ontsleuteld document en of het met het rechtenwachtwoord geopend is.
+#[derive(Debug, PartialEq, Eq)]
 pub struct Ontsleuteld {
     pub bytes: Vec<u8>,
     pub eigenaar: bool,
@@ -326,7 +327,7 @@ pub fn schrijf_werkkopie(map: &Path, bytes: &[u8]) -> Result<PathBuf, String> {
         match fs::OpenOptions::new().write(true).create_new(true).open(&doel) {
             Ok(mut f) => {
                 use std::io::Write;
-                if let Err(e) = f.write_all(bytes).and_then(|_| f.sync_all()) {
+                if let Err(e) = f.write_all(bytes).and_then(|_| crate::atomic_file::sync_bestand(&f)) {
                     drop(f);
                     let _ = fs::remove_file(&doel);
                     return Err(format!("{FOUT_ONTSLEUTELEN}: cannot write working copy: {e}"));

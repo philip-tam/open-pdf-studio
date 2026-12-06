@@ -4,6 +4,8 @@
   "open": "打开",
   "save": "保存",
   "saveAs": "另存为...",
+  "saveSuperCloud": "Save in the SuperCloud",
+  "comingSoon": "Coming soon",
   "print": "打印",
   "import": "导入",
   "export": "导出",
@@ -12,6 +14,7 @@
   "preferences": "首选项",
   "about": "关于",
   "exit": "退出",
+  "closeAll": "全部关闭",
   "aboutPanel": {
     "title": "关于",
     "appName": "PT PDF Studio",
@@ -37,7 +40,23 @@
     "loading": "正在加载说明...",
     "error": "无法加载发行说明",
     "empty": "没有新的发行说明",
-    "noDutchFallback": "此版本暂无荷兰语说明，现显示英语版本。"
+    "noDutchFallback": "此版本暂无荷兰语说明，现显示英语版本。",
+    "noNotes": "No release notes were published for this version.",
+    "needsConnection": "Release notes need an internet connection.",
+    "olderNeedConnection": "Older release notes need an internet connection.",
+    "showOlder": "Show older versions",
+    "loadingOlder": "Loading older versions...",
+    "showFullNotes": "Show the full notes",
+    "newBadge": "New",
+    "notInstalled": "Not installed yet",
+    "statReleaseOne": "1 release",
+    "statReleases": "{{n}} releases",
+    "statItemOne": "1 improvement or fix",
+    "statItems": "{{n}} improvements and fixes",
+    "statAddedOne": "1 new or improved",
+    "statAdded": "{{n}} new or improved",
+    "statFixOne": "1 fix",
+    "statFixes": "{{n}} fixes"
   },
   "openPanel": {
     "title": "打开",
@@ -252,5 +271,7 @@
   "sheetLinks": "跨图纸链接",
   "approvalRouting": "审批流转",
   "sharedReview": "共享审阅",
-  "pdfa": "PDF/A..."
+  "pdfa": "PDF/A...",
+  "exportProfile": "Export profile...",
+  "importProfile": "Import profile..."
 }

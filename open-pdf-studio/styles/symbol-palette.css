@@ -6,7 +6,8 @@
   background: var(--theme-surface, #2a2a2a);
   user-select: none;
   overflow: hidden;
-  width: 220px;
+  /* Versleepbaar (ui/panels/paneel-breedte.js); standaard 220px. */
+  width: var(--symbol-palette-width, 220px);
   color: var(--theme-text, #e0e0e0);
 }
 
@@ -14,7 +15,23 @@
 .sp-docked {
   border-right: 1px solid var(--theme-border);
   height: 100%;
+  position: relative;
 }
+
+/* Greep op de binnenrand (aangedokt) of de rechterrand (zwevend). */
+.sp-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  cursor: default;
+  z-index: 2;
+}
+.sp-resize-handle:hover,
+.sp-resize-handle.dragging { background: var(--theme-panel-resize-hover); }
+.sp-docked .sp-resize-links { inset-inline-start: 0; }
+.sp-docked .sp-resize-rechts { inset-inline-end: 0; }
+.sp-float .sp-resize-rechts { right: 0; }
 .sp-docked-right { border-right: none; border-left: 1px solid var(--theme-border); }
 
 /* --- Floating mode --- */
@@ -23,7 +40,7 @@
   z-index: 950;
   border: 1px solid var(--theme-border);
   box-shadow: 0 4px 16px rgba(0,0,0,0.22), 0 1px 4px rgba(0,0,0,0.12);
-  width: 240px;
+  width: var(--symbol-palette-width, 240px);
   max-height: 70vh;
 }
 
@@ -86,6 +103,8 @@
   align-items: center; justify-content: center;
   padding: 0; color: var(--theme-text-secondary);
 }
+/* WebKit (iPad, Safari) maakt een svg zonder maat in een flex-knop 0x0 (#1001). */
+.sp-settings-btn svg { width: 12px; height: 12px; flex-shrink: 0; }
 .sp-settings-btn:hover {
   color: var(--theme-text);
   background: var(--theme-hover);
@@ -220,6 +239,8 @@
   min-height: 0;
 }
 .sp-symbol-icon svg { width: 100%; height: 100%; }
+/* Symbolen van buiten de app: als afbeelding (zie SymbolPalette.jsx). */
+.sp-symbol-icon img { width: 100%; height: 100%; display: block; object-fit: contain; pointer-events: none; }
 
 /* Catalogus-ingangen: volle breedte met de naam eronder. Een familie met een
    maat-keuze is geen pictogram; zonder naam zie je niet wat je kiest. */
@@ -424,6 +445,7 @@
   position: relative;
 }
 .sp-settings-symbol svg { width: 100%; height: 100%; }
+.sp-settings-symbol img { width: 100%; height: 100%; display: block; object-fit: contain; pointer-events: none; }
 
 .sp-settings-footer {
   display: flex;
@@ -677,3 +699,12 @@
 .sp-scale .sp-scale-combo {
   width: 72px;
 }
+
+/* High contrast: invert only previews, never the source symbol placed in a PDF.
+   Active tiles have a yellow background, so their original dark ink is legible. */
+[data-theme="highContrast"] .sp-symbol-icon {
+  color: #000;
+  filter: invert(1) hue-rotate(180deg);
+}
+[data-theme="highContrast"] .sp-symbol-btn.active .sp-symbol-icon { filter: none; }
+[data-theme="highContrast"] .sp-symbol-btn.active .sp-symbol-name { color: #000; }

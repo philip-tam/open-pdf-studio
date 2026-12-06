@@ -74,7 +74,14 @@
     "clearPage": "Rensa sida",
     "redaction": "Maskering",
     "note": "Anteckning",
-    "distance": "Avstånd"
+    "distance": "Avstånd",
+    "link": "Link",
+    "linkTitle": "Insert a hyperlink: select text first, or drag a rectangle on the page",
+    "fontSize": "Size",
+    "fontSizeHint": "Font size of a text box or callout: select one, or choose the Text Box or Callout tool",
+    "linkMore": "More link options",
+    "batchLinks": "Batch links...",
+    "batchLinksTitle": "Create many links at once: find sheet numbers or other terms on all pages and link them to their pages"
   },
   "drawing": {
     "rebarSeriesTitle": "Rita en armeringsserie (linje med stångpositioner och en N ⌀ D-etikett)",
@@ -211,7 +218,43 @@
     "collectionExplode": "Bryt upp",
     "stretchDragging": "Sträck: dra — hörnen i fönstret följer markören",
     "selectAll": "Markera allt",
-    "filletRadiusInvalid": "Avrunda: skriv en radie större än 0, t.ex. 10"
+    "filletRadiusInvalid": "Avrunda: skriv en radie större än 0, t.ex. 10",
+    "wallThickness": "Thickness",
+    "wallThicknessTip": "Thickness of the next wall. A sheet in feet or inches offers US sizes, a metric sheet offers millimetres.",
+    "wallLocationLine": "Location line",
+    "wallLocationLineTip": "Which line the clicks follow, seen along the drawing direction. With Left face the clicked points are the left face of the wall and the wall body lies to the right.",
+    "wallLocationCenter": "Centerline",
+    "wallLocationLeft": "Left face",
+    "wallLocationRight": "Right face",
+    "coordOrigin": "Nollpunkt",
+    "wallDoor": "Door in wall",
+    "wallWindow": "Window in wall",
+    "wallOpeningHint": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = mm) + Enter",
+    "wallOpeningHintImperial": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = inches) + Enter",
+    "wallOpeningTyped": "Width: {{width}}",
+    "wallOpeningPointerDoor": "Width {{width}}: click on a wall; the door swings to the side you click",
+    "wallOpeningPointerWindow": "Width {{width}}: click on a wall",
+    "wallOpeningBadWidth": "Not a width: {{text}}. Type e.g. {{example}} and press Enter",
+    "wallOpeningNoWall": "No wall here. Click on a wall, or draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningNoWalls": "This page has no walls yet. Draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningOverlap": "Not placed: the opening would overlap another opening in this wall",
+    "wallOpeningNoFit": "Not placed: an opening of {{width}} does not fit in this wall",
+    "wallOpeningNoFitNoScale": "Not placed: {{width}} does not fit in this wall. No scale set: use {{calibrate}} on the {{tab}} tab",
+    "wallOpeningLayered": "Not placed: this wall is one layer of a layered wall",
+    "wallOpeningNoScale": "This page has no measurement scale. Set it first: {{calibrate}} on the {{tab}} tab",
+    "originHint": "Nollpunkt: klicka på punkten som blir (0, 0)",
+    "countGroupRename": "Rename the active group to this name",
+    "countGroupSize": "Size",
+    "countGroupDelete": "Delete group",
+    "countGroupDeleteConfirm": "Delete the group \"{{name}}\" and its {{count}} markers?",
+    "countGroupDeleteLocked": "The group \"{{name}}\" has locked markers and was not deleted.",
+    "countNew": "Ny räkning",
+    "countNewTip": "New count: starts a new group with its own colour; numbering starts again at 1. Earlier counts keep their numbers and colour. While counting: Enter",
+    "countNewName": "Räkning",
+    "countNewStarted": "Ny räkning: {{name}}",
+    "countDefaultDoors": "Dörrar",
+    "countDefaultWindows": "Fönster",
+    "countDefaultSockets": "Eluttag"
   },
   "measure": {
     "viewportTitle": "Ange visningsfönstrets skala",
@@ -367,7 +410,33 @@
     "legendOld": "Endast i gammal",
     "pair": "Par",
     "confidence": "Tillförlitlighet",
-    "alignManual": "manuell"
+    "alignManual": "manuell",
+    "colourOverlay": "Färger",
+    "colourOverlayHint": "Visa båda ritningarna ovanpå varandra, var och en i sin egen färg",
+    "overlayExport": {
+      "button": "Save overlay as PDF",
+      "hint": "A new PDF of the overlay as it is set up here",
+      "needOverlay": "Choose Overlay or Split line to save the overlay",
+      "current": "Current page…",
+      "all": "All compared pages ({{count}})…",
+      "saved": "Overlay saved",
+      "savedImages": "Overlay saved as page images",
+      "failed": "The overlay could not be saved",
+      "fileSuffix": "overlay"
+    },
+    "precision": "Precision",
+    "precisionHint": "Lower: only larger differences count. Higher: small differences and line edges count too.",
+    "precisionLevel": {
+      "lowest": "Lowest",
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "highest": "Highest"
+    },
+    "selectAll": "Select all",
+    "selectGroup": "Select all of this kind",
+    "selectHint": "Ctrl+click adds or removes a change, Shift+click selects a range, Ctrl+A selects all",
+    "cloudsButton": "Place clouds"
   },
   "organize": {
     "compressLabel": "Komprimera",
@@ -466,7 +535,9 @@
     "sameSize": "Samma storlek",
     "flipVertically": "Vänd vertikalt",
     "spaceHorizontally": "Fördela horisontellt",
-    "distributeCenter": "Fördela centrum"
+    "distributeCenter": "Fördela centrum",
+    "fitBoxToText": "Fit Box to Text",
+    "fitBoxToTextTip": "Resize the box of the selected text boxes and callouts to fit their text"
   },
   "elementVisibility": {
     "tint": "Färg",
@@ -483,7 +554,9 @@
     "empty": "Inga anteckningar i det här dokumentet.",
     "colCount": "Antal",
     "colVisible": "Synl.",
-    "clearTint": "Rensa färg"
+    "clearTint": "Rensa färg",
+    "pdfContent": "PDF-innehåll",
+    "contentEnabled": "Aktivera visningsfilter"
   },
   "tabs": {
     "organize": "Organisera",
@@ -551,7 +624,8 @@
     "screenshotOptions": "Skärmbildsalternativ",
     "region": "Område",
     "crop": "Beskär",
-    "ifcExport": "Spara som IFC-rapport (.ifcreport)"
+    "ifcExport": "Spara som IFC-rapport (.ifcreport)",
+    "rotatePages": "Rotera sidor"
   },
   "theme": {
     "blue": "Blått",
@@ -608,14 +682,14 @@
     "categories": {
       "nl-ifc-bouw": "NL IFC Bygg",
       "nl-bouwplaats": "NL Byggarbetsplats",
-      "nen1414-tn": "NL NEN 1414 — Nödbelysning",
-      "nen1414-tr": "NL NEN 1414 — Brandgasventilation",
+      "nen1414-tn": "NL NEN 1414 — Utrymningsvägar",
+      "nen1414-tr": "NL NEN 1414 — Första hjälpen och räddning",
       "nen1414-tb": "NL NEN 1414 — Brandskydd",
       "nl-elektra": "NL El",
       "nl-sanitair": "NL Sanitet",
       "gdt-bewerking": "GD&T och bearbetning",
-      "nen1414-tv": "NL NEN 1414 — Ventilation",
-      "nen1414-tw": "NL NEN 1414 — Vatten/Sprinkler",
+      "nen1414-tv": "NL NEN 1414 — Förbudsskyltar",
+      "nen1414-tw": "NL NEN 1414 — Varningar",
       "nen1414-td": "NL NEN 1414 — Dörrar",
       "nen1414-tbk": "NL NEN 1414 — Släcksystem",
       "nl-keuken": "NL Kök"
@@ -712,7 +786,8 @@
     "closePalette": "Stäng verktygspaletten",
     "book": "Bok",
     "continuous": "Kontinuerlig",
-    "tagsPanelTitle": "Visa dokumentets strukturtaggar"
+    "tagsPanelTitle": "Visa dokumentets strukturtaggar",
+    "drawingToolbar": "Ritverktygsfält"
   },
   "proofread": {
     "button": "Korrekturläs",
@@ -815,7 +890,11 @@
     "endArrow": "Slutpil",
     "blendLabel": "Blandning:",
     "open": "Öppen",
-    "strokeOpacity": "Linjens opacitet"
+    "strokeOpacity": "Linjens opacitet",
+    "noFill": "No fill",
+    "noBorder": "No border",
+    "fontSizeLabel": "Size:",
+    "fontSizeHint": "Font size in points ({{mm}} mm on paper)"
   },
   "workspace": {
     "manage": "Save or manage workspaces...",
@@ -877,7 +956,9 @@
     "fileAssociation": "Filassociation",
     "about": "Om",
     "checkForUpdates": "Sök efter uppdateringar",
-    "extensionsTitle": "Hantera tillägg"
+    "extensionsTitle": "Hantera tillägg",
+    "virusWarningTitle": "Did your virus scanner give a warning? Read what to do and report it",
+    "virusWarning": "Virus scanner"
   },
   "image": {
     "brightness": "Ljusstyrka",

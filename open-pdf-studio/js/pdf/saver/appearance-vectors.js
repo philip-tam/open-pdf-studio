@@ -1,3 +1,4 @@
+import { geometricLinePaths, geometricPathsBounds } from '../../annotations/geometric-line-styles.js';
 // Vector appearance-stream (/AP /N) builders for annotation types that OPDS
 // previously wrote WITHOUT an appearance stream. Those types render correctly
 // inside OPDS (own overlay canvas) but were INVISIBLE — or showed only a bare
@@ -14,6 +15,7 @@
 // (wall band polygon, measurement scale) is resolved by the caller and passed
 // in as plain points, so this module stays headless-testable.
 
+import { aantalBogen } from '../../annotations/wolk-boog.js';
 import { hexToRgb } from './utils.js';
 import { ringenRichten, vlakOmhullende } from '../../annotations/vlak-ringen.js';
 import { getHatchLineFamilies } from './hatch-catalog.js';
@@ -173,9 +175,13 @@ function hatchFamilyOps(fam, bounds, scale, rot, center, colorRgb, clip) {
     return s;
   }
 
-  const dash = (fam.dashPattern && fam.dashPattern.length > 0)
-    ? `[${fam.dashPattern.map(d => f(Math.abs(d) * scale)).join(' ')}] 0 d\n`
-    : '[] 0 d\n';
+  const lengths = (fam.dashPattern || []).map(d => Math.abs(d) * scale);
+  const period = lengths.reduce((sum, length) => sum + length, 0) * (lengths.length % 2 ? 2 : 1);
+  // The first endpoint is -halfDiag from the family origin. Compensate for
+  // that distance, just like Canvas lineDashOffset, so joints meet courses
+  // regardless of the different canvas/PDF bounding-box padding.
+  const phase = period > 0 ? ((-halfDiag % period) + period) % period : 0;
+  const dash = `[${lengths.map(f).join(' ')}] ${f(phase)} d\n`;
 
   let s = `${f(colorRgb[0])} ${f(colorRgb[1])} ${f(colorRgb[2])} RG\n${f(lw)} w\n${dash}`;
   for (let i = -numLines; i <= numLines; i++) {
@@ -330,10 +336,36 @@ export function cloudRectOutlinePts(x, y, w, h, puff = 15) {
   return out;
 }
 
+/**
+ * How far the arcs of a rectangular cloud reach outside its box, including
+ * half the line width: the margin a cloudy text box or callout needs around
+ * its /Rect (#1342). Both orientations, so a box on a rotated page fits too.
+ */
+export function wolkRandMarge(w, h, puff = 15, lineWidth = 1) {
+  let over = 0;
+  for (const [bw, bh] of [[w, h], [h, w]]) {
+    const W = klemMaat(bw), H = klemMaat(bh);
+    for (const p of cloudRectOutlinePts(0, 0, W, H, puff)) {
+      over = Math.max(over, -p.x, -p.y, p.x - W, p.y - H);
+    }
+  }
+  return Math.ceil((over + Math.max(lineWidth || 0, 1) / 2) * 100) / 100;
+}
+
+/**
+ * The closed cloud path of a text box in PDF space (#1342): box with its
+ * lower-left corner at (bx, by), w wide and h high, as the screen draws it
+ * (buildCloudPath, y pointing down there). Ready for a paint operator.
+ */
+export function wolkVakPadPdf(bx, by, w, h, puff = 15) {
+  const H = klemMaat(h);
+  const pts = cloudRectOutlinePts(0, 0, w, h, puff);
+  return pts.map((p, i) => `${f(bx + p.x)} ${f(by + H - p.y)} ${i ? 'l' : 'm'}`).join('\n') + '\nh';
+}
+
 // Cloud outline along arbitrary points (mirrors shapes.js buildCloudPolylinePath).
-export function cloudPolyOutlinePts(points, closed = true) {
+export function cloudPolyOutlinePts(points, closed = true, boog) {
   if (!points || points.length < 2) return [];
-  const TARGET_BUMP = 12;
   const out = [];
   const len = closed ? points.length : points.length - 1;
   for (let i = 0; i < len; i++) {
@@ -342,7 +374,7 @@ export function cloudPolyOutlinePts(points, closed = true) {
     const dx = p2.x - p1.x, dy = p2.y - p1.y;
     const edgeLen = Math.hypot(dx, dy);
     if (!(edgeLen >= MIN_VORM_MAAT_PT)) continue; // spiegel van buildCloudPolylinePath
-    const numBumps = Math.max(1, Math.round(edgeLen / (TARGET_BUMP * 1.5)));
+    const numBumps = aantalBogen(edgeLen, boog);
     const bumpRadius = edgeLen / numBumps / 2;
     const angle = Math.atan2(dy, dx);
     for (let j = 0; j < numBumps; j++) {
@@ -584,18 +616,25 @@ export function buildInlineMaatAP({ startX, startY, endX, endY,
 // scherm hem tekent (annotations/wand-vorm.js): geen kap op een verstekt
 // uiteinde, een onderbroken vlaklijn bij een T. Zonder die lijst blijft het
 // de gesloten omtrek van de band.
-export function buildWallAP({ bandPoints, outlineSegments, X, Y, strokeColorHex, lineWidth,
+// `bandPieces` (optioneel): de solide stukken van een wand met gehoste
+// openingen (#1229). Vulling en arcering komen dan per stuk, zodat ze bij de
+// dagkanten stoppen; zonder die lijst is het de hele band.
+export function buildWallAP({ bandPoints, bandPieces, outlineSegments, X, Y, strokeColorHex, lineWidth,
   fillBgHex, hatchPattern, hatchColorHex, hatchScale, hatchAngle }) {
   if (!bandPoints || bandPoints.length < 3) return null;
   const stroke = hexToRgb(strokeColorHex || '#000000');
+  const stukken = (Array.isArray(bandPieces) ? bandPieces : [bandPoints])
+    .filter((stuk) => Array.isArray(stuk) && stuk.length >= 3);
   let s = '';
   if (fillBgHex && fillBgHex !== 'none' && fillBgHex !== 'transparent') {
-    s += solidFillOps(bandPoints, null, hexToRgb(fillBgHex), X, Y);
+    for (const stuk of stukken) s += solidFillOps(stuk, null, hexToRgb(fillBgHex), X, Y);
   }
   if (hatchPattern && hatchPattern !== 'none') {
-    s += hatchFillOps({ points: bandPoints, holes: null, hatchPattern,
-      hatchColorRgb: hexToRgb(hatchColorHex || strokeColorHex || '#000000'),
-      hatchScale, hatchAngle, X, Y });
+    for (const stuk of stukken) {
+      s += hatchFillOps({ points: stuk, holes: null, hatchPattern,
+        hatchColorRgb: hexToRgb(hatchColorHex || strokeColorHex || '#000000'),
+        hatchScale, hatchAngle, X, Y });
+    }
   }
   if (Array.isArray(outlineSegments)) {
     s += `${f(stroke[0])} ${f(stroke[1])} ${f(stroke[2])} RG\n${f(lineWidth ?? 1)} w\n${dashOp('solid')}`;
@@ -839,12 +878,12 @@ export function buildSysteemrasterAP({ geom, X, Y, strokeColorHex, lineWidth }) 
 }
 
 // cloud / cloudPolyline: scalloped outline (optional fill).
-export function buildCloudAP({ kind, x, y, w, h, points, puff, X, Y,
+export function buildCloudAP({ kind, x, y, w, h, points, puff, boog, X, Y,
   fillColorHex, strokeColorHex, lineWidth, borderStyle, heeftRand = true,
   hatchPattern, hatchColorHex, hatchScale, hatchAngle, arceringOps = (ops) => ops }) {
   const outline = kind === 'rect'
     ? cloudRectOutlinePts(x, y, w, h, puff || 15)
-    : cloudPolyOutlinePts(points, true);
+    : cloudPolyOutlinePts(points, true, boog);
   if (!outline || outline.length < 3) return null;
   const stroke = hexToRgb(strokeColorHex || '#000000');
   let s = '';
@@ -1038,13 +1077,28 @@ export function buildLineAP({ startX, startY, endX, endY, X, Y, strokeColorHex, 
 /**
  * Leader of a textbox, as drawTextboxLeader (rendering.js) draws it: a solid
  * line from the anchor via the knee to the tip, ending in a filled closed head
- * of size 7 or a filled circle of radius 4 centred on the tip.
- * @param {{points: {x:number,y:number}[], eindStijl: 'arrow'|'circle'}} o  points: anchor, knee, tip (app space)
+ * of size 7 or a filled circle of radius 4 centred on the tip. With `koppen`
+ * (line endings of the box's own, #1349) the line and its heads are those of
+ * a callout leader (calloutLeiderOps): the same shortening and head shapes.
+ * @param {{points: {x:number,y:number}[], eindStijl: 'arrow'|'circle',
+ *   koppen?: {startHead:string, endHead:string, headSize:number, hol?:boolean}}} o
+ *   points: anchor, knee, tip (app space)
  */
-export function buildLeiderAP({ points, X, Y, strokeColorHex, lineWidth, eindStijl, dotted = false }) {
+export function buildLeiderAP({ points, X, Y, strokeColorHex, lineWidth, eindStijl, koppen, dotted = false }) {
   if (!points || points.length < 2) return null;
   const stroke = hexToRgb(strokeColorHex || '#000000');
   const lw = lineWidth ?? 1;
+  // Een stippellijn heeft geen koppen van het vak: de punten dragen de lijn, de kop aan de punt blijft.
+  if (koppen && !dotted && eindStijl !== 'circle' && points.length === 3) {
+    return {
+      content: calloutLeiderOps({
+        arm: points[0], knie: points[1], tip: points[2],
+        startHead: koppen.startHead, endHead: koppen.endHead, headSize: koppen.headSize,
+        lineWidth: lw, hol: !!koppen.hol, X, Y, strokeRgb: stroke, dash: '0 J 0 j 10 M\n[] 0 d\n',
+      }),
+      needsFont: false,
+    };
+  }
   let s = `${f(stroke[0])} ${f(stroke[1])} ${f(stroke[2])} RG\n${f(lw)} w\n0 J 0 j 10 M\n[] 0 d\n`;
   if (dotted) {
     // Stippellijn als losse ronde punten: een streeppatroon met bijna lege streepjes
@@ -1083,13 +1137,22 @@ export function buildLeiderAP({ points, X, Y, strokeColorHex, lineWidth, eindSti
   return { content: s, needsFont: false };
 }
 
-/** The /Rect of a textbox leader in PDF space ([[x, y], ...], the tip last). */
-export function leiderOmhullende(pts, lineWidth, eindStijl) {
+/**
+ * The /Rect of a textbox leader in PDF space ([[x, y], ...], the anchor first
+ * and the tip last). `koppen`: line endings of the box's own (#1349); a head
+ * reaches at most headSize / cos 30° from its point.
+ */
+export function leiderOmhullende(pts, lineWidth, eindStijl, koppen = null) {
   const lw = lineWidth ?? 1;
   const [x1, y1, x2, y2] = polylijnOmhullende(pts, lw);
   const [tx, ty] = pts[pts.length - 1];
-  const kop = (eindStijl === 'circle' ? Math.max(3, lw * 1.8) : eindStijl === 'none' ? 0 : 7 / Math.cos(Math.PI / 6)) + lw;
-  return [Math.min(x1, tx - kop), Math.min(y1, ty - kop), Math.max(x2, tx + kop), Math.max(y2, ty + kop)];
+  const kop = (eindStijl === 'circle' ? Math.max(4, lw * 1.8) : (koppen?.headSize || 7) / Math.cos(Math.PI / 6)) + lw;
+  let r = [Math.min(x1, tx - kop), Math.min(y1, ty - kop), Math.max(x2, tx + kop), Math.max(y2, ty + kop)];
+  if (koppen && koppen.startHead && koppen.startHead !== 'none') {
+    const [ax, ay] = pts[0];
+    r = [Math.min(r[0], ax - kop), Math.min(r[1], ay - kop), Math.max(r[2], ax + kop), Math.max(r[3], ay + kop)];
+  }
+  return r;
 }
 
 /**
@@ -1114,11 +1177,13 @@ export function lijnOmhullende({ x1, y1, x2, y2, lineWidth, headSize, heeftKoppe
 
 // polyline (and a spline or arc, as its sampled curve): open path, butt caps
 // and mitred corners with the canvas miter limit of 10, like the screen.
-export function buildPolylineAP({ points, X, Y, strokeColorHex, lineWidth, borderStyle }) {
+export function buildPolylineAP({ points, X, Y, strokeColorHex, lineWidth, borderStyle, padOps }) {
   if (!points || points.length < 2) return null;
   const stroke = hexToRgb(strokeColorHex || '#000000');
   let s = `${f(stroke[0])} ${f(stroke[1])} ${f(stroke[2])} RG\n${f(lineWidth ?? 1)} w\n0 J 0 j 10 M\n${dashOp(borderStyle)}`;
-  s += pathOps(points, X, Y, false) + 'S\n';
+  // `padOps`: een kant-en-klaar pad in PDF-coördinaten, voor een polylijn met
+  // krommen (#1169, pdf/curve-pdf.js); anders de rechte lijn door de punten.
+  s += (padOps || pathOps(points, X, Y, false)) + 'S\n';
   return { content: s, needsFont: false };
 }
 
@@ -1129,7 +1194,7 @@ export function buildPolylineAP({ points, X, Y, strokeColorHex, lineWidth, borde
  * off flat in other viewers. Corners past the miter limit (10) are bevelled
  * and stay within the line width.
  */
-export function polylijnOmhullende(punten, lineWidth) {
+export function polylijnOmhullende(punten, lineWidth, { gesloten = false } = {}) {
   const lw = lineWidth ?? 1;
   // Ook een platte lijst [x0, y0, x1, y1, ...] (zoals /Vertices).
   const ruw = typeof punten?.[0] === 'number'
@@ -1137,13 +1202,19 @@ export function polylijnOmhullende(punten, lineWidth) {
     : punten;
   // Dubbele punten weg: een segment van lengte nul verbergt anders de hoek.
   const pts = ruw.filter((p, i) => i === 0 || p[0] !== ruw[i - 1][0] || p[1] !== ruw[i - 1][1]);
+  // Gesloten (een veelhoek, #1330): ook de hoeken bij het eerste en laatste
+  // punt, en een slotpunt gelijk aan het eerste telt niet mee.
+  if (gesloten && pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]) pts.pop();
   let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
   const neem = (x, y) => { x1 = Math.min(x1, x); y1 = Math.min(y1, y); x2 = Math.max(x2, x); y2 = Math.max(y2, y); };
   for (const [x, y] of pts) { neem(x - lw, y - lw); neem(x + lw, y + lw); }
-  for (let i = 1; i < pts.length - 1; i++) {
+  const n = pts.length;
+  for (let i = gesloten ? 0 : 1; i < (gesloten ? n : n - 1); i++) {
     const [px, py] = pts[i];
-    const ua = [pts[i - 1][0] - px, pts[i - 1][1] - py];
-    const ub = [pts[i + 1][0] - px, pts[i + 1][1] - py];
+    const vorige = pts[(i - 1 + n) % n];
+    const volgende = pts[(i + 1) % n];
+    const ua = [vorige[0] - px, vorige[1] - py];
+    const ub = [volgende[0] - px, volgende[1] - py];
     const la = Math.hypot(ua[0], ua[1]), lb = Math.hypot(ub[0], ub[1]);
     if (!(la > 0) || !(lb > 0)) continue;
     const cos = Math.max(-1, Math.min(1, (ua[0] * ub[0] + ua[1] * ub[1]) / (la * lb)));
@@ -1261,3 +1332,16 @@ export function buildStavenreeksAP({ geom, local, strokeColorHex, lineWidth }) {
 
 // Exposed for the caller to build the font resource dict only when needed.
 export const HELV_FONT_NAME = 'Helv';
+
+/** Shared screen geometry, transformed point by point (including CropBox/Rotate). */
+export function buildGeometricLineAP({ annotation, toPdf, strokeColorHex, lineWidth }) {
+  const paths = geometricLinePaths(annotation, lineWidth);
+  if (!paths?.length) return null;
+  const pdfPaths = paths.map(path => path.map(toPdf));
+  const bounds = geometricPathsBounds(pdfPaths, lineWidth);
+  const rgb = hexToRgb(strokeColorHex || '#000000');
+  let content = `${rgb.map(f).join(' ')} RG\n${f(lineWidth)} w\n0 J 1 j\n[] 0 d\n`;
+  for (const path of pdfPaths) content += path.map((p, i) => `${f(p.x)} ${f(p.y)} ${i ? 'l' : 'm'}`).join(' ') + '\n';
+  content += 'S\n';
+  return { content, needsFont: false, rect: [bounds.x, bounds.y, bounds.x + bounds.width, bounds.y + bounds.height] };
+}

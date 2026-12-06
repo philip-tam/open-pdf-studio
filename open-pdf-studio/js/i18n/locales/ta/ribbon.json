@@ -74,7 +74,14 @@
     "clearPage": "பக்கத்தை அழி",
     "redaction": "மறைப்பு",
     "note": "குறிப்பு",
-    "distance": "தூரம்"
+    "distance": "தூரம்",
+    "link": "Link",
+    "linkTitle": "Insert a hyperlink: select text first, or drag a rectangle on the page",
+    "fontSize": "Size",
+    "fontSizeHint": "Font size of a text box or callout: select one, or choose the Text Box or Callout tool",
+    "linkMore": "More link options",
+    "batchLinks": "Batch links...",
+    "batchLinksTitle": "Create many links at once: find sheet numbers or other terms on all pages and link them to their pages"
   },
   "drawing": {
     "rebarSeriesTitle": "கம்பித் தொடரை வரை (கம்பி நிலைகள் மற்றும் N ⌀ D லேபிளுடன் கோடு)",
@@ -211,7 +218,43 @@
     "collectionExplode": "பிரி",
     "stretchDragging": "நீட்சி: இழுக்கவும் — சாளரத்திலுள்ள மூலைகள் சுட்டியைப் பின்தொடரும்",
     "selectAll": "அனைத்தையும் தேர்ந்தெடு",
-    "filletRadiusInvalid": "மூலை வளைவு: 0-ஐ விடப் பெரிய ஆரத்தைத் தட்டச்சு செய்யவும், எ.கா. 10"
+    "filletRadiusInvalid": "மூலை வளைவு: 0-ஐ விடப் பெரிய ஆரத்தைத் தட்டச்சு செய்யவும், எ.கா. 10",
+    "wallThickness": "Thickness",
+    "wallThicknessTip": "Thickness of the next wall. A sheet in feet or inches offers US sizes, a metric sheet offers millimetres.",
+    "wallLocationLine": "Location line",
+    "wallLocationLineTip": "Which line the clicks follow, seen along the drawing direction. With Left face the clicked points are the left face of the wall and the wall body lies to the right.",
+    "wallLocationCenter": "Centerline",
+    "wallLocationLeft": "Left face",
+    "wallLocationRight": "Right face",
+    "coordOrigin": "தொடக்கப்புள்ளி",
+    "wallDoor": "Door in wall",
+    "wallWindow": "Window in wall",
+    "wallOpeningHint": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = mm) + Enter",
+    "wallOpeningHintImperial": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = inches) + Enter",
+    "wallOpeningTyped": "Width: {{width}}",
+    "wallOpeningPointerDoor": "Width {{width}}: click on a wall; the door swings to the side you click",
+    "wallOpeningPointerWindow": "Width {{width}}: click on a wall",
+    "wallOpeningBadWidth": "Not a width: {{text}}. Type e.g. {{example}} and press Enter",
+    "wallOpeningNoWall": "No wall here. Click on a wall, or draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningNoWalls": "This page has no walls yet. Draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningOverlap": "Not placed: the opening would overlap another opening in this wall",
+    "wallOpeningNoFit": "Not placed: an opening of {{width}} does not fit in this wall",
+    "wallOpeningNoFitNoScale": "Not placed: {{width}} does not fit in this wall. No scale set: use {{calibrate}} on the {{tab}} tab",
+    "wallOpeningLayered": "Not placed: this wall is one layer of a layered wall",
+    "wallOpeningNoScale": "This page has no measurement scale. Set it first: {{calibrate}} on the {{tab}} tab",
+    "originHint": "தொடக்கப்புள்ளி: (0, 0) ஆகும் புள்ளியைக் கிளிக் செய்யவும்",
+    "countGroupRename": "Rename the active group to this name",
+    "countGroupSize": "Size",
+    "countGroupDelete": "Delete group",
+    "countGroupDeleteConfirm": "Delete the group \"{{name}}\" and its {{count}} markers?",
+    "countGroupDeleteLocked": "The group \"{{name}}\" has locked markers and was not deleted.",
+    "countNew": "புதிய எண்ணிக்கை",
+    "countNewTip": "New count: starts a new group with its own colour; numbering starts again at 1. Earlier counts keep their numbers and colour. While counting: Enter",
+    "countNewName": "எண்ணிக்கை",
+    "countNewStarted": "புதிய எண்ணிக்கை: {{name}}",
+    "countDefaultDoors": "கதவுகள்",
+    "countDefaultWindows": "ஜன்னல்கள்",
+    "countDefaultSockets": "சாக்கெட்டுகள்"
   },
   "measure": {
     "viewportTitle": "காட்சிச் சாளர அளவுகோலை அமை",
@@ -367,7 +410,33 @@
     "legendOld": "பழையதில் மட்டும்",
     "pair": "ஜோடி",
     "confidence": "நம்பகத்தன்மை",
-    "alignManual": "கைமுறை"
+    "alignManual": "கைமுறை",
+    "colourOverlay": "வண்ணங்கள்",
+    "colourOverlayHint": "இரண்டு வரைபடங்களையும் ஒன்றின் மேல் ஒன்றாக, ஒவ்வொன்றையும் தனி வண்ணத்தில் காட்டு",
+    "overlayExport": {
+      "button": "Save overlay as PDF",
+      "hint": "A new PDF of the overlay as it is set up here",
+      "needOverlay": "Choose Overlay or Split line to save the overlay",
+      "current": "Current page…",
+      "all": "All compared pages ({{count}})…",
+      "saved": "Overlay saved",
+      "savedImages": "Overlay saved as page images",
+      "failed": "The overlay could not be saved",
+      "fileSuffix": "overlay"
+    },
+    "precision": "Precision",
+    "precisionHint": "Lower: only larger differences count. Higher: small differences and line edges count too.",
+    "precisionLevel": {
+      "lowest": "Lowest",
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "highest": "Highest"
+    },
+    "selectAll": "Select all",
+    "selectGroup": "Select all of this kind",
+    "selectHint": "Ctrl+click adds or removes a change, Shift+click selects a range, Ctrl+A selects all",
+    "cloudsButton": "Place clouds"
   },
   "organize": {
     "compressLabel": "சுருக்கு",
@@ -466,7 +535,9 @@
     "sameSize": "ஒரே அளவு",
     "flipVertically": "நிலையாகப் புரட்டு",
     "spaceHorizontally": "கிடையாக இடமிடு",
-    "distributeCenter": "நடுவாகப் பரவலாக்கு"
+    "distributeCenter": "நடுவாகப் பரவலாக்கு",
+    "fitBoxToText": "Fit Box to Text",
+    "fitBoxToTextTip": "Resize the box of the selected text boxes and callouts to fit their text"
   },
   "elementVisibility": {
     "tint": "நிறம்",
@@ -483,7 +554,9 @@
     "empty": "இந்த ஆவணத்தில் குறிப்புரைகள் இல்லை.",
     "colCount": "எண்ணிக்கை",
     "colVisible": "தெரிவு",
-    "clearTint": "நிறத்தை அழி"
+    "clearTint": "நிறத்தை அழி",
+    "pdfContent": "PDF உள்ளடக்கம்",
+    "contentEnabled": "காட்சி வடிப்பான்களை இயக்கு"
   },
   "tabs": {
     "organize": "ஒழுங்கமை",
@@ -551,7 +624,8 @@
     "screenshotOptions": "திரைப்பிடிப்பு விருப்பங்கள்",
     "region": "பகுதி",
     "crop": "வெட்டு",
-    "ifcExport": "IFC அறிக்கையாகச் சேமி (.ifcreport)"
+    "ifcExport": "IFC அறிக்கையாகச் சேமி (.ifcreport)",
+    "rotatePages": "பக்கங்களைச் சுழற்று"
   },
   "theme": {
     "blue": "நீலம்",
@@ -608,14 +682,14 @@
     "categories": {
       "nl-ifc-bouw": "NL IFC கட்டுமானம்",
       "nl-bouwplaats": "NL கட்டுமானத் தளம்",
-      "nen1414-tn": "NL NEN 1414 — அவசர விளக்குகள்",
-      "nen1414-tr": "NL NEN 1414 — புகை/வெப்ப வெளியேற்றம்",
+      "nen1414-tn": "NL NEN 1414 — அவசர வெளியேறும் வழிகள்",
+      "nen1414-tr": "NL NEN 1414 — முதலுதவி மற்றும் மீட்பு",
       "nen1414-tb": "NL NEN 1414 — தீ பாதுகாப்பு",
       "nl-elektra": "NL மின்சாரம்",
       "nl-sanitair": "NL சுகாதாரப் பொருத்துகள்",
       "gdt-bewerking": "GD&T மற்றும் இயந்திர வேலை",
-      "nen1414-tv": "NL NEN 1414 — காற்றோட்டம்",
-      "nen1414-tw": "NL NEN 1414 — நீர்/தெளிப்பான்",
+      "nen1414-tv": "NL NEN 1414 — தடைச் சின்னங்கள்",
+      "nen1414-tw": "NL NEN 1414 — எச்சரிக்கைகள்",
       "nen1414-td": "NL NEN 1414 — கதவுகள்",
       "nen1414-tbk": "NL NEN 1414 — தீயணைப்பு அமைப்புகள்",
       "nl-keuken": "NL சமையலறை"
@@ -712,7 +786,8 @@
     "closePalette": "கருவித் தட்டை மூடு",
     "book": "புத்தகம்",
     "continuous": "தொடர்ச்சி",
-    "tagsPanelTitle": "ஆவணத்தின் கட்டமைப்புக் குறிச்சொற்களைக் காட்டு"
+    "tagsPanelTitle": "ஆவணத்தின் கட்டமைப்புக் குறிச்சொற்களைக் காட்டு",
+    "drawingToolbar": "வரைதல் கருவிப்பட்டை"
   },
   "proofread": {
     "button": "மெய்ப்பு பார்",
@@ -815,7 +890,11 @@
     "endArrow": "முடிவு அம்பு",
     "blendLabel": "கலப்பு:",
     "open": "திறந்த",
-    "strokeOpacity": "கோட்டு ஒளிபுகாமை"
+    "strokeOpacity": "கோட்டு ஒளிபுகாமை",
+    "noFill": "No fill",
+    "noBorder": "No border",
+    "fontSizeLabel": "Size:",
+    "fontSizeHint": "Font size in points ({{mm}} mm on paper)"
   },
   "workspace": {
     "manage": "Save or manage workspaces...",
@@ -877,7 +956,9 @@
     "fileAssociation": "கோப்பு தொடர்பு",
     "about": "பற்றி",
     "checkForUpdates": "புதுப்பிப்புகளைச் சரிபார்",
-    "extensionsTitle": "நீட்சிகளை நிர்வகி"
+    "extensionsTitle": "நீட்சிகளை நிர்வகி",
+    "virusWarningTitle": "Did your virus scanner give a warning? Read what to do and report it",
+    "virusWarning": "Virus scanner"
   },
   "image": {
     "brightness": "ஒளிர்வு",

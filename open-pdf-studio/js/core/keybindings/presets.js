@@ -10,6 +10,7 @@
 // whose default key it takes over get another key (Hand moves to Shift+V,
 // the annotations list to Alt+L); every other command keeps its default.
 // Contextual tools, mouse gestures and reserved keys are not part of it.
+// Line keeps the key sequence D, L (a default since it was added) next to L.
 //
 // Pure data.
 
@@ -25,6 +26,8 @@ export const SHORTCUT_PRESETS = Object.freeze([
       'file.close': ['Ctrl+F4'],
       'panels.annotationsList': ['Alt+L'],
       'panels.properties': ['Alt+P'],
+      // Fit the frame of a text box or callout to its text (#1328).
+      'ribbon:#arr-fit-text-box': ['Alt+Z'],
       'ribbon:#dr-arrow': ['A'],
       'ribbon:#dr-cloud': ['C'],
       'ribbon:#dr-count': ['Alt+Shift+C'],
@@ -43,7 +46,7 @@ export const SHORTCUT_PRESETS = Object.freeze([
       'tool.draw': ['P'],
       'tool.hand': ['Shift+V'],
       'tool.highlight': ['H'],
-      'tool.line': ['L'],
+      'tool.line': ['L', 'D L'],
       'tool.select': ['V'],
       'tool.textbox': ['T'],
       'view.actualSize': ['Ctrl+8'],

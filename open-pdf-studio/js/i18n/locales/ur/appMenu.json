@@ -4,6 +4,8 @@
   "open": "کھولیں",
   "save": "محفوظ کریں",
   "saveAs": "بطور محفوظ کریں...",
+  "saveSuperCloud": "Save in the SuperCloud",
+  "comingSoon": "Coming soon",
   "print": "پرنٹ",
   "import": "درآمد کریں",
   "export": "برآمد کریں",
@@ -12,6 +14,7 @@
   "preferences": "ترجیحات",
   "about": "کے بارے میں",
   "exit": "باہر نکلیں",
+  "closeAll": "سب بند کریں",
   "aboutPanel": {
     "title": "کے بارے میں",
     "appName": "PT PDF Studio",
@@ -37,7 +40,23 @@
     "loading": "نوٹس لوڈ ہو رہے ہیں...",
     "error": "ریلیز نوٹس لوڈ نہیں ہو سکے",
     "empty": "کوئی نئے ریلیز نوٹس نہیں",
-    "noDutchFallback": "اس ریلیز کے لیے ابھی ڈچ نوٹس نہیں ہیں — انگریزی دکھائی جا رہی ہے۔"
+    "noDutchFallback": "اس ریلیز کے لیے ابھی ڈچ نوٹس نہیں ہیں — انگریزی دکھائی جا رہی ہے۔",
+    "noNotes": "No release notes were published for this version.",
+    "needsConnection": "Release notes need an internet connection.",
+    "olderNeedConnection": "Older release notes need an internet connection.",
+    "showOlder": "Show older versions",
+    "loadingOlder": "Loading older versions...",
+    "showFullNotes": "Show the full notes",
+    "newBadge": "New",
+    "notInstalled": "Not installed yet",
+    "statReleaseOne": "1 release",
+    "statReleases": "{{n}} releases",
+    "statItemOne": "1 improvement or fix",
+    "statItems": "{{n}} improvements and fixes",
+    "statAddedOne": "1 new or improved",
+    "statAdded": "{{n}} new or improved",
+    "statFixOne": "1 fix",
+    "statFixes": "{{n}} fixes"
   },
   "openPanel": {
     "title": "کھولیں",
@@ -252,5 +271,7 @@
   "sheetLinks": "شیٹوں کے درمیان لنکس",
   "approvalRouting": "منظوری کی روٹنگ",
   "sharedReview": "مشترکہ جائزہ",
-  "pdfa": "PDF/A..."
+  "pdfa": "PDF/A...",
+  "exportProfile": "Export profile...",
+  "importProfile": "Import profile..."
 }

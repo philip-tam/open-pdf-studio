@@ -1,3 +1,6 @@
+import { lijnkleurUitAp, vulkleurUitAp } from './ap-lijnkleur.js';
+import { apSom, apSomUitBestand, daLijnkleur, dsOpmaakLezen, randkleurVoorTekst, TEKSTVAK_RANDSLEUTEL } from '../tekstvak-interop.js';
+import { isGeometricLineStyle } from '../../annotations/geometric-line-styles.js';
 import { parseEditorDom } from '../../text/editor-dom-parse.js';
 import { PDFName, PDFDict, PDFArray, PDFHexString, PDFString, PDFRef } from 'pdf-lib';
 import { pdfNum, pdfColorToHex, mapPdfFontName, inflateBytes, rcLettertype, lijnstijlUitStreep } from './pdf-helpers.js';
@@ -12,11 +15,16 @@ import { dictVingerafdruk } from '../saver/bron-vingerafdruk.js';
 import { leesPlattegrondMeta } from './plattegrond-meta.js';
 import { leesLijnSleutels } from './maatlijn-uit-bestand.js';
 import { eenheidFactor } from '../../annotations/vlak-zijden.js';
+import { getalopmaakReeks } from '../pdf-viewports.js';
+import { opmaakUitGetalopmaken, maatEenheid } from '../../core/maat-opmaak.js';
 import { blendUitPdf } from '../../annotations/blend-modes.js';
 import { leesStempelAp } from './stempel-ap.js';
+import { bboxInzet } from '../vorm-rand-inzet.js';
+import { appearanceNaarPagina, beginCm, kiesGeometrieDraaiing } from './vreemde-draaiing.js';
 import { readDynamicStamp } from './dynamic-stamp-load.js';
 import { leesInktSleutels } from '../saver/inkt-sleutels.js';
 import { leesBijlageAnnotatie } from '../bijlage-annotatie.js';
+import { leesEigenLink } from './link-laden.js';
 import { bewaarBijlageInhoud, bijlageItem } from '../../annotations/bijlage-store.js';
 
 // Bijlage-annotaties (#376) die al gelezen zijn, op hun /FS-object: een pagina
@@ -59,6 +67,74 @@ function leesPdfTekst(context, raw) {
   const tekst = decodePdfTextObject(v);
   if (tekst !== undefined) return tekst;
   return v && typeof v.decodeText === 'function' ? v.decodeText() : undefined;
+}
+
+// The bytes of an appearance stream, decoded (handles /FlateDecode).
+async function apStreamBytes(stream) {
+  let bytes;
+  if (typeof stream.getContents === 'function') bytes = stream.getContents();
+  else if (typeof stream.contents === 'function') bytes = stream.contents();
+  else if (stream.contentsCache?.value) bytes = stream.contentsCache.value;
+  if (!bytes) return null;
+  const dict = stream.dict || stream;
+  if (dict.get(PDFName.of('Filter'))?.toString() === '/FlateDecode') return (await inflateBytes(bytes)) || null;
+  return bytes;
+}
+
+// The keys of the app that say again what the standard keys and the
+// appearance say (rotation, border colour, no border). Once another editor
+// has rebuilt the appearance of a FreeText they describe the old one: the
+// annotation is then read like one from another program.
+function vergeetEigenSleutels(colors) {
+  delete colors.rotation;
+  delete colors.opsRotationKey;
+  delete colors.ic;
+  delete colors.opsNoStroke;
+  // A FreeText of another program has no border colour key: without a border width it has no border.
+  colors.geenRandkleur = true;
+  colors.randkleurOntbreekt = true;
+}
+
+// Getallen uit een pdf-lib-reeks (null bij iets anders dan getallen).
+function getallenUit(context, raw) {
+  const arr = raw !== undefined ? (context.lookup(raw) || raw) : null;
+  if (!arr || typeof arr.size !== 'function') return null;
+  const uit = [];
+  for (let j = 0; j < arr.size(); j++) uit.push(pdfNum(context.lookup(arr.get(j)) || arr.get(j)));
+  return uit.every((v) => typeof v === 'number' && Number.isFinite(v)) ? uit : null;
+}
+
+// De draaiing van de punten van een lijn, polylijn, veelhoek of inktstreek
+// van een ander programma (#1330), zie loader/vreemde-draaiing.js.
+async function leesVreemdeDraaiing(context, annotDict, subtypeName, rectArr) {
+  const rect = getallenUit(context, rectArr);
+  if (!rect || rect.length < 4) return null;
+  let punten = null;
+  if (subtypeName === '/Ink') {
+    const lijst = context.lookup(annotDict.get(PDFName.of('InkList')));
+    if (lijst && typeof lijst.size === 'function') {
+      punten = [];
+      for (let j = 0; j < lijst.size(); j++) punten.push(...(getallenUit(context, lijst.get(j)) || []));
+    }
+  } else {
+    punten = getallenUit(context, annotDict.get(PDFName.of(subtypeName === '/Line' ? 'L' : 'Vertices')));
+  }
+  if (!punten || punten.length < 4) return null;
+  const rotate = pdfNum(context.lookup(annotDict.get(PDFName.of('Rotate'))) || annotDict.get(PDFName.of('Rotate')));
+  const bs = context.lookup(annotDict.get(PDFName.of('BS')));
+  const lijndikte = bs && typeof bs.get === 'function' ? pdfNum(context.lookup(bs.get(PDFName.of('W'))) || bs.get(PDFName.of('W'))) : null;
+  let ap = null;
+  const apDict = context.lookup(annotDict.get(PDFName.of('AP')));
+  const n = apDict && typeof apDict.get === 'function' ? context.lookup(apDict.get(PDFName.of('N'))) : null;
+  if (n && n.dict) {
+    const bbox = getallenUit(context, n.dict.get(PDFName.of('BBox')));
+    const matrix = getallenUit(context, n.dict.get(PDFName.of('Matrix')));
+    const inhoud = await decodeApStream(n);
+    ap = appearanceNaarPagina({
+      rect, bbox, matrix: matrix && matrix.length === 6 ? matrix : undefined, inhoudCm: beginCm(inhoud),
+    });
+  }
+  return kiesGeometrieDraaiing({ punten, rect, ap, rotate, lijndikte: lijndikte ?? 1 });
 }
 
 // Decode an appearance stream to text (handles /FlateDecode).
@@ -168,8 +244,8 @@ async function extractApAlphas(context, nStream) {
 function leesBlendMode(context, raw) {
   if (raw === undefined || raw === null) return null;
   const v = context.lookup(raw) || raw;
-  if (v instanceof PDFArray) return blendUitPdf(v.asArray().map((x) => String(context.lookup(x) || x)));
-  return blendUitPdf(String(v));
+  if (v instanceof PDFArray) return blendUitPdf(v.asArray().map((x) => String(context.lookup(x) || x)), 'normal');
+  return blendUitPdf(String(v), 'normal');
 }
 
 const TEKSTCORRECTIE_SOORTEN = new Set(['/Caret', '/Highlight', '/Underline', '/StrikeOut', '/Squiggly']);
@@ -252,6 +328,14 @@ export async function extractAnnotationColors(pageNum, pdfDoc) {
       const key = `${pdfNum(rect.get(0))},${pdfNum(rect.get(1))},${pdfNum(rect.get(2))},${pdfNum(rect.get(3))}`;
 
       const colors = {};
+      // Links (#953): alleen een link van de app wordt een annotatie in het
+      // model (loader/link-laden.js). Een link van een ander programma (een
+      // inhoudsopgave met honderden) slaat de rest van het lezen over.
+      if (subtypeName === '/Link') {
+        const link = leesEigenLink(context, annotDict, pdfDoc);
+        if (!link) continue;
+        colors.link = link;
+      }
       const pluginAnnotation = readPluginPdfAnnotation(annotDict, context);
       if (pluginAnnotation) {
         // Rectangles are not unique: overlapping plugin objects may have
@@ -303,7 +387,7 @@ export async function extractAnnotationColors(pageNum, pdfDoc) {
         const bmDict = leesBlendMode(context, annotDict.get(PDFName.of('BM')));
         if (bmDict) colors.blendMode = bmDict;
       }
-      if (colors.blendMode === 'multiply' && TEKSTCORRECTIE_SOORTEN.has(subtypeName)) delete colors.blendMode;
+      if (colors.blendMode === (subtypeName === '/Highlight' ? 'multiply' : 'normal')) delete colors.blendMode;
 
       // /FillOpacity: niet-standaard sleutel die externe tekenpakketten naast de
       // appearance zetten. Alleen terugval: de appearance hierboven is wat andere
@@ -454,10 +538,12 @@ export async function extractAnnotationColors(pageNum, pdfDoc) {
       // Naam, onderwerp en alternatieve tekst, voor ELKE soort (#619; zie
       // loader/annotatie-algemeen.js). /NM en /Subj zijn standaard; voor een
       // alternatieve tekst naast /Contents kent de specificatie geen sleutel.
+      const vertex = pdfNum(context.lookup(annotDict.get(PDFName.of('OPS_CloudVertex'))));
+      if (Number.isInteger(vertex) && vertex >= 0) colors.cloudVertex = vertex;
       const nm = leesTekstString(context, annotDict.get(PDFName.of('NM')));
       if (nm) colors.nm = nm;
       const subj = leesTekstString(context, annotDict.get(PDFName.of('Subj')));
-      if (subj) colors.subj = subj;
+      if (subj !== undefined) colors.subj = subj;
       const altTekst = leesPdfTekst(context, annotDict.get(PDFName.of('OPS_AltText')));
       if (altTekst) colors.opsAltText = altTekst;
       const zoneText = leesPdfTekst(context, annotDict.get(PDFName.of('OPS_SpatialZone')));
@@ -500,6 +586,9 @@ export async function extractAnnotationColors(pageNum, pdfDoc) {
         const prec = pdfNum(context.lookup(opsPrecRaw) || opsPrecRaw);
         if (prec !== null) colors.opsPrecision = prec;
       }
+      // /OPS_DimDecimal: de maat is uitdrukkelijk decimaal (core/maat-opmaak.js).
+      const opsDecRaw = annotDict.get(PDFName.of('OPS_DimDecimal'));
+      if (opsDecRaw !== undefined && String(context.lookup(opsDecRaw) ?? opsDecRaw) === 'true') colors.opsDimDecimal = true;
 
       // Metingen (#959): een schaal van de pagina die alleen voor andere
       // programma's in /Measure staat (saver/dimension-measure.js), en de
@@ -573,6 +662,8 @@ export async function extractAnnotationColors(pageNum, pdfDoc) {
       if (opsLidRaw) {
         const lv = leesPdfTekst(context, opsLidRaw);
         if (lv !== undefined) colors.opsLeaderId = lv;
+        const anchor = annotDict.get(PDFName.of('OPS_LeaderAnchor'));
+        if (anchor) colors.opsLeaderAnchor = leesPdfTekst(context, anchor);
       }
       // Nieuwe bestanden: de koppeling met het vak via /OPS_ParentRect (zie de saver);
       // oudere bestanden gebruikten /IRT.
@@ -585,6 +676,7 @@ export async function extractAnnotationColors(pageNum, pdfDoc) {
       }
       const irtRaw = annotDict.get(PDFName.of('IRT'));
       if (irtRaw) {
+        if (Number.isInteger(irtRaw.objectNumber)) colors.irtId = `${irtRaw.objectNumber}R${irtRaw.generationNumber || ''}`;
         const irt = context.lookup(irtRaw);
         if (irt && typeof irt.get === 'function') {
           const irtRectRaw = irt.get(PDFName.of('Rect'));
@@ -854,10 +946,35 @@ export async function extractAnnotationColors(pageNum, pdfDoc) {
         if (bbRect && bbRect.length === 4) colors.bbRect = bbRect;
       }
 
+      // Eigen booggrootte van een wolkrand (#1334).
+      const opsWolkBoogRaw = annotDict.get(PDFName.of('OPS_CloudArc'));
+      if (opsWolkBoogRaw) {
+        const wb = pdfNum(context.lookup(opsWolkBoogRaw) || opsWolkBoogRaw);
+        if (wb !== null && wb > 0) colors.opsCloudArc = wb;
+      }
+
       const opsArRaw = annotDict.get(PDFName.of('OPS_ArcRadius'));
       if (opsArRaw) {
         const ar = pdfNum(context.lookup(opsArRaw) || opsArRaw);
         if (ar !== null) colors.opsArcRadius = ar;
+      }
+
+      // Krommen van een polylijn of veelhoek (#1169, pdf/curve-pdf.js): de
+      // knopen en de stuurpunten per krom segment, als platte getallenlijsten.
+      for (const [sleutel, veld] of [['OPS_CurveNodes', 'opsCurveNodes'], ['OPS_Curves', 'opsCurves']]) {
+        const ruw = annotDict.get(PDFName.of(sleutel));
+        if (!ruw) continue;
+        const lijst = context.lookup(ruw) || ruw;
+        if (!lijst || typeof lijst.size !== 'function') continue;
+        const getallen = [];
+        let geldig = true;
+        for (let pi = 0; pi < lijst.size(); pi++) {
+          const val = lijst.get(pi);
+          const num = pdfNum(context.lookup(val) || val);
+          if (num === null) { geldig = false; break; }
+          getallen.push(num);
+        }
+        if (geldig && getallen.length) colors[veld] = getallen;
       }
 
       // Read /OPS_Points (our custom control points for spline annotations)
@@ -906,6 +1023,10 @@ export async function extractAnnotationColors(pageNum, pdfDoc) {
         const nr = annotDict.get(PDFName.of('OPS_CountNumber'));
         const nv = nr !== undefined ? pdfNum(context.lookup(nr) || nr) : null;
         if (nv !== null) colors.opsCountNumber = nv;
+        // Grootte van de markering (#1235).
+        const ms = annotDict.get(PDFName.of('OPS_MarkerScale'));
+        const mv = ms !== undefined ? pdfNum(context.lookup(ms) || ms) : null;
+        if (mv !== null) colors.opsMarkerScale = mv;
         for (const [sleutel, veld] of [['OPS_CountCategory', 'opsCountCategory'],
           ['OPS_CountCategoryName', 'opsCountCategoryName'],
           ['OPS_MarkerStyle', 'opsMarkerStyle'], ['OPS_SymbolId', 'opsSymbolId']]) {
@@ -1162,17 +1283,27 @@ const result = {};
           // app staat dan in de eenheid die de lezer toont (#959). Alleen als
           // /D een zuivere omrekening is: een /D met een andere eenheid maar
           // C 1 is een slordig etiket, daar blijft /X gelden.
-          const dFactor = dFmt?.unit ? eenheidFactor(colors.measureUnit, dFmt.unit) : null;
-          if (colors.measureScale && dFactor && dFmt.unit !== colors.measureUnit
+          // Voet → inch (/D met twee opmaken, ' en "): de maat blijft in voet
+          // en wordt als voet-inch getoond, niet omgerekend naar inches
+          // (core/maat-opmaak.js). ' en " heten voortaan ft en in.
+          const dReeks = getalopmaakReeks(measureDict.get(PDFName.of('D')), (v) => context.lookup(v) ?? v);
+          const voetInchReeks = dReeks.length >= 2 && maatEenheid(dReeks[0].U) === 'ft'
+            && maatEenheid(dReeks[dReeks.length - 1].U) === 'in';
+          if (colors.measureUnit) colors.measureUnit = maatEenheid(colors.measureUnit);
+          const dFactor = dFmt?.unit && !voetInchReeks ? eenheidFactor(colors.measureUnit, maatEenheid(dFmt.unit)) : null;
+          if (colors.measureScale && dFactor && maatEenheid(dFmt.unit) !== colors.measureUnit
               && Math.abs((dFmt.scale || 1) - dFactor) <= 1e-3 * dFactor) {
             colors.measureScale *= dFactor;
-            colors.measureUnit = dFmt.unit;
+            colors.measureUnit = maatEenheid(dFmt.unit);
           }
           if (dFmt && dFmt.precision !== undefined && dFmt.precision > 1) {
             colors.measurePrecision = Math.round(Math.log10(dFmt.precision));
           } else if (xFmt && xFmt.precision !== undefined) {
             colors.measurePrecision = xFmt.precision;
           }
+          // Een breuk (/F /F): voet-inch met die kleinste breuk; /D 1 is hele inches.
+          const opmaakD = opmaakUitGetalopmaken(dReeks);
+          if (opmaakD?.fractie) colors.measureFraction = opmaakD.fractie;
           // /A = area display format — D value is also a denominator
           const aFmt = readNumberFormat(measureDict.get(PDFName.of('A')));
           if (aFmt && aFmt.unit) {
@@ -1205,6 +1336,13 @@ const result = {};
         }
       }
 
+      // Standard /BS cannot encode these symbols; /AP carries portable vector
+      // geometry, this validated key restores the editable pattern in OPDS.
+      if (subtypeName === '/Line' || subtypeName === '/PolyLine') {
+        const pattern = decodePdfTextObject(context.lookup(annotDict.get(PDFName.of('OPS_LinePattern'))));
+        if (isGeometricLineStyle(pattern)) colors.borderStyle = pattern;
+      }
+
       // IC and type-specific extraction only for shape/text annotations
       const needsIcTypes = ['/FreeText', '/Square', '/Circle', '/Line', '/PolyLine', '/Polygon'];
       if (needsIcTypes.includes(subtypeName)) {
@@ -1214,14 +1352,23 @@ const result = {};
           const ic = context.lookup(icRaw);
           colors.ic = pdfColorToHex(ic, context);
         }
+        // The border colour of a FreeText is in the app's own key
+        // (/OPS_BorderColor, see tekstvak-interop.js); files of earlier
+        // versions have it in /IC, read above. Both end up in `colors.ic`.
+        const eigenRandRaw = subtypeName === '/FreeText' ? annotDict.get(PDFName.of(TEKSTVAK_RANDSLEUTEL)) : undefined;
+        if (eigenRandRaw) {
+          const eigenRand = pdfColorToHex(context.lookup(eigenRandRaw) || eigenRandRaw, context);
+          if (eigenRand) colors.ic = eigenRand;
+        }
 
-        // Randkleur aanwezig? Bij FreeText is /IC de rand, anders /C. Ontbreekt
+        // Randkleur aanwezig? Bij FreeText is /OPS_BorderColor (vroeger /IC) de
+        // rand, anders /C. Ontbreekt
         // hij of is hij leeg, dan is de vorm met /W 0 randloos (loader/geen-rand.js)
         // — als er zonder rand iets te zien blijft: tekst of een vulling. Een vlak
         // zonder vulling én zonder rand is onzichtbaar (zoals de doorzoekbare
         // tekstvlakken die CAD-programma's meeschrijven); de app tekent dat met
         // een dunne hulplijn, zodat het vindbaar blijft, en dat blijft zo.
-        const rkRaw = annotDict.get(PDFName.of(subtypeName === '/FreeText' ? 'IC' : 'C'));
+        const rkRaw = subtypeName === '/FreeText' ? (eigenRandRaw ?? icRaw) : annotDict.get(PDFName.of('C'));
         const rk = rkRaw ? (context.lookup(rkRaw) || rkRaw) : null;
         const geenRandkleur = !rk || (typeof rk.size === 'function' && rk.size() === 0);
         colors.geenRandkleur = geenRandkleur && (subtypeName === '/FreeText' || !!colors.ic);
@@ -1326,6 +1473,24 @@ const result = {};
         }
       }
 
+      // /RD van een rechthoek of ellips: de vorm ligt zoveel binnen /Rect,
+      // de rand daar weer binnen (pdf/vorm-rand-inzet.js).
+      if (subtypeName === '/Square' || subtypeName === '/Circle') {
+        // Zonder /BS en /Border is de rand 1 (PDF 32000-1: /Border [0 0 1]).
+        // pdf.js geeft dan 0: op het scherm een haarlijn, bij opslaan /W 0
+        // (onzichtbaar in andere lezers), en geen inzet bij /RD.
+        if (colors.borderWidth === undefined && !bwBsRaw && !annotDict.get(PDFName.of('Border'))) {
+          colors.borderWidth = 1;
+        }
+        const rdRaw = annotDict.get(PDFName.of('RD'));
+        const rdArr = rdRaw !== undefined ? (context.lookup(rdRaw) || rdRaw) : null;
+        if (rdArr && typeof rdArr.size === 'function' && rdArr.size() === 4) {
+          const rd = [];
+          for (let j = 0; j < 4; j++) rd.push(pdfNum(context.lookup(rdArr.get(j)) || rdArr.get(j)));
+          if (rd.every((v) => typeof v === 'number' && Number.isFinite(v))) colors.vormRd = rd;
+        }
+      }
+
       // For FreeText, extract additional FreeText-specific properties
       if (subtypeName === '/FreeText') {
         // Read standard /Rotate key (externe referentie-editor writes this for 90/180/270 rotations)
@@ -1341,6 +1506,12 @@ const result = {};
         // Extract font family from /DR (default resources) → /Font → /BaseFont
         const daRaw = annotDict.get(PDFName.of('DA'));
         const drRaw = annotDict.get(PDFName.of('DR'));
+        // The colour in /DA: the border and the callout line of a FreeText
+        // (see tekstvak-interop.js).
+        if (daRaw) {
+          const daKleur = daLijnkleur(decodePdfTextObject(context.lookup(daRaw) || daRaw));
+          if (daKleur) colors.daLijnkleur = daKleur;
+        }
         if (daRaw && drRaw) {
           try {
             const daStr = daRaw.toString?.() || '';
@@ -1484,6 +1655,12 @@ const result = {};
             if (fsSizeMatch) {
               colors.dsFontSize = parseFloat(fsSizeMatch[1]);
             }
+            // Text colour and alignment: some programs keep the alignment
+            // here and write no /Q.
+            const dsOpmaak = dsOpmaakLezen(dsStr);
+            if (dsOpmaak.kleur) colors.dsKleur = dsOpmaak.kleur;
+            if (dsOpmaak.textAlign) colors.dsTextAlign = dsOpmaak.textAlign;
+            if (dsOpmaak.textVAlign) colors.dsTextVAlign = dsOpmaak.textVAlign;
             // font-family — capture until ';' or end of string; trim quotes/spaces.
             // DS uses CSS syntax so the value may be a comma-separated stack
             // ("Arial, sans-serif"). We take the first family — that's what
@@ -1546,7 +1723,9 @@ const result = {};
         }
 
         // Extract /OPS_Rotation (our custom key only — ignore standard /Rotation
-        // which other tools use for text orientation, not whole-annotation rotation)
+        // which other tools use for text orientation, not whole-annotation rotation).
+        // It is dropped again below when the appearance is no longer the one
+        // the app wrote (/OPS_APSum).
         const opsRotRaw = annotDict.get(PDFName.of('OPS_Rotation'));
         if (opsRotRaw) {
           const rv = pdfNum(context.lookup(opsRotRaw) || opsRotRaw);
@@ -1716,6 +1895,17 @@ const result = {};
                 };
                 const content = await decodeStream(nStream);
 
+                // Is this still the appearance the app wrote (/OPS_APSum, see
+                // tekstvak-interop.js)? Another editor rebuilds it from the
+                // standard keys once the user touches the annotation there.
+                const somRaw = annotDict.get(PDFName.of('OPS_APSum'));
+                if (somRaw !== undefined) {
+                  const som = apSomUitBestand(pdfNum(context.lookup(somRaw) || somRaw));
+                  const apBytes = await apStreamBytes(nStream);
+                  colors.apVanApp = som !== null && !!apBytes && apSom(apBytes) === som;
+                  if (!colors.apVanApp) vergeetEigenSleutels(colors);
+                }
+
                 // Inner box rectangle from the AP content stream — the TRUE,
                 // UNROTATED textbox dimensions.
                 //
@@ -1798,11 +1988,16 @@ const result = {};
                 }
 
                 // Extract stroke color from content stream (or referenced XObjects)
-                if (!colors.ic) {
-                  let rgMatch = content ? content.match(/([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+RG/) : null;
+                {
+                  // Elke vorm waarin een programma de lijnkleur schrijft (ap-lijnkleur.js).
+                  let lijnkleur = lijnkleurUitAp(content);
+                  // What the box or the callout line is stroked with, to
+                  // check the own border colour key against (see annotation-converter.js).
+                  const randVoorTekst = randkleurVoorTekst(content, lijnkleurUitAp);
+                  if (randVoorTekst) colors.apRandVoorTekst = randVoorTekst;
 
                   // If not found, follow XObject form references (e.g. /Fm0 Do)
-                  if (!rgMatch && content) {
+                  if (!lijnkleur && content) {
                     const xobjMatch = content.match(/\/(\S+)\s+Do/);
                     if (xobjMatch) {
                       try {
@@ -1815,21 +2010,30 @@ const result = {};
                         if (fmStream) {
                           const fmContent = await decodeStream(fmStream);
                           if (fmContent) {
-                            rgMatch = fmContent.match(/([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+RG/);
+                            lijnkleur = lijnkleurUitAp(fmContent);
                           }
                         }
                       } catch (e) { /* ignore XObject extraction errors */ }
                     }
                   }
 
-                  if (rgMatch) {
-                    const r = parseFloat(rgMatch[1]), g = parseFloat(rgMatch[2]), b = parseFloat(rgMatch[3]);
-                    colors.apStrokeColor = `#${Math.round(r * 255).toString(16).padStart(2, '0')}${Math.round(g * 255).toString(16).padStart(2, '0')}${Math.round(b * 255).toString(16).padStart(2, '0')}`;
-                  }
+                  if (lijnkleur) colors.apStrokeColor = lijnkleur;
+                }
+
+                // Achtergrond die alleen in de appearance staat (#1348): een
+                // tekstvak zonder /C waarvan de appearance wel een vak vult.
+                if (!colors.cColor) {
+                  const vulkleur = vulkleurUitAp(content);
+                  if (vulkleur) colors.apFillColor = vulkleur;
                 }
               }
             }
           }
+        }
+        // /OPS_APSum without the appearance it belongs to: not the app's any more.
+        if (colors.apVanApp === undefined && annotDict.get(PDFName.of('OPS_APSum')) !== undefined) {
+          colors.apVanApp = false;
+          vergeetEigenSleutels(colors);
         }
       }
 
@@ -1865,12 +2069,38 @@ const result = {};
                   if (bbox2 && typeof bbox2.size === 'function' && bbox2.size() >= 4) {
                     colors.bboxWidth = Math.abs(pdfNum(bbox2.get(2)) - pdfNum(bbox2.get(0)));
                     colors.bboxHeight = Math.abs(pdfNum(bbox2.get(3)) - pdfNum(bbox2.get(1)));
+                    // Gedraaide rechthoek of ellips van de app (#1330): de
+                    // halve rand om de hartlijn, zie vorm-rand-inzet.js.
+                    if ((subtypeName === '/Square' || subtypeName === '/Circle') && colors.rotation !== undefined) {
+                      const inzet = bboxInzet([0, 1, 2, 3].map((j) => pdfNum(bbox2.get(j))));
+                      if (inzet > 0) colors.vormBBoxInzet = inzet;
+                    }
                   }
                 }
               }
             }
           }
         }
+      }
+
+      // Een lijn, polylijn, veelhoek of inktstreek die een ander programma
+      // draaide zonder de punten te draaien (#1330): de transformatie naar
+      // waar de appearance ze tekent (loader/vreemde-draaiing.js). Niet bij
+      // een eigen draaiing (/OPS_Rotation): die punten staan al goed.
+      if (['/Polygon', '/PolyLine', '/Ink', '/Line'].includes(subtypeName) && colors.rotation === undefined) {
+        try {
+          const draaiing = await leesVreemdeDraaiing(context, annotDict, subtypeName, rect);
+          if (draaiing) {
+            colors.geometrieTransform = draaiing.matrix;
+            colors.vreemdeHoek = draaiing.hoek;
+          }
+        } catch (_) { /* geen draaiing */ }
+      }
+      // Een rechthoek of ellips van een ander programma met de hoek alleen in
+      // /Rotate (#1330); een /Matrix-draaiing leest matrixAngle hierboven.
+      if ((subtypeName === '/Square' || subtypeName === '/Circle') && colors.rotation === undefined) {
+        const rot = pdfNum(context.lookup(annotDict.get(PDFName.of('Rotate'))) || annotDict.get(PDFName.of('Rotate')));
+        if (Number.isFinite(rot) && rot % 360 !== 0) colors.annotRotate = rot;
       }
 
       // Convert absolute line-height (pt) to multiplier using font size

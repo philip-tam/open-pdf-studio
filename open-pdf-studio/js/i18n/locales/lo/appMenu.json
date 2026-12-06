@@ -4,6 +4,8 @@
   "open": "ເປີດ",
   "save": "ບັນທຶກ",
   "saveAs": "ບັນທຶກເປັນ...",
+  "saveSuperCloud": "Save in the SuperCloud",
+  "comingSoon": "Coming soon",
   "print": "ພິມ",
   "import": "ນຳເຂົ້າ",
   "export": "ສົ່ງອອກ",
@@ -12,6 +14,7 @@
   "preferences": "ການຕັ້ງຄ່າ",
   "about": "ກ່ຽວກັບ",
   "exit": "ອອກ",
+  "closeAll": "ປິດທັງໝົດ",
   "aboutPanel": {
     "title": "ກ່ຽວກັບ",
     "appName": "PT PDF Studio",
@@ -37,7 +40,23 @@
     "loading": "ກຳລັງໂຫຼດຂໍ້ມູນ...",
     "error": "ບໍ່ສາມາດໂຫຼດລາຍລະອຽດການອັບເດດໄດ້",
     "empty": "ບໍ່ມີລາຍລະອຽດການອັບເດດໃໝ່",
-    "noDutchFallback": "ຍັງບໍ່ມີຂໍ້ມູນພາສາດັດຊ໌ສຳລັບເວີຊັນນີ້ — ສະແດງເປັນພາສາອັງກິດແທນ."
+    "noDutchFallback": "ຍັງບໍ່ມີຂໍ້ມູນພາສາດັດຊ໌ສຳລັບເວີຊັນນີ້ — ສະແດງເປັນພາສາອັງກິດແທນ.",
+    "noNotes": "No release notes were published for this version.",
+    "needsConnection": "Release notes need an internet connection.",
+    "olderNeedConnection": "Older release notes need an internet connection.",
+    "showOlder": "Show older versions",
+    "loadingOlder": "Loading older versions...",
+    "showFullNotes": "Show the full notes",
+    "newBadge": "New",
+    "notInstalled": "Not installed yet",
+    "statReleaseOne": "1 release",
+    "statReleases": "{{n}} releases",
+    "statItemOne": "1 improvement or fix",
+    "statItems": "{{n}} improvements and fixes",
+    "statAddedOne": "1 new or improved",
+    "statAdded": "{{n}} new or improved",
+    "statFixOne": "1 fix",
+    "statFixes": "{{n}} fixes"
   },
   "openPanel": {
     "title": "ເປີດ",
@@ -252,5 +271,7 @@
   "sheetLinks": "ລິ້ງຄ໌ລະຫວ່າງແຜ່ນແບບ",
   "approvalRouting": "ການສົ່ງຕໍ່ເພື່ອອະນຸມັດ",
   "sharedReview": "ການກວດທານຮ່ວມກັນ",
-  "pdfa": "PDF/A..."
+  "pdfa": "PDF/A...",
+  "exportProfile": "Export profile...",
+  "importProfile": "Import profile..."
 }

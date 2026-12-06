@@ -25,6 +25,7 @@ import { resolveGroupLinks } from './correction-load.js';
 import { koppelAntwoorden, eigenAntwoordUitAnnot } from './annotatie-algemeen.js';
 import { extraVoorAnnotatie } from './extra-sleutel.js';
 import { maakBron } from '../saver/bron-vingerafdruk.js';
+import { herkoppelOpeningen } from '../../annotations/wand-openingen.js';
 
 /**
  * @returns {Promise<object[]>} de omgezette annotaties, in paginavolgorde
@@ -70,6 +71,10 @@ export async function zetPaginaAnnotatiesOm(annots, pageNum, viewport, stampImag
     if (converted.type === 'textbox' && converted._pdfRectKey) {
       textboxByRect.set(converted._pdfRectKey, converted);
     }
+    // Een callout krijgt aanhaallijnen op dezelfde manier: via zijn /Rect (OPS_ParentRect).
+    if (converted.type === 'callout' && annot.rect && annot.rect.length >= 4) {
+      textboxByRect.set(`${annot.rect[0]},${annot.rect[1]},${annot.rect[2]},${annot.rect[3]}`, converted);
+    }
     if (annot.id) byPdfId.set(annot.id, converted);
     if (annot.inReplyTo) {
       koppelingen.push({ converted, inReplyTo: annot.inReplyTo, replyType: annot.replyType });
@@ -95,11 +100,17 @@ export async function zetPaginaAnnotatiesOm(annots, pageNum, viewport, stampImag
     return m[soort];
   };
   for (const pl of pendingLeaders) {
-    const parent = vindVakBijRect(textboxByRect, pl.irtRectKey);
-    if (parent) {
+    const parent = byPdfId.get(pl.irtId) || vindVakBijRect(textboxByRect, pl.irtRectKey);
+    if (parent?.type === 'textbox' || parent?.type === 'callout') {
       if (!Array.isArray(parent.leaders)) parent.leaders = [];
       parent.leaders.push(pl.leader);
-      parent.leaderLook = stijlVanLeider(parent.leaders[0]);
+      if (parent.type === 'textbox') parent.leaderLook = stijlVanLeider(parent.leaders[0]);
+      // The line endings of a text box are in the file on its leaders
+      // (#1349); the first leader that carries them gives them to the box.
+      // A callout keeps its own (/LE and /OPS_LineHeads on the callout).
+      if (pl.koppen && parent.type === 'textbox' && !parent.startHead && !parent.endHead && !parent.headSize) {
+        Object.assign(parent, pl.koppen);
+      }
       if (leiderIds.has(pl)) meeVan(parent, 'leiders').push(leiderIds.get(pl));
       else geenBron.add(parent);
     }
@@ -125,6 +136,9 @@ export async function zetPaginaAnnotatiesOm(annots, pageNum, viewport, stampImag
   // Vervangingen (#508): invoegteken + doorhaling, in beide richtingen. Na
   // koppelAntwoorden: deze koppeling wint.
   resolveGroupLinks(groepen, byPdfId);
+  // Gehoste openingen (#1229): wand en kozijn weer aan elkaar, op hun vaste
+  // sleutel (annotatie-id's zijn na het laden nieuw).
+  herkoppelOpeningen(nieuw);
   // Waar elk model vandaan komt, als laatste: het model zoals het nu is.
   const dfps = annotColorMap?.bronnen;
   if (dfps) {

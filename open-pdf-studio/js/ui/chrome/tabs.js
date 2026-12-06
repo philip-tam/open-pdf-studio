@@ -1,13 +1,15 @@
-import { standaardWeergave } from '../../core/weergave-standaard.js';
+import { stopCentralReview } from '../../review/central-review-registry.js';
+import { normalizeInitialZoom } from '../../pdf/initial-zoom.js';
 import { state, createDocument, getActiveDocument, findDocumentByPath, clearSelection } from '../../core/state.js';
 import { appVersion } from '../../core/app-version.js';
-import { renderPage, renderContinuous, clearPdfView } from '../../pdf/renderer.js';
+import { beginWeergave } from '../../core/standaard-weergave.js';
+import { renderPage, renderContinuous, clearPdfView, zetWeergaveLayout } from '../../pdf/renderer.js';
 import { hideFormFieldsBar } from '../../pdf/form-layer.js';
 import { redrawAnnotations, redrawContinuous, updateQuickAccessButtons } from '../../annotations/rendering.js';
 import { updateAllStatus } from './status-bar.js';
 import { generateThumbnails, clearThumbnails, clearThumbnailCache, refreshActiveTab, refreshAllTabs, saveThumbnailScrollPosition } from '../panels/left-panel.js';
 import { cancelAnnotationLoading, hidePdfABar } from '../../pdf/loader.js';
-import { savePDF } from '../../pdf/saver.js';
+import { savePDF } from '../../pdf/save-commands.js';
 import { unlockFile, lockFile, renameFile, fileExists } from '../../core/platform.js';
 import { cancelPendingZoom } from '../setup/navigation-events.js';
 import { closeAllPopups } from '../../bridge.js';
@@ -44,9 +46,11 @@ export function createTab(filePath = null, autoSwitch = true) {
 
   // Create new document
   const doc = createDocument(filePath);
-  // Weergavemodus uit de voorkeuren; doorlopend scrollen is de standaard
-  // (createDocument zelf blijft een pure helper).
-  doc.viewMode = standaardWeergave(state.preferences);
+  // Pagina-indeling uit de voorkeuren (#1289); enkelpagina is de standaard
+  // en ook de terugval bij een onbekende waarde (createDocument zelf blijft
+  // een pure helper).
+  Object.assign(doc, beginWeergave(state.preferences?.defaultViewMode));
+  doc.pendingInitialZoom = normalizeInitialZoom(state.preferences?.initialZoom);
   state.documents.push(doc);
 
   // Switch to the new tab
@@ -92,6 +96,9 @@ function toonTab(index) {
   // Save scroll position of current document
   const currentDoc = getActiveDocument();
   if (currentDoc) {
+    // Last view (#1245): zoom and place are only known while the document is
+    // in front; kept now for a close from the background (last-view-app.js).
+    window.__OPDS_LAST_VIEW_LEAVE__?.(currentDoc);
     const container = document.getElementById('pdf-container');
     if (container) {
       currentDoc.scrollPosition = {
@@ -184,6 +191,8 @@ function toonTab(index) {
     // verlaten en tekent direct de gecachte paginabitmap (pdf-viewport.js
     // setPage, weergave-per-document.js), in plaats van opnieuw passend te
     // maken en te renderen (#539).
+    // De twee paginavlakken zijn gedeeld; toon het vlak van dít document.
+    zetWeergaveLayout(newDoc);
     const firstRender = newDoc.viewMode === 'continuous'
       ? renderContinuous()
       : renderPage(newDoc.currentPage);
@@ -193,12 +202,33 @@ function toonTab(index) {
     // tab was in front (multi-file open, session restore, a tab switch
     // during the load) has not shown its stored position yet. Do that on
     // this first activation, once the page is up — same order as the loader.
+    // Page scales detected while this document was in the background
+    // (pagina-schalen-app.js): its measurements follow them now.
+    if (newDoc._metingenHerberekenen) {
+      delete newDoc._metingenHerberekenen;
+      Promise.resolve(firstRender)
+        .then(() => import('../../annotations/measurement.js'))
+        .then((m) => {
+          if (getActiveDocument() === newDoc) m.recalculateAllMeasurements();
+          else newDoc._metingenHerberekenen = true;
+        })
+        .catch((e) => console.warn('[tabs] recalculating measurements failed:', e));
+    }
+
     const readerRestorePending = hasPendingRestore(newDoc);
     if (readerRestorePending) {
       Promise.resolve(firstRender)
         .then(() => restoreReaderPosition(newDoc))
         .catch((e) => console.warn('[reader-mode] restore failed:', e));
     }
+    // Last view (#1245): the same for a document that still has to show the
+    // view it was closed with; and from here on the page area shows this
+    // document, so its view can be measured when it closes (core/last-view.js).
+    const lastViewPending = !!newDoc._lastViewRestore;
+    Promise.resolve(firstRender)
+      .then(() => import('../../pdf/last-view-app.js'))
+      .then((m) => m.shownInFront(newDoc))
+      .catch((e) => console.warn('[last-view] restore failed:', e));
 
     // Restore scroll position (not for a document that still has to jump to
     // its stored reading position: it has no scroll of its own yet, and this
@@ -207,7 +237,7 @@ function toonTab(index) {
     // bovenkant van het document te zien (en renderden daar pagina's voor
     // niets) voordat het beeld naar de bewaarde plek sprong, en een trage
     // opbouw kreeg een te vroege, afgekapte scrollpositie (#539).
-    if (pdfContainer && newDoc.scrollPosition && !readerRestorePending) {
+    if (pdfContainer && newDoc.scrollPosition && !readerRestorePending && !lastViewPending) {
       const { x, y } = newDoc.scrollPosition;
       Promise.resolve(firstRender)
         .catch((e) => console.warn('[tabs] render na tabwissel mislukt:', e))
@@ -336,6 +366,13 @@ export async function closeTab(index, force = false, dialogAction = null) {
   // on, and nothing meaningful to resume. Which file, which zoom/scroll and
   // when not to write: see reader-mode-view.js / reader-mode-tracking.js.
   persistReaderPosition(doc);
+  // Last view (#1245): every file with a path, unless switched off in the
+  // preferences. Taken here for the same reason: the view is still intact.
+  try {
+    (await import('../../pdf/last-view-app.js')).rememberLastView(doc);
+  } catch (e) {
+    console.warn('[last-view] not stored:', e);
+  }
 
   // Cancel any in-progress background annotation loading for this document.
   // PAS NA de opslaan-dialoog: cancelAnnotationLoading wist de
@@ -394,6 +431,7 @@ export async function closeTab(index, force = false, dialogAction = null) {
   const actiefVoorSluiten = getActiveDocument();
   // Remove the document
   state.documents.splice(index, 1);
+  void stopCentralReview(doc);
   // Gesloten (opgeslagen of bewust niet): de herstelmomentopname kan weg.
   meldGesloten(doc);
   // Gesplitste weergave (#715): sluiten sluit beide panelen.
@@ -660,6 +698,9 @@ export function markDocumentModified(doc = getActiveDocument()) {
     // Direct modification bypasses undo stack, so clean point is unreachable
     doc.savedUndoStackLength = -1;
     meldWijziging(doc);
+    // Een inhoudelijke wijziging, niet alleen goedkeuringsgegevens (#651,
+    // approval-routing/document-store.js zet de vlag zelf weer).
+    doc._alleenGoedkeuringGewijzigd = false;
     updateTabBar();
     updateWindowTitle();
   }
@@ -672,6 +713,9 @@ export function markDocumentSaved(doc = getActiveDocument()) {
   if (doc) {
     doc.modified = false;
     doc.savedUndoStackLength = (doc.undoStack || []).length;
+    // Het bestand is nu de basisversie voor goedkeuringsaanvragen (#651).
+    doc._goedkeuringBasis = doc.inhoudRevisie || 0;
+    doc._alleenGoedkeuringGewijzigd = false;
     updateTabBar();
     updateWindowTitle();
   }

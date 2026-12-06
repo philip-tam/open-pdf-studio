@@ -1,9 +1,16 @@
 import { state, getActiveDocument, getPageRotation } from '../core/state.js';
-import { goToPage } from './renderer.js';
+import { goToPage, setZoom } from './renderer.js';
 import { openExtern } from '../core/extern-openen.js';
-import { destTopOffsetPt, isSafeLinkUrl, parseDestinationArray } from './link-destination.js';
+import {
+  destDoelbeeld, isSafeLinkUrl, klemPaginaPlek, paginaPlekInVenster, parseDestinationArray, weergaveMaatVan,
+} from './link-destination.js';
+import { linkRandStijl } from './link-rand.js';
+import { weergaveRotatie } from './weergave-ruimte.js';
+import { cssPxPerPtAt100 } from '../core/zoom-display.js';
+import { werkelijkeGrootteZoom, kalibratieVoor } from './schermkalibratie.js';
 import i18next from '../i18n/config.js';
 import { viewportRectangle } from './pdfjs-record.js';
+import { kiesLinkDoel, markeerOpPagina, wisLinkDoelMarkering } from './link-doelmarkering.js';
 
 /**
  * Link Layer Management Module
@@ -12,6 +19,41 @@ import { viewportRectangle } from './pdfjs-record.js';
 
 // Store references to link layers for cleanup
 const linkLayers = new Map();
+
+// Links van de app (#953) staan als annotatie in het model: de app tekent en
+// volgt ze zelf (annotations/link/). Hun klikvlak uit het bestand hoort dan
+// niet in deze laag: het zou na verplaatsen of verwijderen op de oude plek
+// blijven klikken, en in Selecteren het selecteren blokkeren. Per document de
+// pdf.js-id's die ooit als app-link geladen of opgeslagen zijn; een verwijderde
+// link blijft erin, zodat zijn oude klikvlak niet terugkomt.
+const appLinkIds = new WeakMap();
+
+function appLinksVan(doc) {
+  if (!doc) return new Set();
+  let ids = appLinkIds.get(doc);
+  if (!ids) { ids = new Set(); appLinkIds.set(doc, ids); }
+  for (const a of doc.annotations || []) {
+    if (a?.type !== 'link') continue;
+    if (a.pdfLinkId) ids.add(String(a.pdfLinkId));
+    if (a.pdfBron?.ref) ids.add(String(a.pdfBron.ref));
+  }
+  return ids;
+}
+
+/**
+ * Haal de klikvlakken van app-links uit de linklagen. Na het laden van de
+ * annotaties van een pagina aanroepen: de laag kan eerder klaar zijn.
+ * @param {object} [doc]
+ * @param {ParentNode} [root]
+ */
+export function verbergAppLinks(doc = getActiveDocument(), root = document) {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+  const ids = appLinksVan(doc);
+  if (ids.size === 0) return;
+  root.querySelectorAll('.linkLayer .pdf-link[data-pdf-id]').forEach((el) => {
+    if (ids.has(el.dataset.pdfId)) el.remove();
+  });
+}
 
 /**
  * Gereedschappen waarbij hyperlinks aanklikbaar horen te zijn. De
@@ -83,8 +125,10 @@ export async function createLinkLayer(page, viewport, container, pageNum) {
   linkLayerDiv.style.transformOrigin = '0 0';
   linkLayerDiv.style.pointerEvents = 'none'; // Let clicks pass through except on links
 
-  // Create link elements for each annotation
+  // Create link elements for each annotation (behalve de links van de app)
+  const eigen = appLinksVan(getActiveDocument());
   for (const ann of linkAnnotations) {
+    if (ann.id && eigen.has(String(ann.id))) continue;
     const linkElement = createLinkElement(ann, viewport, pageNum);
     if (linkElement) {
       linkLayerDiv.appendChild(linkElement);
@@ -133,6 +177,7 @@ function createLinkElement(ann, viewport, pageNum) {
   // Create link element
   const linkEl = document.createElement('a');
   linkEl.className = 'pdf-link';
+  if (ann.id) linkEl.dataset.pdfId = String(ann.id);
   linkEl.style.position = 'absolute';
   linkEl.style.left = `${left}px`;
   linkEl.style.top = `${top}px`;
@@ -140,6 +185,16 @@ function createLinkElement(ann, viewport, pageNum) {
   linkEl.style.height = `${height}px`;
   linkEl.style.pointerEvents = 'auto';
   linkEl.style.cursor = 'pointer';
+
+  // De rand zoals het bestand hem vraagt (/C met /Border of /BS, #1146). De
+  // paginarender tekent geen annotaties, dus zonder dit is een link van een
+  // ander programma onzichtbaar. Zonder zichtbare rand blijft de markering
+  // bij aanwijzen (text-layer.css) de enige aanduiding.
+  const rand = linkRandStijl(ann, viewport.scale || 1);
+  if (rand) {
+    linkEl.classList.add('pdf-link-rand');
+    Object.assign(linkEl.style, rand);
+  }
 
   // Determine link type and set up click handler.
   //
@@ -156,12 +211,12 @@ function createLinkElement(ann, viewport, pageNum) {
     linkEl.addEventListener('click', async (e) => {
       e.preventDefault();
       e.stopPropagation();
-      await handleInternalLink(ann.dest);
+      await handleInternalLink(ann.dest, { page: pageNum, rect: ann.rect, x: e.clientX, y: e.clientY });
     });
     return linkEl;
   }
   if (ann.action) {
-    return setupActionLink(linkEl, ann.action, pageNum) ? linkEl : null;
+    return setupActionLink(linkEl, ann.action, pageNum, ann.rect) ? linkEl : null;
   }
   // Unknown link type, make it non-interactive
   return null;
@@ -208,15 +263,35 @@ function openExternalLink(url) {
  * Handles internal PDF link navigation
  * @param {string|Array} dest - Destination (named or explicit)
  */
-export async function handleInternalLink(dest) {
+// Elke sprong krijgt een volgnummer. Een bestemming opzoeken duurt even
+// (benoemde bestemming, paginanummer, de pagina tonen); klikt de gebruiker
+// intussen een andere koppeling aan of wisselt hij van document, dan mag de
+// oude sprong de nieuwe plek niet meer overschrijven.
+let _sprongBeurt = 0;
+
+/** Is dit nog de laatste sprong, in hetzelfde document? */
+export function sprongNogGeldig(beurt, laatste, doc, actief) {
+  return beurt === laatste && !!doc && doc === actief;
+}
+
+/**
+ * Follow a link to a place in this document. `bron` ({ page, rect } of the
+ * clicked link, PDF space) marks the landing spot: link-doelmarkering.js.
+ */
+export async function handleInternalLink(dest, bron = null) {
+  wisLinkDoelMarkering();
   const doc = getActiveDocument();
   if (!doc?.pdfDoc) return;
+  const pdf = doc.pdfDoc;
+  const beurt = ++_sprongBeurt;
+  const geldig = () => sprongNogGeldig(beurt, _sprongBeurt, doc, getActiveDocument()) && doc.pdfDoc === pdf;
 
   try {
     // Benoemde bestemming eerst oplossen naar de expliciete array.
     let explicit = dest;
     if (typeof dest === 'string') {
-      explicit = await doc.pdfDoc.getDestination(dest);
+      explicit = await pdf.getDestination(dest);
+      if (!geldig()) return;
     }
 
     const destInfo = parseDestinationArray(explicit);
@@ -225,78 +300,160 @@ export async function handleInternalLink(dest) {
     const ref = destInfo.pageRef;
     let pageIndex;
     if (ref && typeof ref === 'object') {
-      pageIndex = await doc.pdfDoc.getPageIndex(ref);
+      pageIndex = await pdf.getPageIndex(ref);
+      if (!geldig()) return;
     } else if (typeof ref === 'number') {
       pageIndex = ref;
     }
     if (pageIndex === undefined || pageIndex === null || !Number.isFinite(pageIndex)) return;
 
     // PDF.js uses 0-based index, our app uses 1-based page numbers
-    const targetPage = pageIndex + 1;
+    let targetPage = pageIndex + 1;
+    let doelInfo = destInfo;
 
-    // Verticale positie binnen de doelpagina bepalen VOOR de navigatie, zodat
-    // we na de render meteen kunnen scrollen.
-    let topOffsetPt = null;
-    try {
-      const targetPdfPage = await doc.pdfDoc.getPage(targetPage);
-      const baseViewport = targetPdfPage.getViewport({ scale: 1 });
-      const extraRotation = getPageRotation(targetPage) || 0;
-      // Bestemmingscoördinaten staan in ongeroteerde gebruikersruimte. Bij een
-      // gedraaide pagina of weergave (#200) laten we de pagina gewoon bovenaan
-      // beginnen in plaats van naar een verkeerde plek te springen.
-      if (extraRotation % 360 === 0 && (baseViewport.rotation || 0) % 360 === 0
-          && !(Number(doc.viewRotation) % 360)) {
-        topOffsetPt = destTopOffsetPt(destInfo, baseViewport.height);
+    // Where the clicked mark is found (link-doelmarkering.js): the link's own
+    // page, or another page picked from a list at the pointer; null: cancelled.
+    let keuze;
+    if (bron) {
+      try {
+        keuze = await kiesLinkDoel(doc, bron, targetPage, { geldig,
+          pageLabel: page => `${i18next.t('page', { ns: 'common' })} ${page}` });
+      } catch (e) {
+        console.warn('[link-layer] bestemming niet gezocht:', e);
       }
-    } catch { /* paginahoogte onbekend: bovenaan de pagina beginnen */ }
+      if (keuze === null || !geldig()) return;
+      if (keuze && keuze.page !== targetPage) {
+        // Another page: open at its first mark.
+        const v = keuze.view, b = keuze.vakken[0];
+        targetPage = keuze.page;
+        doelInfo = { ...destInfo, type: 'XYZ', left: v[0] + Math.max(0, b.x - 6 * b.h), top: v[3] - Math.max(0, b.y - 6 * b.h), zoom: null };
+      }
+    }
 
-    // Bij een bestemming met een verticale positie doet deze module het
-    // scrollen zelf (zie goToPage-optie), anders wint de vloeiende scroll van
-    // goToPage die ná deze aanroep nog doorloopt.
-    const ownScroll = topOffsetPt !== null && topOffsetPt !== undefined;
-    await goToPage(targetPage, { skipScroll: ownScroll });
-    if (ownScroll) scrollToDestination(targetPage, topOffsetPt);
+    // De doelpagina tonen; het beeld (zoom en plek) zet deze module daarna
+    // zelf. Zonder skipScroll loopt de vloeiende scroll van goToPage ná deze
+    // aanroep nog door en zou die de plek weer overschrijven.
+    await goToPage(targetPage, { skipScroll: true });
+    if (!geldig()) return;
+    let getoond = false;
+    try {
+      getoond = await toonDoelbeeld(doc, targetPage, doelInfo, geldig);
+    } catch (e) {
+      console.warn('[link-layer] beeld van de bestemming niet gezet:', e);
+    }
+    // Een bestemming waarvan het beeld niet te lezen is: alleen de pagina.
+    if (!getoond && geldig()) await goToPage(targetPage);
+    if (keuze && geldig()) {
+      markeerOpPagina(targetPage, keuze.vakken, keuze.view, { tekstlaag: (n) => tekstlaagVan(doc, n), geldig, scope: keuze.scope })
+        .catch((e) => console.warn('[link-layer] bestemming niet gemarkeerd:', e));
+    }
   } catch (e) {
     console.warn('Failed to navigate to internal link:', e);
   }
 }
 
+/** The text layer of a page as shown (continuous or single page). */
+function tekstlaagVan(doc, pageNum) {
+  if (doc?.viewMode === 'continuous' || doc?.facingSpread) {
+    return document.querySelector(`.page-wrapper[data-page="${pageNum}"] .textLayer`);
+  }
+  if (doc && doc.currentPage !== pageNum) return null;
+  return document.querySelector('#canvas-container .textLayer');
+}
+
 // Marge boven de bestemming, zodat de aangesprongen kop niet tegen de
-// bovenrand van het venster plakt.
+// bovenrand van het venster plakt. Niet bij een bestemming met een eigen
+// zoom: dat is een vastgelegd beeld, dat hoort precies zo terug te komen.
 const DEST_SCROLL_MARGIN_PX = 12;
 
+// Grenzen voor de zoom van een bestemming buiten de vector-viewport (die
+// begrenst zelf).
+const DEST_ZOOM_MIN = 0.05;
+const DEST_ZOOM_MAX = 64;
+
+/** De zoom bij 100%: zoals 'Werkelijke grootte' (renderer.js, actualSize). */
+function zoomBijHonderd() {
+  const kalibratie = kalibratieVoor(state.preferences?.screenCalibration, window.devicePixelRatio || 1);
+  return kalibratie != null ? werkelijkeGrootteZoom(kalibratie) : cssPxPerPtAt100(state.preferences?.zoomDpi);
+}
+
 /**
- * Scrollt naar de verticale positie van een bestemming binnen een pagina.
- * `topOffsetPt === null` betekent: gewoon de bovenkant van de pagina tonen —
- * dat heeft goToPage() al gedaan.
+ * Zet zoom en plek zoals de bestemming ze vraagt (#1146): elke vorm uit
+ * link-destination.js (destDoelbeeld), met de draaiing van de pagina, de
+ * paginarotatie en de weergaverotatie (#200), en een CropBox die niet op 0
+ * begint. De pagina staat al in beeld (goToPage). Geeft false als er geen
+ * beeld te zetten viel.
+ * @param {object} doc
  * @param {number} pageNum
- * @param {number|null} topOffsetPt Afstand vanaf de paginabovenkant in punten
+ * @param {ReturnType<typeof parseDestinationArray>} destInfo
  */
-function scrollToDestination(pageNum, topOffsetPt) {
-  if (topOffsetPt === null || topOffsetPt === undefined) return;
-  const doc = getActiveDocument();
-  if (!doc) return;
+async function toonDoelbeeld(doc, pageNum, destInfo, geldig) {
+  const pdfPage = await doc.pdfDoc.getPage(pageNum);
+  if (!geldig()) return false;
+  const rotatie = (pdfPage.rotate || 0) + (getPageRotation(pageNum) || 0) + weergaveRotatie(doc);
+  const pagina = { view: Array.from(pdfPage.view), rotatie };
+  const honderd = zoomBijHonderd();
 
-  const scroller = document.getElementById('pdf-container');
-  if (!scroller) return;
-
-  const scale = Number(doc.scale) || 1;
-  const offsetPx = topOffsetPt * scale;
-
-  if (doc.viewMode === 'continuous') {
-    const wrapper = document.querySelector(`.page-wrapper[data-page="${pageNum}"]`);
-    if (!wrapper) return;
-    const wrapperTop = wrapper.getBoundingClientRect().top
-      - scroller.getBoundingClientRect().top
-      + scroller.scrollTop;
-    scroller.scrollTop = Math.max(0, wrapperTop + offsetPx - DEST_SCROLL_MARGIN_PX);
-    return;
+  // Vector-viewport (één pagina, bureaublad): zoom en verschuiving van de
+  // viewport zelf. Zelfde voorwaarde als setZoom() in renderer.js.
+  const vp = window.__pdfViewport;
+  if (vp && vp.active && doc.filePath) {
+    const m = await import('./pdf-viewport.js');
+    if (!geldig()) return false;
+    const { cssW, cssH } = m.viewportCanvasMaat();
+    const venster = { breedte: cssW, hoogte: cssH, honderd };
+    const beeld = destDoelbeeld(destInfo, pagina, venster);
+    if (!beeld) return false;
+    if (beeld.zoom) m.setZoomAtPoint(cssW / 2, cssH / 2, beeld.zoom);
+    const zoom = vp.zoom;
+    const maat = weergaveMaatVan(pagina.view, rotatie);
+    // De pagina blijft in het venster, zoals bij schuiven: een pagina die
+    // past, staat in het midden.
+    const plek = klemPaginaPlek(
+      paginaPlekInVenster(beeld, zoom, venster, beeld.zoom ? 0 : DEST_SCROLL_MARGIN_PX),
+      { breedte: maat.breedte * zoom, hoogte: maat.hoogte * zoom },
+      venster,
+    );
+    m.zetViewportStand({
+      zoom,
+      offsetX: plek.x ?? vp.offsetX,
+      offsetY: plek.y ?? vp.offsetY,
+      verankerd: true,
+    });
+    return true;
   }
 
-  // Enkelpagina: alleen zinvol wanneer de pagina hoger is dan het venster.
-  const maxScroll = scroller.scrollHeight - scroller.clientHeight;
-  if (maxScroll <= 0) return;
-  scroller.scrollTop = Math.min(maxScroll, Math.max(0, offsetPx - DEST_SCROLL_MARGIN_PX));
+  // Anders schuift #pdf-container over de pagina('s).
+  const scroller = document.getElementById('pdf-container');
+  if (!scroller || !(scroller.clientWidth > 0 && scroller.clientHeight > 0)) return false;
+  const venster = { breedte: scroller.clientWidth, hoogte: scroller.clientHeight, honderd };
+  const beeld = destDoelbeeld(destInfo, pagina, venster);
+  if (!beeld) return false;
+
+  if (beeld.zoom) {
+    const zoom = Math.min(DEST_ZOOM_MAX, Math.max(DEST_ZOOM_MIN, beeld.zoom));
+    if (Math.abs(zoom - (Number(doc.scale) || 0)) > 1e-6) await setZoom(zoom);
+    if (!geldig()) return false;
+  }
+
+  const paginaEl = doc.viewMode === 'continuous' || doc.facingSpread
+    ? (document.querySelector(`.page-wrapper[data-page="${pageNum}"] .canvas-container-cont`)
+      || document.querySelector(`.page-wrapper[data-page="${pageNum}"]`))
+    : document.getElementById('pdf-canvas');
+  if (!paginaEl) return false;
+  const r = paginaEl.getBoundingClientRect();
+  if (!(r.width > 0 && r.height > 0)) return false;
+  const c = scroller.getBoundingClientRect();
+  // De zoom zoals de pagina werkelijk op het scherm ligt.
+  const maat = weergaveMaatVan(pagina.view, rotatie);
+  const zoom = r.width / maat.breedte;
+  const plek = paginaPlekInVenster(beeld, zoom, venster, beeld.zoom ? 0 : DEST_SCROLL_MARGIN_PX);
+  // Waar de pagina nu ligt binnen de schuifbare inhoud.
+  const paginaLinks = r.left - c.left - scroller.clientLeft + scroller.scrollLeft;
+  const paginaBoven = r.top - c.top - scroller.clientTop + scroller.scrollTop;
+  if (plek.x !== null) scroller.scrollLeft = Math.max(0, paginaLinks - plek.x);
+  if (plek.y !== null) scroller.scrollTop = Math.max(0, paginaBoven - plek.y);
+  return true;
 }
 
 /**
@@ -306,7 +463,7 @@ function scrollToDestination(pageNum, topOffsetPt) {
  * @param {number} pageNum - Paginanummer waarop de link staat
  * @returns {boolean} of de link bruikbaar is
  */
-function setupActionLink(linkEl, action, pageNum) {
+function setupActionLink(linkEl, action, pageNum, rect = null) {
   if (!action) return false;
 
   // PDF.js levert benoemde acties (/S /Named) als kale string.
@@ -324,7 +481,7 @@ function setupActionLink(linkEl, action, pageNum) {
       linkEl.addEventListener('click', async (e) => {
         e.preventDefault();
         e.stopPropagation();
-        await handleInternalLink(action.dest);
+        await handleInternalLink(action.dest, rect ? { page: pageNum, rect, x: e.clientX, y: e.clientY } : null);
       });
       return true;
 

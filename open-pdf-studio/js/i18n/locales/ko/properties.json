@@ -9,7 +9,9 @@
     "measureTitle": "실제 길이",
     "measureQuestion": "이 거리의 실제 길이는 얼마입니까?",
     "measuredOnPaper": "종이에서 측정한 값",
-    "computedScale": "계산된 축척"
+    "computedScale": "계산된 축척",
+    "width": "Width ({{unit}})",
+    "height": "Height ({{unit}})"
   },
   "measurements": {
     "scale": "축척",
@@ -46,7 +48,9 @@
     "statusSetBy": "{{date}}에 {{author}}님이 설정",
     "layer": "레이어",
     "layerMarkupGroup": "마크업 레이어",
-    "layerDocumentGroup": "문서 레이어"
+    "layerDocumentGroup": "문서 레이어",
+    "statusHistory": "Review history:",
+    "statusHistoryStep": "{{status}} by {{author}} on {{date}}"
   },
   "colorNone": "없음",
   "moreColors": "더 많은 색상...",
@@ -73,6 +77,10 @@
     "lineWidth": "선 너비",
     "borderWidth": "테두리 너비",
     "borderStyle": "테두리 스타일",
+    "borderEffect": "Border effect",
+    "borderEffectNone": "None",
+    "borderEffectCloud": "Cloud",
+    "cloudArcSize": "Arc size",
     "cross": "십자",
     "crossHint": "직사각형, 원 또는 타원 안에 십자를 그립니다(예: 개구부)",
     "lineContinue": "연속(연결된 선)",
@@ -180,6 +188,8 @@
     "leaderDottedDot": "Dotted line with dot"
   },
   "stylePresets": {
+    "stylePainter": "스타일 브러시",
+    "stylePainterHint": "주석 위로 포인터를 이동하여 복사한 스타일을 적용합니다. Esc 또는 마우스 오른쪽 버튼으로 중지합니다.",
     "label": "선 스타일",
     "applyPlaceholder": "스타일 적용…",
     "noPresets": "저장된 스타일 없음",
@@ -259,6 +269,7 @@
     "title": "제목",
     "author": "작성자",
     "subject": "주제",
+    "keywords": "키워드",
     "creator": "작성 프로그램",
     "producer": "제작 프로그램",
     "pdfVersion": "PDF 버전",
@@ -329,7 +340,8 @@
     "redaction": "교정",
     "scaleBar": "축척 막대",
     "parametricSymbol": "파라메트릭 기호",
-    "fileAttachment": "파일 첨부"
+    "fileAttachment": "파일 첨부",
+    "link": "Link"
   },
   "leftPanel": {
     "togglePanel": "패널 전환",
@@ -446,11 +458,13 @@
     "portfolio": "PDF 포트폴리오",
     "recognizeForm": "양식 필드 인식",
     "toolSets": "도구 세트",
+    "stamps": "스탬프",
     "layersSetDefault": "기본값으로 설정",
     "layersSetDefaultTitle": "현재 레이어 표시 상태를 문서의 기본 상태로 저장합니다. 다음에 저장할 때 파일에 기록됩니다.",
     "layersDefaultPending": "저장 시 기본값이 됩니다",
     "layerLocked": "잠긴 레이어: 켜거나 끌 수 없습니다",
-    "layerRadioGroup": "선택 그룹: 이 레이어를 켜면 그룹의 다른 레이어가 꺼집니다"
+    "layerRadioGroup": "선택 그룹: 이 레이어를 켜면 그룹의 다른 레이어가 꺼집니다",
+    "thumbnailColumns": "축소판 열 수"
   },
   "scaleBar": {
     "title": "축척 막대",
@@ -467,6 +481,9 @@
     "scaleAuto": "문서 축척",
     "scaleTooltip": "이 주석의 축척을 재정의합니다(포인트당 단위). 비워 두면 문서/영역 축척을 사용합니다.",
     "unit": "단위",
+    "areaUnit": "Area unit",
+    "areaUnitAuto": "Follows scale",
+    "areaUnitTooltip": "Unit in which the area is shown, such as acres or hectares. Lengths and edge lengths keep the unit of the scale.",
     "precision": "정밀도(소수 자릿수)",
     "dimType": "유형",
     "dimTypeCustom": "사용자 지정",
@@ -488,7 +505,9 @@
     "depthNone": "없음",
     "depthTooltip": "벽 높이, 바닥 두께 등을 측정 단위로 입력합니다. 길이 × 깊이는 면적, 면적 × 깊이는 부피가 됩니다.",
     "surface": "면적",
-    "volume": "부피"
+    "volume": "부피",
+    "noScaleHint": "This document has no scale yet: the value is not the real size.",
+    "noScaleCalibrate": "Set scale (Calibrate)…"
   },
   "schedules": {
     "title": "일람표",
@@ -511,7 +530,18 @@
     },
     "preview": "미리 보기",
     "exportCsv": "CSV 내보내기",
-    "workbookBindings": "스프레드시트 바인딩"
+    "workbookBindings": "스프레드시트 바인딩",
+    "importTags": "Import tags from CSV",
+    "importTagsTitle": "Import tags",
+    "importTagsDone": "Tags updated on {{count}} markups.",
+    "importTagsNone": "No tags changed: the file matches the drawing.",
+    "importTagsNotFound": "{{count}} rows refer to markups that are no longer in this document.",
+    "importTagsLocked": "{{count}} markups are locked and were not changed.",
+    "importTagsUnknownCount": "Unknown count categories (not applied): {{names}}",
+    "importTagsNoId": "This file has no ID column. Export the schedule as CSV first, edit it and import that file.",
+    "importTagsNoColumns": "The file has no tag column this schedule can take back (Label, IFC category, Location, Count category).",
+    "importTagsEmpty": "The file is empty.",
+    "importTagsRead": "The file could not be read."
   },
   "wizard": {
     "title": "일람표 마법사",
@@ -584,7 +614,109 @@
   "wall": {
     "joinAtStart": "시작에서 결합",
     "joinAtEnd": "끝에서 결합",
-    "joinHint": "끄기: 벽의 이 끝은 다른 벽과 연귀 맞춤, T자 결합 또는 자르기가 되지 않으며, 그린 위치에서 평평한 끝을 유지합니다."
+    "joinHint": "끄기: 벽의 이 끝은 다른 벽과 연귀 맞춤, T자 결합 또는 자르기가 되지 않으며, 그린 위치에서 평평한 끝을 유지합니다.",
+    "title": "Wall",
+    "thickness": "Thickness (mm)",
+    "thicknessPreset": "Standard thickness",
+    "thicknessCustom": "Custom",
+    "kinds": {
+      "partition": "partition",
+      "cmu": "CMU"
+    },
+    "material": "Material",
+    "insulationMaterial": "Insulation material",
+    "materials": {
+      "nen47-metselwerk-baksteen": "Brickwork",
+      "nen47-metselwerk-kunststeen": "Sand-lime brick",
+      "nen47-beton-prefab": "Precast concrete",
+      "nen47-beton-gewapend": "Concrete (reinforced)",
+      "isolatie": "Insulation",
+      "none": "No hatch"
+    },
+    "insulation": {
+      "steenwol": "Stone wool",
+      "glaswol": "Glass wool"
+    }
+  },
+  "betonbalk": {
+    "title": "Concrete beam",
+    "profile": "Profile (w×h)",
+    "custom": "Custom…",
+    "width": "Width (mm)",
+    "height": "Height (mm)",
+    "lineStyle": "Line style",
+    "lineSolid": "Solid",
+    "lineDashed": "Dashed (above the view plane)",
+    "showCentreline": "Show centreline",
+    "showTag": "Show tag",
+    "tagText": "Tag text"
+  },
+  "systeemraster": {
+    "title": "System",
+    "systemType": "System type",
+    "manageTypes": "Manage types…",
+    "stripWidthType": "Strip width (mm) — type",
+    "cellXType": "Cell size X (mm) — type",
+    "cellYType": "Cell size Y (mm) — type",
+    "tileWidth": "Tile width (mm)",
+    "tileHeight": "Tile height (mm)",
+    "unconfirmed": "unconfirmed",
+    "addOpening": "Add opening",
+    "edgeProfile": "Edge profile",
+    "edgeProfileType": "Edge profile — type",
+    "edgeProfileSegment": "Edge profile (this segment)",
+    "edgeFromType": "(from type: {{value}})",
+    "edge": {
+      "geen": "None",
+      "hoeklijn": "Angle trim",
+      "schaduwvoeg": "Shadow gap"
+    },
+    "gridAngle": "Grid angle (°)",
+    "centreGrid": "Centre grid",
+    "equalizeX": "Equalize X (edge pieces left = right)",
+    "equalizeY": "Equalize Y (edge pieces top = bottom)",
+    "edgeCondition": "Edge condition",
+    "edgeShowCut": "Show cut tiles",
+    "edgeEnforceMin": "Enforce minimum edge size",
+    "minEdge": "Minimum edge size (mm)",
+    "partPanel": "Part: panel ({{ix}},{{iy}})",
+    "partEdge": "Part: edge segment {{n}}",
+    "partStrip": "Part: strip #{{n}}",
+    "partOpening": "Part: opening",
+    "partLine": "Part: grid line {{direction}} #{{n}}",
+    "vertical": "vertical",
+    "horizontal": "horizontal",
+    "panelType": "Panel type",
+    "componentOption": "Component: {{name}}",
+    "otherComponent": "Other component…",
+    "size": "Size",
+    "deleteToTile": "(Delete = back to tile)",
+    "length": "Length",
+    "strip": "Strip",
+    "stripWidth": "Width: {{mm}} mm",
+    "stripFitting": "(fitting strip)",
+    "stripLength": "Length: {{mm}} mm",
+    "stripPosition": "Position: {{mm}} mm from the edge",
+    "openingSize": "Opening size (mm)",
+    "widthLetter": "W",
+    "heightLetter": "H",
+    "openingPosition": "Position (mm, from top left)",
+    "regime": "Regime",
+    "regimeSmall": "Small (plain hole)",
+    "regimeTrimmer": "Trimmer bar",
+    "regimeHeavy": "Reinforced edge line",
+    "deleteRemovesOpening": "Delete removes the opening",
+    "gridLine": "Grid line",
+    "lineDirection": "Direction: {{value}}",
+    "lineIndex": "Index: {{n}}",
+    "linePosition": "Position: {{mm}} mm from the origin",
+    "edgePieces": "Edge pieces",
+    "edgeUnconfirmed": "unconfirmed (the type is missing a size)",
+    "edgeLeft": "Left: {{value}}",
+    "edgeRight": "Right: {{value}}",
+    "edgeTop": "Top: {{value}}",
+    "edgeBottom": "Bottom: {{value}}",
+    "fullTile": "— (full tile)"
   },
   "tekeninstellingen": {
     "title": "도면 설정",
@@ -697,6 +829,7 @@
       "height": "높이",
       "location": "위치",
       "locationSource": "위치 출처",
+      "layer": "레이어",
       "rebarMark": "철근 번호",
       "rebarDiameter": "Ø",
       "rebarShape": "가공 형상",
@@ -745,7 +878,9 @@
       "scheduleTable": "물량표",
       "builtinText": "텍스트",
       "rebarPosition": "철근 바"
-    }
+    },
+    "configImportFailed": "수량 설정을 가져올 수 없습니다. 유효하고 지원되는 구성 파일을 선택하세요.",
+    "configExportFailed": "수량 설정을 내보낼 수 없습니다."
   },
   "parametricSymbol": {
     "defaultTitle": "파라메트릭 기호",
@@ -882,7 +1017,9 @@
     "errorFileTooLarge": "도구 세트로 쓰기에는 파일이 너무 큽니다.",
     "errorFileInvalid": "이 파일은 올바른 도구 세트가 아닙니다.",
     "errorFileNewer": "이 도구 세트는 최신 버전의 Open PDF Studio로 만들어졌습니다. 가져오려면 앱을 업데이트하세요.",
-    "damagedStatus": "저장된 도구 세트를 읽을 수 없습니다. 손상된 파일은 \"{{name}}\"(으)로 보관되었습니다."
+    "damagedStatus": "저장된 도구 세트를 읽을 수 없습니다. 손상된 파일은 \"{{name}}\"(으)로 보관되었습니다.",
+    "errorXfdfInvalid": "This file is not a readable XFDF file.",
+    "errorXfdfNoTools": "The XFDF file holds no markups that can become tools (lines, arrows, rectangles, ellipses, polygons, polylines, clouds or measurements)."
   },
   "styleTypeNames": {
     "filledArea": {
@@ -964,10 +1101,39 @@
     "total": "In this group",
     "pieces": "{{count}} pcs",
     "color": "Group color",
-    "name": "Group name"
+    "name": "Group name",
+    "size": "Marker size"
   },
   "sectionOrder": {
     "reset": "Reset section order",
     "dragHint": "Click to collapse or expand. Drag to move the section (or Alt+Up/Down)."
+  },
+  "linePatterns": {
+    "fence-circle": "울타리 (원)",
+    "fence-square": "울타리 (사각형)",
+    "gas": "가스",
+    "hot-water": "온수",
+    "zigzag": "지그재그",
+    "insulation": "단열재",
+    "double": "이중선",
+    "tracks": "선로",
+    "road": "도로"
+  },
+  "toolSetsBulk": {
+    "exportAll": "Export all tool sets to one file...",
+    "nothingToExport": "There are no tool sets to export.",
+    "exportedStatus": "Tool sets exported: {{count}}",
+    "nothingImported": "No tool sets were imported.",
+    "conflictMessage": "Of the {{total}} tool sets, {{count}} already exist under the same name:",
+    "conflictMore": "and {{count}} more",
+    "conflictSkip": "Keep the existing tool sets (these are not imported)",
+    "conflictOverwrite": "Replace the existing tool sets",
+    "conflictKeepBoth": "Keep both (the imported ones get a new name)",
+    "importedSummary": "Tool sets imported: {{count}} (tools: {{items}})",
+    "replacedSummary": "Existing tool sets replaced: {{count}}",
+    "keptSummary": "Already existed and kept as they were: {{count}}",
+    "skippedItemsSummary": "Tools of a type this version does not know, skipped: {{count}}",
+    "notAddedSummary": "Not added: {{names}}",
+    "failedFiles": "Files that could not be imported:"
   }
 }

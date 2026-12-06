@@ -30,7 +30,8 @@
     "formRadio": "Přepínač formuláře",
     "screenshot": "Snímek obrazovky",
     "pageLabelPick": "Výběr textu pro popisek stránky",
-    "proofread": "Korektura"
+    "proofread": "Korektura",
+    "count": "Počítání"
   },
   "toolLabel": "Nástroj:",
   "annotationsLabel": "Anotace:",
@@ -42,6 +43,7 @@
   "page": "Stránka",
   "zoomOut": "Oddálit",
   "zoomIn": "Přiblížit",
+  "dropHereToDock": "Přetažením sem připnete kartu",
   "noDocumentsOpen": "Žádné dokumenty nejsou otevřeny",
   "closeTab": "Zavřít",
   "openPdfFile": "Otevřít soubor PDF",
@@ -164,5 +166,18 @@
   "sharedReviewTitle": "Poznámky jsou sdíleny přes {{folder}}. Kliknutím otevřete sdílenou revizi.",
   "sharedReviewError": "Sdílená revize: složka nedostupná",
   "pdfaReadOnly": "Tento dokument odpovídá standardu {{label}} a byl otevřen pouze pro čtení, aby se zabránilo jeho úpravě.",
-  "pdfaValidate": "Ověřit"
+  "pdfaValidate": "Ověřit",
+  "countGroupTip": "Active count group: the next marker goes into this group",
+  "pageScale": {
+    "label": "Scale:",
+    "notSet": "Not set",
+    "document": "{{scale}} (document)",
+    "calibrated": "Calibrated",
+    "titlePage": "Page {{page}} has its own scale {{scale}}. Choose a scale to change it, or Clear Page Scale to use the document scale.",
+    "titleDocument": "Page {{page}} has no scale of its own: the document scale {{scale}} applies. Choose a scale to set one for this page.",
+    "titleNone": "Page {{page}} has no scale. Choose a scale to set one for this page.",
+    "selectionHint": "Applies to the {{count}} selected pages",
+    "clear": "Clear Page Scale",
+    "calibrate": "Scale Calibration..."
+  }
 }

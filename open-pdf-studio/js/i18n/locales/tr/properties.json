@@ -9,7 +9,9 @@
     "measureTitle": "Gerçek uzunluk",
     "measureQuestion": "Bu mesafenin gerçek uzunluğu nedir?",
     "measuredOnPaper": "Kâğıtta ölçülen",
-    "computedScale": "Hesaplanan ölçek"
+    "computedScale": "Hesaplanan ölçek",
+    "width": "Width ({{unit}})",
+    "height": "Height ({{unit}})"
   },
   "measurements": {
     "scale": "Ölçek",
@@ -46,7 +48,9 @@
     "statusSetBy": "{{author}} tarafından {{date}} tarihinde ayarlandı",
     "layer": "Katman",
     "layerMarkupGroup": "İşaretleme katmanları",
-    "layerDocumentGroup": "Belge katmanları"
+    "layerDocumentGroup": "Belge katmanları",
+    "statusHistory": "Review history:",
+    "statusHistoryStep": "{{status}} by {{author}} on {{date}}"
   },
   "colorNone": "Yok",
   "moreColors": "Daha Fazla Renk...",
@@ -71,6 +75,10 @@
     "fillOpacity": "Dolgu Opasitesi",
     "strokeOpacity": "Çizgi Opasitesi",
     "borderStyle": "Kenarlık Stili",
+    "borderEffect": "Border effect",
+    "borderEffectNone": "None",
+    "borderEffectCloud": "Cloud",
+    "cloudArcSize": "Arc size",
     "cross": "Çarpı",
     "crossHint": "Dikdörtgen, daire veya elipsin içine çarpı çizer (örn. bir boşluk)",
     "lineContinue": "Devam et (zincirleme çizgiler)",
@@ -180,6 +188,8 @@
     "leaderDottedDot": "Dotted line with dot"
   },
   "stylePresets": {
+    "stylePainter": "Stil fırçası",
+    "stylePainterHint": "Kopyalanan stili uygulamak için açıklamaların üzerine gelin. Esc veya sağ tıklama fırçayı durdurur.",
     "label": "Çizgi stili",
     "applyPlaceholder": "Stil uygula…",
     "noPresets": "Kayıtlı stil yok",
@@ -259,6 +269,7 @@
     "title": "Başlık",
     "author": "Yazar",
     "subject": "Konu",
+    "keywords": "Anahtar Kelimeler",
     "creator": "Oluşturan",
     "producer": "Üretici",
     "pdfVersion": "PDF Sürümü",
@@ -329,7 +340,8 @@
     "redaction": "Karartma",
     "scaleBar": "Ölçek Çubuğu",
     "parametricSymbol": "Parametrik sembol",
-    "fileAttachment": "Dosya eki"
+    "fileAttachment": "Dosya eki",
+    "link": "Link"
   },
   "leftPanel": {
     "togglePanel": "Paneli Aç/Kapat",
@@ -446,11 +458,13 @@
     "portfolio": "PDF portföyü",
     "recognizeForm": "Form alanlarını tanı",
     "toolSets": "Araç setleri",
+    "stamps": "Damgalar",
     "layersSetDefault": "Varsayılan yap",
     "layersSetDefaultTitle": "Katmanların geçerli görünürlüğünü belgenin varsayılan durumu olarak sakla. Bir sonraki kaydetmede dosyaya yazılır.",
     "layersDefaultPending": "Kaydedince varsayılan olacak",
     "layerLocked": "Kilitli katman: açılamaz veya kapatılamaz",
-    "layerRadioGroup": "Seçim grubu: bu katmanı açmak gruptaki diğer katmanları kapatır"
+    "layerRadioGroup": "Seçim grubu: bu katmanı açmak gruptaki diğer katmanları kapatır",
+    "thumbnailColumns": "Küçük resim sütunları"
   },
   "scaleBar": {
     "title": "Ölçek Çubuğu",
@@ -467,6 +481,9 @@
     "scaleAuto": "Belge ölçeği",
     "scaleTooltip": "Bu açıklama için ölçeği geçersiz kıl (punto başına birim). Belge/bölge ölçeğini kullanmak için boş bırakın.",
     "unit": "Birim",
+    "areaUnit": "Area unit",
+    "areaUnitAuto": "Follows scale",
+    "areaUnitTooltip": "Unit in which the area is shown, such as acres or hectares. Lengths and edge lengths keep the unit of the scale.",
     "precision": "Hassasiyet (Ondalık)",
     "dimType": "Tür",
     "dimTypeCustom": "Özel",
@@ -488,7 +505,9 @@
     "depthNone": "Yok",
     "depthTooltip": "Duvar yüksekliği, döşeme kalınlığı vb., ölçümün biriminde. Uzunluk × derinlik bir yüzey, alan × derinlik bir hacim verir.",
     "surface": "Yüzey",
-    "volume": "Hacim"
+    "volume": "Hacim",
+    "noScaleHint": "This document has no scale yet: the value is not the real size.",
+    "noScaleCalibrate": "Set scale (Calibrate)…"
   },
   "schedules": {
     "title": "Çizelgeler",
@@ -511,7 +530,18 @@
     },
     "preview": "Önizleme",
     "exportCsv": "CSV dışa aktar",
-    "workbookBindings": "Elektronik tablo bağlamaları"
+    "workbookBindings": "Elektronik tablo bağlamaları",
+    "importTags": "Import tags from CSV",
+    "importTagsTitle": "Import tags",
+    "importTagsDone": "Tags updated on {{count}} markups.",
+    "importTagsNone": "No tags changed: the file matches the drawing.",
+    "importTagsNotFound": "{{count}} rows refer to markups that are no longer in this document.",
+    "importTagsLocked": "{{count}} markups are locked and were not changed.",
+    "importTagsUnknownCount": "Unknown count categories (not applied): {{names}}",
+    "importTagsNoId": "This file has no ID column. Export the schedule as CSV first, edit it and import that file.",
+    "importTagsNoColumns": "The file has no tag column this schedule can take back (Label, IFC category, Location, Count category).",
+    "importTagsEmpty": "The file is empty.",
+    "importTagsRead": "The file could not be read."
   },
   "wizard": {
     "title": "Çizelge sihirbazı",
@@ -584,7 +614,109 @@
   "wall": {
     "joinAtStart": "Başta birleştir",
     "joinAtEnd": "Sonda birleştir",
-    "joinHint": "Kapalı: duvarın bu ucu hiçbir zaman gönye ile, T şeklinde birleştirilmez veya başka bir duvara göre budanmaz; çizildiği yerde düz bir uç olarak kalır."
+    "joinHint": "Kapalı: duvarın bu ucu hiçbir zaman gönye ile, T şeklinde birleştirilmez veya başka bir duvara göre budanmaz; çizildiği yerde düz bir uç olarak kalır.",
+    "title": "Wall",
+    "thickness": "Thickness (mm)",
+    "thicknessPreset": "Standard thickness",
+    "thicknessCustom": "Custom",
+    "kinds": {
+      "partition": "partition",
+      "cmu": "CMU"
+    },
+    "material": "Material",
+    "insulationMaterial": "Insulation material",
+    "materials": {
+      "nen47-metselwerk-baksteen": "Brickwork",
+      "nen47-metselwerk-kunststeen": "Sand-lime brick",
+      "nen47-beton-prefab": "Precast concrete",
+      "nen47-beton-gewapend": "Concrete (reinforced)",
+      "isolatie": "Insulation",
+      "none": "No hatch"
+    },
+    "insulation": {
+      "steenwol": "Stone wool",
+      "glaswol": "Glass wool"
+    }
+  },
+  "betonbalk": {
+    "title": "Concrete beam",
+    "profile": "Profile (w×h)",
+    "custom": "Custom…",
+    "width": "Width (mm)",
+    "height": "Height (mm)",
+    "lineStyle": "Line style",
+    "lineSolid": "Solid",
+    "lineDashed": "Dashed (above the view plane)",
+    "showCentreline": "Show centreline",
+    "showTag": "Show tag",
+    "tagText": "Tag text"
+  },
+  "systeemraster": {
+    "title": "System",
+    "systemType": "System type",
+    "manageTypes": "Manage types…",
+    "stripWidthType": "Strip width (mm) — type",
+    "cellXType": "Cell size X (mm) — type",
+    "cellYType": "Cell size Y (mm) — type",
+    "tileWidth": "Tile width (mm)",
+    "tileHeight": "Tile height (mm)",
+    "unconfirmed": "unconfirmed",
+    "addOpening": "Add opening",
+    "edgeProfile": "Edge profile",
+    "edgeProfileType": "Edge profile — type",
+    "edgeProfileSegment": "Edge profile (this segment)",
+    "edgeFromType": "(from type: {{value}})",
+    "edge": {
+      "geen": "None",
+      "hoeklijn": "Angle trim",
+      "schaduwvoeg": "Shadow gap"
+    },
+    "gridAngle": "Grid angle (°)",
+    "centreGrid": "Centre grid",
+    "equalizeX": "Equalize X (edge pieces left = right)",
+    "equalizeY": "Equalize Y (edge pieces top = bottom)",
+    "edgeCondition": "Edge condition",
+    "edgeShowCut": "Show cut tiles",
+    "edgeEnforceMin": "Enforce minimum edge size",
+    "minEdge": "Minimum edge size (mm)",
+    "partPanel": "Part: panel ({{ix}},{{iy}})",
+    "partEdge": "Part: edge segment {{n}}",
+    "partStrip": "Part: strip #{{n}}",
+    "partOpening": "Part: opening",
+    "partLine": "Part: grid line {{direction}} #{{n}}",
+    "vertical": "vertical",
+    "horizontal": "horizontal",
+    "panelType": "Panel type",
+    "componentOption": "Component: {{name}}",
+    "otherComponent": "Other component…",
+    "size": "Size",
+    "deleteToTile": "(Delete = back to tile)",
+    "length": "Length",
+    "strip": "Strip",
+    "stripWidth": "Width: {{mm}} mm",
+    "stripFitting": "(fitting strip)",
+    "stripLength": "Length: {{mm}} mm",
+    "stripPosition": "Position: {{mm}} mm from the edge",
+    "openingSize": "Opening size (mm)",
+    "widthLetter": "W",
+    "heightLetter": "H",
+    "openingPosition": "Position (mm, from top left)",
+    "regime": "Regime",
+    "regimeSmall": "Small (plain hole)",
+    "regimeTrimmer": "Trimmer bar",
+    "regimeHeavy": "Reinforced edge line",
+    "deleteRemovesOpening": "Delete removes the opening",
+    "gridLine": "Grid line",
+    "lineDirection": "Direction: {{value}}",
+    "lineIndex": "Index: {{n}}",
+    "linePosition": "Position: {{mm}} mm from the origin",
+    "edgePieces": "Edge pieces",
+    "edgeUnconfirmed": "unconfirmed (the type is missing a size)",
+    "edgeLeft": "Left: {{value}}",
+    "edgeRight": "Right: {{value}}",
+    "edgeTop": "Top: {{value}}",
+    "edgeBottom": "Bottom: {{value}}",
+    "fullTile": "— (full tile)"
   },
   "tekeninstellingen": {
     "title": "Çizim ayarları",
@@ -697,6 +829,7 @@
       "height": "Yükseklik",
       "location": "Konum",
       "locationSource": "Konum kaynağı",
+      "layer": "Katman",
       "rebarMark": "Poz no",
       "rebarDiameter": "Ø",
       "rebarShape": "Bükme şekli",
@@ -745,7 +878,9 @@
       "scheduleTable": "Metraj tablosu",
       "builtinText": "Metin",
       "rebarPosition": "Donatı çubuğu"
-    }
+    },
+    "configImportFailed": "Miktar ayarları içe aktarılamadı. Geçerli ve desteklenen bir yapılandırma dosyası seçin.",
+    "configExportFailed": "Miktar ayarları dışa aktarılamadı."
   },
   "parametricSymbol": {
     "defaultTitle": "Parametrik sembol",
@@ -882,7 +1017,9 @@
     "errorFileTooLarge": "Dosya bir araç seti için çok büyük.",
     "errorFileInvalid": "Bu dosya geçerli bir araç seti değil.",
     "errorFileNewer": "Bu araç seti Open PDF Studio'nun daha yeni bir sürümüyle oluşturuldu. İçe aktarmak için uygulamayı güncelleyin.",
-    "damagedStatus": "Kaydedilen araç setleri okunamadı. Bozuk dosya \"{{name}}\" olarak saklandı."
+    "damagedStatus": "Kaydedilen araç setleri okunamadı. Bozuk dosya \"{{name}}\" olarak saklandı.",
+    "errorXfdfInvalid": "This file is not a readable XFDF file.",
+    "errorXfdfNoTools": "The XFDF file holds no markups that can become tools (lines, arrows, rectangles, ellipses, polygons, polylines, clouds or measurements)."
   },
   "styleTypeNames": {
     "filledArea": {
@@ -964,10 +1101,39 @@
     "total": "In this group",
     "pieces": "{{count}} pcs",
     "color": "Group color",
-    "name": "Group name"
+    "name": "Group name",
+    "size": "Marker size"
   },
   "sectionOrder": {
     "reset": "Reset section order",
     "dragHint": "Click to collapse or expand. Drag to move the section (or Alt+Up/Down)."
+  },
+  "linePatterns": {
+    "fence-circle": "Çit (daire)",
+    "fence-square": "Çit (kare)",
+    "gas": "Gaz",
+    "hot-water": "Sıcak su",
+    "zigzag": "Zikzak",
+    "insulation": "Yalıtım",
+    "double": "Çift",
+    "tracks": "Raylar",
+    "road": "Yol"
+  },
+  "toolSetsBulk": {
+    "exportAll": "Export all tool sets to one file...",
+    "nothingToExport": "There are no tool sets to export.",
+    "exportedStatus": "Tool sets exported: {{count}}",
+    "nothingImported": "No tool sets were imported.",
+    "conflictMessage": "Of the {{total}} tool sets, {{count}} already exist under the same name:",
+    "conflictMore": "and {{count}} more",
+    "conflictSkip": "Keep the existing tool sets (these are not imported)",
+    "conflictOverwrite": "Replace the existing tool sets",
+    "conflictKeepBoth": "Keep both (the imported ones get a new name)",
+    "importedSummary": "Tool sets imported: {{count}} (tools: {{items}})",
+    "replacedSummary": "Existing tool sets replaced: {{count}}",
+    "keptSummary": "Already existed and kept as they were: {{count}}",
+    "skippedItemsSummary": "Tools of a type this version does not know, skipped: {{count}}",
+    "notAddedSummary": "Not added: {{names}}",
+    "failedFiles": "Files that could not be imported:"
   }
 }

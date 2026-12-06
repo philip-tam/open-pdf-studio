@@ -12,6 +12,7 @@ import { registerPropertyPanel as _registerPropertyPanel, unregisterPropertyPane
 import {
   registerSelectionListener as _registerSelectionListener,
   unregisterSelectionListener as _unregisterSelectionListener,
+  onAnySelectionChange,
 } from './selection-listener-registry.js';
 import { clearToolGroups, toolGroupIdsOf } from './tool-group-state.js';
 import { setNativePanelHidden } from '../solid/stores/propertiesStore.js';
@@ -244,6 +245,11 @@ export function createPluginApi(pluginId) {
   const registeredPalettes = [];
   const registeredPanels = [];
   const registeredSelectionListeners = []; // [{typeName, fn}]
+  const selectionChangeStops = new Set();  // onSelectionChange registrations
+  const selectedAnnotations = () => {
+    const doc = getActiveDocument();
+    return doc && Array.isArray(doc.selectedAnnotations) ? [...doc.selectedAnnotations] : [];
+  };
   const documentListeners = new Map();
   let viewNavigation = null;
   const navigation = () => (viewNavigation ??= createViewNavigation(viewNavigationHost()));
@@ -263,6 +269,7 @@ export function createPluginApi(pluginId) {
         const page = doc?.currentPage ?? null;
         const scale = doc ? JSON.stringify({
           documentScale: doc.measureScale,
+          pageScales: doc.pageScales ?? null,
           calibratedAnnotations: (doc.annotations || [])
             .filter(a => ['scaleRegion', 'scaleBar', 'viewport'].includes(a.type))
             .map(a => [a.id, a.page, a.x, a.y, a.width, a.height, a.scaleString, a.pixelsPerUnit, a.unit]),
@@ -328,6 +335,7 @@ export function createPluginApi(pluginId) {
       documentWorkflows: true,
       drawingSets: true,
       sheetLinks: true,
+      pdfLinks: true,
       approvalRouting: true,
       ribbonTabs: true,
       structuredCommands: true,
@@ -370,6 +378,22 @@ export function createPluginApi(pluginId) {
       registeredPalettes.splice(idx, 1);
     },
 
+    // Show or hide one of this extension's own palettes. Without this an
+    // extension palette could be registered but never opened. It then docks
+    // and floats like the Tool Palette.
+    async setToolPaletteVisible(id, visible) {
+      if (!registeredPalettes.includes(id)) return false;
+      const m = await import('../solid/components/ExtensionToolPalette.jsx');
+      m.setExtPaletteVisible(id, !!visible);
+      return m.isExtPaletteVisible(id);
+    },
+
+    async isToolPaletteVisible(id) {
+      if (!registeredPalettes.includes(id)) return false;
+      const m = await import('../solid/components/ExtensionToolPalette.jsx');
+      return m.isExtPaletteVisible(id);
+    },
+
     // --- Property panel registration (custom edit-form for plugin annotations) ---
     registerPropertyPanel(typeName, renderFn) {
       scope.eisActief('propertyPanel', typeName);
@@ -398,6 +422,43 @@ export function createPluginApi(pluginId) {
       scope.eisActief('selectionListener', typeName);
       _registerSelectionListener(typeName, fn);
       registeredSelectionListeners.push({ typeName, fn });
+    },
+
+    /**
+     * The selected annotations of the active document, in selection order:
+     * one, several, or [] when nothing is selected. Unlike
+     * registerSelectionListener (one annotation of one type, null on a
+     * multi-select), this covers a selection of several annotations (#1059).
+     * The array is the caller's own; the annotations in it are the app's.
+     */
+    getSelectedAnnotations() {
+      return selectedAnnotations();
+    },
+
+    /**
+     * Call `fn(selected)` whenever the selection changes (select, add to the
+     * selection, deselect, switch document). `selected` is what
+     * getSelectedAnnotations() returns at that moment. Returns a function
+     * that stops it; also stopped when the extension unloads.
+     */
+    onSelectionChange(fn) {
+      if (typeof fn !== 'function') throw new TypeError('onSelectionChange: fn must be a function');
+      scope.eisActief('selectionChange', pluginId);
+      let active = true;
+      // The app updates the selection around the event; read it once the
+      // current turn has settled. A change still under way when the listener
+      // stops is not delivered.
+      const unsubscribe = onAnySelectionChange(() => queueMicrotask(() => {
+        if (!active) return;
+        try { fn(selectedAnnotations()); } catch (err) { console.error('[plugin] onSelectionChange listener threw', err); }
+      }));
+      const stop = () => {
+        active = false;
+        unsubscribe();
+        selectionChangeStops.delete(stop);
+      };
+      selectionChangeStops.add(stop);
+      return stop;
     },
 
     unregisterSelectionListener(typeName, fn) {
@@ -501,6 +562,41 @@ export function createPluginApi(pluginId) {
           !Number.isFinite(x) || !Number.isFinite(y)) return null;
       const scale = getScaleFromRegion(pageNum, x, y) || schaalOpPunt(doc, pageNum, x, y);
       return scale && Number.isFinite(scale.pixelsPerUnit) && scale.pixelsPerUnit > 0 ? { ...scale } : null;
+    },
+
+    /**
+     * The links a page already has in the file (any program's), in annotation
+     * space: [{ x, y, width, height, kind: 'page'|'uri'|'other', app }].
+     * `app` marks links the app edits itself (also in getAnnotations()).
+     */
+    async getPageLinks(pageNum) {
+      const doc = getActiveDocument();
+      if (!doc?.pdfDoc || !Number.isInteger(pageNum) || pageNum < 1 || pageNum > doc.pdfDoc.numPages) return [];
+      const { leesPaginaLinks } = await import('./pdf-links.js');
+      return leesPaginaLinks(doc, pageNum, getPageRotation(pageNum));
+    },
+
+    /**
+     * Add plain PDF links (standard /Link with /Dest, no app editing), like
+     * those other programs export: [{ page, rect: { x, y, width, height },
+     * target: { page, x?, y? } }] in annotation space. One undo step.
+     * Resolves to { added }.
+     */
+    async addPdfLinks(links) {
+      const doc = getActiveDocument();
+      const [{ voegPdfLinksToe }, pm, loader, { recordPageStructure }, wachtwoord] = await Promise.all([
+        import('./pdf-links.js'), import('../pdf/page-manager.js'), import('../pdf/loader.js'), import('../core/undo-manager.js'),
+        import('../pdf/wachtwoord-pdf.js'),
+      ]);
+      const { getCachedPdfBytes } = loader;
+      // Zoals elke bewerking van het document: niet in een alleen-lezen PDF/A
+      // en niet in een beveiligd document (#378).
+      if (loader.isPdfAReadOnly()) throw new Error('The document is read-only (PDF/A)');
+      if (doc && wachtwoord.heeftBeveiligdeInhoud(doc)) throw new Error('The document is protected');
+      return voegPdfLinksToe(links, {
+        doc, getCachedPdfBytes, getCacheKey: pm.getCacheKey, reloadFromBytes: pm.reloadFromBytes,
+        recordPageStructure, rotatieVan: getPageRotation,
+      });
     },
 
     readPageContent(pageNum, options = {}) {
@@ -831,6 +927,7 @@ export function createPluginApi(pluginId) {
       registeredPalettes.forEach(id => unregisterToolPalette(id));
       registeredPanels.forEach(t => _unregisterPropertyPanel(t));
       registeredSelectionListeners.forEach(({ typeName, fn }) => _unregisterSelectionListener(typeName, fn));
+      [...selectionChangeStops].forEach((stop) => stop());
       // Het eigenschappenpaneel en de gereedschapsgroepen per extensie
       // herstellen, niet globaal: andere extensies houden hun toestand (#550).
       if (verbergtNativePaneel) setNativePanelHidden(false);

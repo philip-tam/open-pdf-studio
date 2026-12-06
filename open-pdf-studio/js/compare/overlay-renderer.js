@@ -18,30 +18,6 @@ export const OLD_TINT = 'rgb(220, 38, 38)';   // red-600
 export const NEW_TINT = 'rgb(22, 163, 74)';   // green-600
 
 /**
- * Apply a solid-color tint to all non-white pixels of a canvas while keeping
- * vector sharpness. Operates on the canvas's existing 2d context.
- *
- * The canvas is expected to contain a black-on-white PDF render. After this
- * call, ink (anything that was not pure white) is replaced by the tint color
- * over a white background. The tint is applied at full pixel-resolution so
- * antialiasing edges remain smooth.
- *
- * Implementation: we use globalCompositeOperation = 'multiply' to multiply a
- * solid tint plane across the canvas. White (1,1,1) * tint = tint, while the
- * paper-white background stays white. This is equivalent to a per-channel
- * darken which preserves antialiasing.
- */
-export function tintCanvas(canvas, cssColor) {
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  ctx.save();
-  ctx.globalCompositeOperation = 'multiply';
-  ctx.fillStyle = cssColor;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.restore();
-}
-
-/**
  * Deprecated. Pixel-diff threshold compositor — replaced by vector tinting +
  * CSS mix-blend-mode. Kept only so legacy importers don't break. Returns null.
  */
@@ -119,4 +95,26 @@ export function drawHighlights(canvas, changes, opts = {}) {
     ctx.strokeRect(x + 1.5, y + 1.5, Math.max(0, w - 3), Math.max(0, h - 3));
     ctx.restore();
   }
+}
+
+/**
+ * Kleuroverlay (#1024): kleur de inkt van een paginarender in een kleur naar
+ * zijn donkerte (zwart = de kleur, wit blijft wit, grijs een tint). Twee zo
+ * gekleurde renders over elkaar met mix-blend-mode multiply tonen waar ze
+ * samenvallen donker en elk verschil in de kleur van zijn tekening.
+ */
+export function kleurInkt(canvas, hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(String(hex || ''));
+  if (!canvas || !m || !(canvas.width > 0 && canvas.height > 0)) return;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const beeld = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const d = beeld.data;
+  const kr = parseInt(m[1].slice(0, 2), 16), kg = parseInt(m[1].slice(2, 4), 16), kb = parseInt(m[1].slice(4, 6), 16);
+  for (let i = 0; i < d.length; i += 4) {
+    const inkt = 1 - (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+    d[i] = 255 + (kr - 255) * inkt;
+    d[i + 1] = 255 + (kg - 255) * inkt;
+    d[i + 2] = 255 + (kb - 255) * inkt;
+  }
+  ctx.putImageData(beeld, 0, 0);
 }

@@ -30,7 +30,8 @@
     "formRadio": "Радио бутон на формуляр",
     "screenshot": "Екранна снимка",
     "pageLabelPick": "Избор на текст за етикет на страница",
-    "proofread": "Коректура"
+    "proofread": "Коректура",
+    "count": "Броене"
   },
   "toolLabel": "Инструмент:",
   "annotationsLabel": "Анотации:",
@@ -42,6 +43,7 @@
   "page": "Страница",
   "zoomOut": "Намаляване",
   "zoomIn": "Увеличаване",
+  "dropHereToDock": "Пуснете тук, за да закачите раздела",
   "noDocumentsOpen": "Няма отворени документи",
   "closeTab": "Затвори",
   "openPdfFile": "Отваряне на PDF файл",
@@ -164,5 +166,18 @@
   "sharedReviewTitle": "Анотациите се споделят чрез {{folder}}. Щракнете, за да отворите споделения преглед.",
   "sharedReviewError": "Споделен преглед: папката е недостъпна",
   "pdfaReadOnly": "Този документ отговаря на стандарта {{label}} и е отворен само за четене, за да се предотврати промяната му.",
-  "pdfaValidate": "Проверка"
+  "pdfaValidate": "Проверка",
+  "countGroupTip": "Active count group: the next marker goes into this group",
+  "pageScale": {
+    "label": "Scale:",
+    "notSet": "Not set",
+    "document": "{{scale}} (document)",
+    "calibrated": "Calibrated",
+    "titlePage": "Page {{page}} has its own scale {{scale}}. Choose a scale to change it, or Clear Page Scale to use the document scale.",
+    "titleDocument": "Page {{page}} has no scale of its own: the document scale {{scale}} applies. Choose a scale to set one for this page.",
+    "titleNone": "Page {{page}} has no scale. Choose a scale to set one for this page.",
+    "selectionHint": "Applies to the {{count}} selected pages",
+    "clear": "Clear Page Scale",
+    "calibrate": "Scale Calibration..."
+  }
 }

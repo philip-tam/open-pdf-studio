@@ -74,7 +74,14 @@
     "clearPage": "페이지 지우기",
     "redaction": "교정",
     "note": "메모",
-    "distance": "거리"
+    "distance": "거리",
+    "link": "Link",
+    "linkTitle": "Insert a hyperlink: select text first, or drag a rectangle on the page",
+    "fontSize": "Size",
+    "fontSizeHint": "Font size of a text box or callout: select one, or choose the Text Box or Callout tool",
+    "linkMore": "More link options",
+    "batchLinks": "Batch links...",
+    "batchLinksTitle": "Create many links at once: find sheet numbers or other terms on all pages and link them to their pages"
   },
   "drawing": {
     "rebarSeriesTitle": "철근 배열 그리기(철근 위치와 N ⌀ D 레이블이 있는 선)",
@@ -211,7 +218,43 @@
     "collectionExplode": "분해",
     "stretchDragging": "신축: 끌기 — 창 안의 모서리가 커서를 따라갑니다",
     "selectAll": "모두 선택",
-    "filletRadiusInvalid": "모깎기: 0보다 큰 반지름을 입력하세요. 예: 10"
+    "filletRadiusInvalid": "모깎기: 0보다 큰 반지름을 입력하세요. 예: 10",
+    "wallThickness": "Thickness",
+    "wallThicknessTip": "Thickness of the next wall. A sheet in feet or inches offers US sizes, a metric sheet offers millimetres.",
+    "wallLocationLine": "Location line",
+    "wallLocationLineTip": "Which line the clicks follow, seen along the drawing direction. With Left face the clicked points are the left face of the wall and the wall body lies to the right.",
+    "wallLocationCenter": "Centerline",
+    "wallLocationLeft": "Left face",
+    "wallLocationRight": "Right face",
+    "coordOrigin": "원점",
+    "wallDoor": "Door in wall",
+    "wallWindow": "Window in wall",
+    "wallOpeningHint": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = mm) + Enter",
+    "wallOpeningHintImperial": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = inches) + Enter",
+    "wallOpeningTyped": "Width: {{width}}",
+    "wallOpeningPointerDoor": "Width {{width}}: click on a wall; the door swings to the side you click",
+    "wallOpeningPointerWindow": "Width {{width}}: click on a wall",
+    "wallOpeningBadWidth": "Not a width: {{text}}. Type e.g. {{example}} and press Enter",
+    "wallOpeningNoWall": "No wall here. Click on a wall, or draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningNoWalls": "This page has no walls yet. Draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningOverlap": "Not placed: the opening would overlap another opening in this wall",
+    "wallOpeningNoFit": "Not placed: an opening of {{width}} does not fit in this wall",
+    "wallOpeningNoFitNoScale": "Not placed: {{width}} does not fit in this wall. No scale set: use {{calibrate}} on the {{tab}} tab",
+    "wallOpeningLayered": "Not placed: this wall is one layer of a layered wall",
+    "wallOpeningNoScale": "This page has no measurement scale. Set it first: {{calibrate}} on the {{tab}} tab",
+    "originHint": "원점: (0, 0)이 될 지점을 클릭하세요",
+    "countGroupRename": "Rename the active group to this name",
+    "countGroupSize": "Size",
+    "countGroupDelete": "Delete group",
+    "countGroupDeleteConfirm": "Delete the group \"{{name}}\" and its {{count}} markers?",
+    "countGroupDeleteLocked": "The group \"{{name}}\" has locked markers and was not deleted.",
+    "countNew": "새 카운트",
+    "countNewTip": "New count: starts a new group with its own colour; numbering starts again at 1. Earlier counts keep their numbers and colour. While counting: Enter",
+    "countNewName": "카운트",
+    "countNewStarted": "새 카운트: {{name}}",
+    "countDefaultDoors": "문",
+    "countDefaultWindows": "창문",
+    "countDefaultSockets": "콘센트"
   },
   "measure": {
     "viewportTitle": "뷰포트 축척 설정",
@@ -367,7 +410,33 @@
     "legendOld": "이전 문서에만 있음",
     "pair": "쌍",
     "confidence": "신뢰도",
-    "alignManual": "수동"
+    "alignManual": "수동",
+    "colourOverlay": "색상",
+    "colourOverlayHint": "두 도면을 겹쳐서 각각 다른 색으로 표시합니다",
+    "overlayExport": {
+      "button": "Save overlay as PDF",
+      "hint": "A new PDF of the overlay as it is set up here",
+      "needOverlay": "Choose Overlay or Split line to save the overlay",
+      "current": "Current page…",
+      "all": "All compared pages ({{count}})…",
+      "saved": "Overlay saved",
+      "savedImages": "Overlay saved as page images",
+      "failed": "The overlay could not be saved",
+      "fileSuffix": "overlay"
+    },
+    "precision": "Precision",
+    "precisionHint": "Lower: only larger differences count. Higher: small differences and line edges count too.",
+    "precisionLevel": {
+      "lowest": "Lowest",
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "highest": "Highest"
+    },
+    "selectAll": "Select all",
+    "selectGroup": "Select all of this kind",
+    "selectHint": "Ctrl+click adds or removes a change, Shift+click selects a range, Ctrl+A selects all",
+    "cloudsButton": "Place clouds"
   },
   "organize": {
     "compressLabel": "압축",
@@ -466,7 +535,9 @@
     "sameSize": "같은 크기",
     "flipVertically": "상하 반전",
     "spaceHorizontally": "가로 균등 배치",
-    "distributeCenter": "가운데 배분"
+    "distributeCenter": "가운데 배분",
+    "fitBoxToText": "Fit Box to Text",
+    "fitBoxToTextTip": "Resize the box of the selected text boxes and callouts to fit their text"
   },
   "elementVisibility": {
     "tint": "색상",
@@ -483,7 +554,9 @@
     "empty": "이 문서에 주석이 없습니다.",
     "colCount": "개수",
     "colVisible": "표시",
-    "clearTint": "색 지우기"
+    "clearTint": "색 지우기",
+    "pdfContent": "PDF 콘텐츠",
+    "contentEnabled": "표시 필터 사용"
   },
   "tabs": {
     "organize": "구성",
@@ -551,7 +624,8 @@
     "screenshotOptions": "스크린샷 옵션",
     "region": "영역",
     "crop": "자르기",
-    "ifcExport": "IFC 보고서로 저장(.ifcreport)"
+    "ifcExport": "IFC 보고서로 저장(.ifcreport)",
+    "rotatePages": "페이지 회전"
   },
   "theme": {
     "blue": "파랑",
@@ -608,14 +682,14 @@
     "categories": {
       "nl-ifc-bouw": "NL IFC 건축",
       "nl-bouwplaats": "NL 건설 현장",
-      "nen1414-tn": "NL NEN 1414 — 비상 조명",
-      "nen1414-tr": "NL NEN 1414 — 배연/배열",
+      "nen1414-tn": "NL NEN 1414 — 대피 경로",
+      "nen1414-tr": "NL NEN 1414 — 응급 처치 및 구조",
       "nen1414-tb": "NL NEN 1414 — 방화",
       "nl-elektra": "NL 전기",
       "nl-sanitair": "NL 위생 설비",
       "gdt-bewerking": "GD&T 및 기계 가공",
-      "nen1414-tv": "NL NEN 1414 — 환기",
-      "nen1414-tw": "NL NEN 1414 — 급수/스프링클러",
+      "nen1414-tv": "NL NEN 1414 — 금지 표지",
+      "nen1414-tw": "NL NEN 1414 — 경고",
       "nen1414-td": "NL NEN 1414 — 문",
       "nen1414-tbk": "NL NEN 1414 — 소화 설비",
       "nl-keuken": "NL 주방"
@@ -712,7 +786,8 @@
     "closePalette": "도구 팔레트 닫기",
     "book": "책",
     "continuous": "연속",
-    "tagsPanelTitle": "문서의 구조 태그를 표시합니다"
+    "tagsPanelTitle": "문서의 구조 태그를 표시합니다",
+    "drawingToolbar": "그리기 도구 모음"
   },
   "proofread": {
     "button": "교정 모드",
@@ -815,7 +890,11 @@
     "endArrow": "끝 화살표",
     "blendLabel": "혼합:",
     "open": "열림",
-    "strokeOpacity": "윤곽선 불투명도"
+    "strokeOpacity": "윤곽선 불투명도",
+    "noFill": "No fill",
+    "noBorder": "No border",
+    "fontSizeLabel": "Size:",
+    "fontSizeHint": "Font size in points ({{mm}} mm on paper)"
   },
   "workspace": {
     "manage": "Save or manage workspaces...",
@@ -877,7 +956,9 @@
     "fileAssociation": "파일 연결",
     "about": "정보",
     "checkForUpdates": "업데이트 확인",
-    "extensionsTitle": "확장 프로그램 관리"
+    "extensionsTitle": "확장 프로그램 관리",
+    "virusWarningTitle": "Did your virus scanner give a warning? Read what to do and report it",
+    "virusWarning": "Virus scanner"
   },
   "image": {
     "brightness": "밝기",

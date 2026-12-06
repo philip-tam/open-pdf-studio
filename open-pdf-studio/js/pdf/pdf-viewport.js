@@ -2,8 +2,9 @@
 // Modeled after Open2D Studio's CADRenderer pattern.
 // The ONLY render path for PDF pages. No fallback, no CSS-scale, no debounce.
 
+export { computeFitZoom } from './initial-zoom.js';
+import { initialScale } from './initial-zoom.js';
 import { nextScaleStep } from '../core/zoom-display.js';
-import { renderVectorPage } from './vector-renderer.js';
 import { state, getActiveDocument } from '../core/state.js';
 import { findAnnotationAt as _findAnnotationAt } from '../annotations/geometry.js';
 import { getTextLayerCssMatrix, resolveTextEditPageGeometry } from '../text/text-edit-appearance.js';
@@ -11,15 +12,18 @@ import {
   computeZoomBucket,
   getBestAvailableBitmap,
   ensureBitmap,
-  getCachedBitmap,
   registreerGetoondeBitmaps,
   ruimUitgesteldOp,
 } from './page-bitmap-cache.js';
 import { tileCoversViewport } from './tile-coverage.js';
 import { bepaalOverlayMaat, pasOverlayMaatToe } from './overlay-canvas-size.js';
+import { releaseCanvas } from './canvas-budget.js';
 import { maakWielScroller } from './wiel-scroll.js';
+import { vloeiendScrollenAan } from '../core/vloeiend-scrollen.js';
 import { zoomNaDprWissel } from './schermkalibratie.js';
 import { maakFramePlanner, bewaakSchrijven } from './frame-planner.js';
+import { geenPanKnopMeer, installeerPanVangnet } from '../tools/pan-vangnet.js';
+import { isHandPanDoel } from '../tools/hand-zoom-beleid.js';
 import {
   normaliseerRotatie,
   vermenigvuldig,
@@ -258,7 +262,7 @@ function _resizeCanvas() {
     // refits). Once the user has anchored (zoom-to-cursor or pan), preserve
     // their zoom and just re-anchor the world center.
     if ((!_anchorActive || _fitWacht) && viewport.pageW > 0) {
-      fitToViewport();
+      fitToViewport(viewport.fitMode);
     } else if (worldCenterX !== null) {
       viewport.offsetX = w / 2 - worldCenterX * viewport.zoom;
       viewport.offsetY = h / 2 - worldCenterY * viewport.zoom;
@@ -380,9 +384,11 @@ async function _herschaalNaarNieuweDpr() {
 // direct door. Vroeger kreeg elke klik snelheid mee die per FRAME met 0,88
 // afnam: altijd 41 frames uitloop (0,7 s bij 60 fps, ruim 2 s op een zware
 // vectorpagina die het tempo naar 20 fps drukt) over ~2x de wieldelta.
+// Met vloeiend scrollen uit (standaard, #1007) schuift een klik direct op.
 const _wielScroll = maakWielScroller({
   nu: () => performance.now(),
   verschuif: (dx, dy) => _verschuifDoorWiel(dx, dy),
+  vloeiend: vloeiendScrollenAan,
 });
 
 function _verschuifDoorWiel(dx, dy) {
@@ -453,6 +459,14 @@ let _zoomFreezeOffsetY = 0;       // viewport.offsetY at snapshot time
 let _zoomFreezeDpr = 1;           // dpr at snapshot time (so dest math matches)
 let _zoomFreezeTimer = null;
 
+// De momentopname meteen teruggeven: elke zoombeweging maakt er een op
+// venstermaat, en WebKit telt een losgelaten canvas mee tot de garbage
+// collector hem opruimt (#1247).
+function _laatZoomFreezeLos() {
+  releaseCanvas(_zoomFreezeBitmap);
+  _zoomFreezeBitmap = null;
+}
+
 function _captureZoomFreeze() {
   if (_zoomFreezeBitmap) return;   // already frozen
   if (!_canvas || _canvas.width <= 0 || _canvas.height <= 0) return;
@@ -473,20 +487,32 @@ function _scheduleZoomFreezeRelease() {
   if (_zoomFreezeTimer) clearTimeout(_zoomFreezeTimer);
   _zoomFreezeTimer = setTimeout(() => {
     _zoomFreezeTimer = null;
-    _zoomFreezeBitmap = null;
+    _laatZoomFreezeLos();
     viewport.dirty = true;          // trigger ONE fresh full render at the final zoom
   }, 150);
+}
+
+// Naast de wachttijd na de laatste beweging kijkt een lange, doorlopende
+// beweging ook tussendoor (elke PAN_TEGEL_MAX_WACHT ms): anders komt er pas een
+// nieuwe tegel als de gebruiker stilstaat en ligt de wazige pagina onder de
+// rand van de oude tegel zolang het schuiven duurt.
+const PAN_TEGEL_WACHT = 100;
+const PAN_TEGEL_MAX_WACHT = 300;
+let _panTileMaxTimer = null;
+
+function _controleerTegelNaPan() {
+  if (_panTileTimer) { clearTimeout(_panTileTimer); _panTileTimer = null; }
+  if (_panTileMaxTimer) { clearTimeout(_panTileMaxTimer); _panTileMaxTimer = null; }
+  import('./bitmap-orchestrator.js').then(orch => {
+    orch.ensureTileForCurrentView(_canvas);
+  }).catch(() => {});
 }
 
 function _scheduleTileRecheckAfterPan() {
   if (viewport.pageType !== 'raster' || !_canvas) return;
   if (_panTileTimer) clearTimeout(_panTileTimer);
-  _panTileTimer = setTimeout(() => {
-    _panTileTimer = null;
-    import('./bitmap-orchestrator.js').then(orch => {
-      orch.ensureTileForCurrentView(_canvas);
-    }).catch(() => {});
-  }, 100);
+  _panTileTimer = setTimeout(_controleerTegelNaPan, PAN_TEGEL_WACHT);
+  if (!_panTileMaxTimer) _panTileMaxTimer = setTimeout(_controleerTegelNaPan, PAN_TEGEL_MAX_WACHT);
 }
 
 /**
@@ -653,96 +679,6 @@ export function clampAndCenter() {
   return;
 }
 
-// Internal variant retained for the rare callers that genuinely want a
-// minimal "snap into viewport if completely lost" behavior (e.g. setPage on
-// a fresh document). Not called per-frame.
-export function clampAndCenterUnused_keptForReference() {
-  if (!_canvas || !viewport.pageW || !viewport.pageH) return;
-  // Use CSS-pixel viewport size (backing is dpr * css)
-  const dpr = _getDpr();
-  const vpW = _canvas.width / dpr;
-  const vpH = _canvas.height / dpr;
-  const pageScreenW = viewport.pageW * viewport.zoom;
-  const pageScreenH = viewport.pageH * viewport.zoom;
-
-  // When the user has explicitly anchored the view (zoom-to-cursor, pan),
-  // do NOT auto-center even if the page now fits the axis — otherwise the
-  // anchor point drifts back to the viewport center on the very next frame.
-  // For wheel zoom (cursor anchor) we also skip the on-screen clamp via
-  // _strictAnchor: an [0, vpW - pageScreenW] clamp would drag a page the
-  // cursor pulled off-center back toward 0, destroying the cursor anchor
-  // (user complaint: "zoom moet ook altijd naar positie muiscursor").
-  // For other anchored sources (setZoomAtPoint with center, pan) the on-
-  // screen clamp is still desirable and keeps the page fully visible on a
-  // fit-axis.
-  const anchored = _anchorActive;
-  const strict = _strictAnchor;
-
-  // Over-pan slack: how far the page can be positioned past the viewport
-  // edge on an overflow axis. Half-viewport means the user can scroll/pan
-  // until at most 50% of the viewport is gray (page-left at viewport-middle,
-  // or page-right at viewport-middle). Matches gangbaar viewer-gedrag
-  // where you can scroll past page edges to see surrounding gray space.
-  const OVERPAN_FRACTION = 0.5;
-
-  if (pageScreenW <= vpW) {
-    if (strict) {
-      // Wheel zoom-to-cursor: leave offsetX exactly where _anchorAt placed it
-    } else if (anchored) {
-      const minX = 0;                  // page left can't go past viewport left
-      const maxX = vpW - pageScreenW;  // page right can't go past viewport right
-      if (viewport.offsetX < minX) viewport.offsetX = minX;
-      if (viewport.offsetX > maxX) viewport.offsetX = maxX;
-    } else {
-      // Fits horizontally → center
-      viewport.offsetX = (vpW - pageScreenW) / 2;
-    }
-  } else {
-    // Page is bigger than viewport on this axis.
-    if (strict) {
-      // Wheel zoom-to-cursor: NO clamp. The cursor anchor math
-      // (offsetX = screenX − wx * newZoom) guarantees the world point under
-      // the cursor stays under the cursor — and thus on-screen — so the user
-      // cannot lose the page by zooming. Clamping here was the cause of the
-      // "geen fixatie rondom mijn muis" complaint at >200% zoom: the clamp
-      // dragged the page back toward viewport edges, breaking the anchor.
-    } else {
-      // Pan / non-strict anchor / default: allow over-pan past page edges
-      // with half-viewport slack. Previous behavior ("neither edge crosses
-      // the viewport edge") made the page feel pinned and prevented the user
-      // from panning past the page to see the surrounding gray area.
-      const SLACK_X = vpW * OVERPAN_FRACTION;
-      const minX = vpW - pageScreenW - SLACK_X;
-      const maxX = SLACK_X;
-      if (viewport.offsetX < minX) viewport.offsetX = minX;
-      if (viewport.offsetX > maxX) viewport.offsetX = maxX;
-    }
-  }
-
-  if (pageScreenH <= vpH) {
-    if (strict) {
-      // Wheel zoom-to-cursor: leave offsetY exactly where _anchorAt placed it
-    } else if (anchored) {
-      const minY = 0;
-      const maxY = vpH - pageScreenH;
-      if (viewport.offsetY < minY) viewport.offsetY = minY;
-      if (viewport.offsetY > maxY) viewport.offsetY = maxY;
-    } else {
-      viewport.offsetY = (vpH - pageScreenH) / 2;
-    }
-  } else {
-    if (strict) {
-      // Same reasoning as X axis above — cursor anchor must be honored.
-    } else {
-      const SLACK_Y = vpH * OVERPAN_FRACTION;
-      const minY = vpH - pageScreenH - SLACK_Y;
-      const maxY = SLACK_Y;
-      if (viewport.offsetY < minY) viewport.offsetY = minY;
-      if (viewport.offsetY > maxY) viewport.offsetY = maxY;
-    }
-  }
-}
-
 // Sticky flag set by zoom-to-cursor / pan / setZoomAtPoint. Once the user
 // has positioned the view themselves, clampAndCenter() must NOT auto-center
 // on a fit-axis. Reset by fitToViewport(), page nav, and resize, which are
@@ -821,7 +757,7 @@ export function zetViewportStand({ zoom, offsetX, offsetY, verankerd = true, str
   if (!(zoom > 0)) return;
   if (_zoomFreezeTimer) clearTimeout(_zoomFreezeTimer);
   _zoomFreezeTimer = null;
-  _zoomFreezeBitmap = null;
+  _laatZoomFreezeLos();
   stopPanMomentum();
   viewport.zoom = zoom;
   viewport.offsetX = offsetX;
@@ -1024,23 +960,6 @@ function _tekenViewport() {
     _ctx.restore();
   }
 
-  // VECTOR CONTENT — only run when this is NOT a raster-only page. Hybrid
-  // (mixed-content) pages can have both: raster background + vector overlay.
-  // Until pageType='hybrid' exists we treat pageType==='raster' as
-  // raster-only and skip the vector pass.
-  if (viewport.pageType !== 'raster') {
-    _ctx.save();
-    renderVectorPage(_ctx, viewport.filePath, viewport.pageNum, {
-      a: paginaNaarDevice[0],
-      b: paginaNaarDevice[1],
-      c: paginaNaarDevice[2],
-      d: paginaNaarDevice[3],
-      e: paginaNaarDevice[4],
-      f: paginaNaarDevice[5],
-    }, viewport.rotation);
-    _ctx.restore();
-  }
-
   // Op de pagina getekende lagen (tekstbewerkingen): dezelfde device-
   // pixeltransform als de bitmap, met de oorsprong op een hele pixel.
   if (_paginaSchilder) {
@@ -1234,7 +1153,7 @@ export function vergeetGetoondDocument() {
 // Geeft true terug als de bewaarde weergavestand van een eerder getoond
 // document is teruggezet (tabwissel, #539); de aanroeper haalt dan ook de
 // gecachte scherpe tegel erbij.
-export function setPage(filePath, pageNum, pageW, pageH, originX, originY, rotation, viewRotation = 0) {
+export function setPage(filePath, pageNum, pageW, pageH, originX, originY, rotation, viewRotation = 0, initialZoom) {
   // Detect "first time loading this document" vs "navigating to a different
   // page within the same document". The first case should fit-to-viewport
   // (initial load convention); the second must preserve the current zoom
@@ -1269,7 +1188,7 @@ export function setPage(filePath, pageNum, pageW, pageH, originX, originY, rotat
     // never cover the incoming page, including a synchronous cache hit.
     if (_zoomFreezeTimer) clearTimeout(_zoomFreezeTimer);
     _zoomFreezeTimer = null;
-    _zoomFreezeBitmap = null;
+    _laatZoomFreezeLos();
   }
   if (isNewDocument) {
     const dpr = _getDpr();
@@ -1314,6 +1233,7 @@ export function setPage(filePath, pageNum, pageW, pageH, originX, originY, rotat
   viewport.active = true;
 
   let hersteld = false;
+  if (isNewDocument) viewport.fitMode = herstel?.fitMode ?? initialZoom ?? 'page';
   if (herstel && !herstel.opnieuwPassend) {
     // Terug naar een eerder getoond document: zoom, verschuiving en
     // ankervlaggen exact zoals de gebruiker het verliet.
@@ -1340,7 +1260,7 @@ export function setPage(filePath, pageNum, pageW, pageH, originX, originY, rotat
     // current page swaps its footprint (portrait ⇄ landscape), so re-fit as
     // well: keeping the old zoom/offset would leave the page sized/positioned
     // for the previous orientation, exposing an old-orientation gap.
-    fitToViewport();
+    fitToViewport(viewport.fitMode);
   } else {
     // Same document, different page → keep the user's zoom and let
     // clampAndCenter() (in the next _render) center the new page if it
@@ -1369,33 +1289,9 @@ export function setPage(filePath, pageNum, pageW, pageH, originX, originY, rotat
   return hersteld;
 }
 
-/// Compute the zoom factor needed to fit a page into a canvas under one of
-/// the standard fit modes. SINGLE SOURCE OF TRUTH for fit math — every
-/// fit-to-* path in the app should call this instead of computing its own
-/// `min(canvasW/pageW, canvasH/pageH)`-style expression.
-///
-/// @param {'page'|'width'|'height'} mode  How to fit
-/// @param {number} pageW    Page width in PDF user units (post-rotation)
-/// @param {number} pageH    Page height in PDF user units (post-rotation)
-/// @param {number} canvasW  Available canvas / container width in pixels
-/// @param {number} canvasH  Available canvas / container height in pixels
-/// @param {number} [padding=0]  Pixels of breathing room around the page on
-///                              each side (the canvasW/H is shrunk by 2x
-///                              this before computing). Pass 0 for edge-to-edge.
-/// @returns {number}  The zoom factor (multiplier from PDF units to pixels)
-export function computeFitZoom(mode, pageW, pageH, canvasW, canvasH, padding = 0) {
-  const availW = Math.max(1, canvasW - padding * 2);
-  const availH = Math.max(1, canvasH - padding * 2);
-  switch (mode) {
-    case 'width':  return availW / pageW;
-    case 'height': return availH / pageH;
-    case 'page':
-    default:       return Math.min(availW / pageW, availH / pageH);
-  }
-}
-
 export function fitToViewport(mode = 'page') {
   if (!_canvas || !viewport.pageW) return;
+  viewport.fitMode = mode;
   // CSS-pixel viewport (backing store is dpr-scaled)
   const dpr = _getDpr();
   const cssW = _canvas.width / dpr;
@@ -1418,13 +1314,13 @@ export function fitToViewport(mode = 'page') {
   const _scherm = schermPaginaMaat();
   const fitW = _scherm.w;
   const fitH = _scherm.h;
-  const newZoom = computeFitZoom(mode, fitW, fitH, cssW, cssH, 0);
+  const newZoom = initialScale(mode, fitW, fitH, cssW, cssH);
   const scaledW = fitW * newZoom;
   const scaledH = fitH * newZoom;
-  const newOffsetX = (cssW - scaledW) / 2;
+  const newOffsetX = typeof mode === 'number' ? Math.max(0, (cssW - scaledW) / 2) : (cssW - scaledW) / 2;
   // 'width': bovenkant in beeld als de pagina hoger is dan het canvas
   // (offset 0), anders verticaal centreren; 'page': altijd centreren.
-  const newOffsetY = mode === 'width'
+  const newOffsetY = mode === 'width' || typeof mode === 'number'
     ? Math.max(0, (cssH - scaledH) / 2)
     : (cssH - scaledH) / 2;
 
@@ -1523,7 +1419,7 @@ function _anchorAt(screenX, screenY, oldZoom, newZoom, strict = false) {
   if (sharpTileReady) {
     if (_zoomFreezeTimer) clearTimeout(_zoomFreezeTimer);
     _zoomFreezeTimer = null;
-    _zoomFreezeBitmap = null;
+    _laatZoomFreezeLos();
   } else {
     _captureZoomFreeze();
   }
@@ -1580,7 +1476,13 @@ export function zoomAtPoint(screenX, screenY, factor) {
 export function setZoomAtPoint(screenX, screenY, newZoom) {
   const oldZoom = viewport.zoom;
   const clamped = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, newZoom));
-  if (clamped === oldZoom) return;
+  // An explicit numeric zoom (including Reader Mode) supersedes a fit
+  // waiting for the hidden viewer to acquire a size.
+  _fitWacht = false;
+  if (clamped === oldZoom) {
+    _anchorActive = true;
+    return;
+  }
   _anchorAt(screenX, screenY, oldZoom, clamped, false);
 }
 
@@ -1661,7 +1563,7 @@ export function stelWeergaveRotatieIn(rotatie) {
   // Een zoom-snapshot hoort bij de oude stand; niet meer tonen.
   if (_zoomFreezeTimer) clearTimeout(_zoomFreezeTimer);
   _zoomFreezeTimer = null;
-  _zoomFreezeBitmap = null;
+  _laatZoomFreezeLos();
   if (!_canvas || !viewport.pageW || !viewport.pageH) {
     viewport.viewRotation = nieuw;
     viewport.dirty = true;
@@ -1673,7 +1575,7 @@ export function stelWeergaveRotatieIn(rotatie) {
   const midden = viewportNaarPagina(viewport, cx, cy);
   viewport.viewRotation = nieuw;
   if (!_anchorActive) {
-    fitToViewport();
+    fitToViewport(viewport.fitMode);
   } else {
     const s = viewportNaarScherm(viewport, midden.x, midden.y);
     viewport.offsetX += cx - s.x;
@@ -1691,16 +1593,16 @@ let _wiredCanvas = null;
 let _wiredMainView = null;
 
 /**
- * Start een middelmuis-pan in de viewport-weergave (enkele pagina).
+ * Start een tijdelijke pan in de viewport (middelknop, of spatie + links).
  * @returns {boolean} false als de viewport niet actief of niet bedraad is
  */
-export function startViewportMiddelmuisPan(e) {
+export function startViewportMiddelmuisPan(e, isMiddleButton = true) {
   if (!viewport.active || !_wiredCanvas || !_wiredMainView) return false;
   const rect = _wiredCanvas.getBoundingClientRect();
   startPan(e.clientX - rect.left, e.clientY - rect.top);
   try { _wiredMainView.setPointerCapture(e.pointerId); } catch (_) {}
   state.isPanning = true;
-  state.isMiddleButtonPanning = true;
+  state.isMiddleButtonPanning = isMiddleButton;
   return true;
 }
 
@@ -1728,7 +1630,7 @@ export function wireEvents(canvas) {
     // If the click is on an annotation, let the event fall through to the
     // annotation-canvas listener so hand-tool.onPointerDown can auto-switch
     // to Select tool and delegate the click for one-click selection.
-    if (e.button === 0 && state.currentTool === 'hand') {
+    if (e.button === 0 && state.currentTool === 'hand' && isHandPanDoel(e.target)) {
       // Hit-test annotations at the click location (in app coords)
       let isOnAnnotation = false;
       try {
@@ -1749,7 +1651,7 @@ export function wireEvents(canvas) {
         e.stopPropagation();
         const rect = canvas.getBoundingClientRect();
         startPan(e.clientX - rect.left, e.clientY - rect.top);
-        mainView.setPointerCapture(e.pointerId);
+        try { mainView.setPointerCapture(e.pointerId); } catch (_) {}
         state.isPanning = true;
       }
       // else: let the event propagate so hand-tool.onPointerDown can handle it
@@ -1758,18 +1660,41 @@ export function wireEvents(canvas) {
 
   mainView.addEventListener('pointermove', (e) => {
     if (!_isPanning) return;
+    // Beweging zonder ingedrukte knop: het loslaten is gemist (#1013).
+    if (geenPanKnopMeer(e, { rechts: !!state.isRightButtonPanning })) { breekViewportPanAf(); return; }
     const rect = canvas.getBoundingClientRect();
     updatePan(e.clientX - rect.left, e.clientY - rect.top);
   });
 
-  function _endPanAndCursor() {
-    if (_isPanning) {
-      state.isPanning = false;
-      state.isMiddleButtonPanning = false;
-    }
-    endPan();
-  }
+  mainView.addEventListener('pointerup', breekViewportPanAf);
+  mainView.addEventListener('pointercancel', breekViewportPanAf);
+  // De pan houdt de aanwijzer vast op .main-view; raakt die hem kwijt (ook
+  // zonder pointerup, bv. bij een vensterwissel), dan is de pan voorbij.
+  // Alleen voor de eigen vangst: lostpointercapture borrelt op vanuit het
+  // annotatiecanvas en hoort daar bij een ander gebaar.
+  mainView.addEventListener('lostpointercapture', (e) => {
+    if (e.target === mainView) breekViewportPanAf();
+  });
+  // Venster kwijt of pagina verborgen: de pan afbreken, het gereedschap
+  // blijft staan. Op window bewaard zodat een tweede bedrading (HMR, nieuw
+  // canvas) de vorige luisteraars vervangt in plaats van stapelt.
+  window.__pdfViewportPanVangnet?.();
+  window.__pdfViewportPanVangnet = installeerPanVangnet({
+    win: window,
+    doc: document,
+    breekAf: () => { if (_isPanning) breekViewportPanAf(); },
+  });
+}
 
-  mainView.addEventListener('pointerup', _endPanAndCursor);
-  mainView.addEventListener('pointercancel', _endPanAndCursor);
+/**
+ * Beëindig een viewport-pan (loslaten, afbreken of gemist loslaten). Ook de
+ * gedeelde pan-status gaat weg, zodat de cursor niet op 'grabbing' blijft.
+ * Idempotent.
+ */
+export function breekViewportPanAf() {
+  if (_isPanning) {
+    state.isPanning = false;
+    state.isMiddleButtonPanning = false;
+  }
+  endPan();
 }

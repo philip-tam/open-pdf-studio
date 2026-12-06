@@ -2,12 +2,14 @@ import { sharpenPageRgba } from './render-sharpen-pref.js';
 import { state, getNextUntitledName, getActiveDocument } from '../core/state.js';
 import { showLoading, hideLoading } from '../ui/chrome/dialogs.js';
 import { updateAllStatus } from '../ui/chrome/status-bar.js';
-import { setViewMode, fitPage } from './renderer.js';
+import { setViewMode } from './renderer.js';
+import { indelingVan } from '../core/standaard-weergave.js';
 import { generateThumbnails, refreshActiveTab } from '../ui/panels/left-panel.js';
 import { createTab, closeTab, updateWindowTitle, markDocumentModified } from '../ui/chrome/tabs.js';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfjsWorkerUrl from 'virtual:opds-pdfjs-worker-url';
-import { isTauri, isMobile, heeftRustRenderer, readBinaryFile, openFileDialog, lockFile, invoke } from '../core/platform.js';
+import { isTauri, isMobile, heeftRustRenderer, readBinaryFile, openFileDialog, lockFile, unlockFile, leesHostPad, invoke } from '../core/platform.js';
+import { leesDocument, vergrendelDocument, OpenBestandFout } from './bestand-openen.js';
 import { PDFDocument } from 'pdf-lib';
 import { resetAnnotationStorage } from './form-layer.js';
 import { addRecentFile, getRecentFiles } from '../mobile/recent-files.js';
@@ -20,8 +22,8 @@ import { showMessage, refreshAnnotationLayers } from '../bridge.js';
 import { verifieerHandtekeningen } from './handtekeningen/verificatie.js';
 
 // Sub-module imports
-import { extractAnnotationColors } from './loader/color-extraction.js';
 import { extractStampImagesHybrid } from './loader/image-extraction.js';
+import { createStempelRender } from './loader/stempel-beeld-rust.js';
 import { paginaViewport } from './pagina-viewport.js';
 import { zetPaginaAnnotatiesOm } from './loader/annotaties-omzetten.js';
 import { loadIfNeeded } from './queued-load.js';
@@ -29,6 +31,7 @@ import { pdfBytesHaveEncryption } from './encrypted-pdf.js';
 import { AFBEELDING_EXTENSIES, isAfbeeldingPad } from './open-image-pdf.js';
 import { leesAnnotatieLagen, pasGelezenLagenToe } from './saver/annotatie-lagen.js';
 import { voegAnnotatiesToe } from './loader/annotaties-toevoegen.js';
+import { laadHostingKern, raaktHosting } from '../plattegrond/hosting-haak.js';
 import { pdfjsBronnen } from '../core/basis-url.js';
 import { GAST_MODUS } from '../core/gehost.js';
 import { maakBlobWorker } from '../core/blob-worker.js';
@@ -44,7 +47,18 @@ import { onthoudSessie } from './beveiliging-toepassen.js';
 // annotaties-toevoegen.js): losse pushes lieten per annotatie alles opnieuw
 // rekenen wat de lijst leest.
 async function _convertAndPushAnnotations(annots, pageNum, viewport, stampImageMap, annotColorMap, doc) {
+  const eerder = doc.annotations.length;
   voegAnnotatiesToe(doc, await zetPaginaAnnotatiesOm(annots, pageNum, viewport, stampImageMap, annotColorMap));
+  // Gehoste deuren en ramen (#1229): het meebewegen met de wand laadt pas
+  // als een document er een heeft. Alleen wat er nu bij kwam wordt bekeken.
+  for (let i = eerder; i < doc.annotations.length; i++) {
+    if (raaktHosting(doc.annotations[i])) { laadHostingKern(); break; }
+  }
+  // Links van de app (#953): de linklaag van deze pagina kan al staan; haal
+  // hun klikvlak uit het bestand eruit, de app volgt ze zelf.
+  if (annots.some((a) => a?.subtype === 'Link') && typeof document !== 'undefined') {
+    import('./link-layer.js').then((m) => m.verbergAppLinks(doc)).catch(() => {});
+  }
 }
 
 // Cache for original PDF bytes (used by saver to avoid re-reading)
@@ -356,6 +370,7 @@ export async function loadPDF(filePath, docIndex, preloadedData = null) {
         pageIndex: 0,
         scale: 1.0,
         rotation: 0,
+        sharpen: true,
       }).then(async (rgbaData) => {
         if (!rgbaData || isClosed() || doc.pdfDoc || !isActive()) return;
         try {
@@ -390,20 +405,38 @@ export async function loadPDF(filePath, docIndex, preloadedData = null) {
       typedArray = preloadedData instanceof Uint8Array ? preloadedData : new Uint8Array(preloadedData);
       originalBytesCache.set(filePath, typedArray.slice());
     } else {
-      if (isTauri()) {
-        // Lock the file to prevent other apps from writing while we have it open
-        // (skip on Android — content:// URIs don't support filesystem locking)
-        if (!isMobile()) {
-          await lockFile(filePath);
-          if (isClosed()) return;
+      // Bureaublad: Rust leest het bestand zelf (delen voor lezen, schrijven
+      // en verwijderen, buiten de fs-scope om; een bestand dat alleen online
+      // staat wordt daarbij opgehaald) en vergrendelt het pas daarna, zodat de
+      // vergrendeling het ophalen door de synchronisatie-app niet blokkeert.
+      // Lukt vergrendelen niet, dan opent het alleen-lezen (#1005).
+      // Mobiel (content://-URI's) en de webversie lezen zoals altijd.
+      const bureaublad = isTauri() && !isMobile() && !leesHostPad(filePath);
+      let data;
+      if (bureaublad) {
+        data = await leesDocument(filePath, {
+          invoke,
+          leesTerugval: readBinaryFile,
+          t: (k, o) => i18next.t(k, o),
+        });
+        if (isClosed()) return;
+        const vergrendeling = await vergrendelDocument(filePath, { invoke, vergrendelTerugval: lockFile });
+        if (isClosed()) {
+          unlockFile(filePath).catch(() => {});
+          return;
         }
+        doc.bestandAlleenLezen = vergrendeling.alleenLezen ? { reden: vergrendeling.reden } : null;
+        if (vergrendeling.fout) console.warn('[open] file not locked, opened read-only:', vergrendeling.fout);
+      } else {
+        // Read file using Tauri fs plugin or web file cache
+        data = await readBinaryFile(filePath);
       }
-
-      // Read file using Tauri fs plugin or web file cache
-      const data = await readBinaryFile(filePath);
       if (isClosed()) return;
       if (!data) throw new Error('File system access not available');
-      typedArray = new Uint8Array(data);
+      // leesDocument geeft al een eigen array; de andere routes kunnen een
+      // gedeelde array geven (de bestandscache van de webversie) die pdf.js
+      // anders zou overdragen en leegmaken: die kopiëren zoals altijd.
+      typedArray = bureaublad ? data : new Uint8Array(data);
 
       // Cache a copy of original bytes for saver (pdf.js transfers the buffer
       // to a web worker, which detaches the original Uint8Array making it length 0)
@@ -562,6 +595,9 @@ export async function loadPDF(filePath, docIndex, preloadedData = null) {
       const zichtbaarPad = bronPad(doc);
       doc.fileName = (zichtbaarPad && bestandsnaamUitPad(zichtbaarPad)) || 'Untitled';
     }
+    // Alleen-lezen geopend (#1005): dat zegt de infobalk boven het document
+    // (AlleenLezenBar, #1346), geen venster dat weggeklikt moet worden. Met
+    // "niet meer tonen" (#1317) blijft ook de balk weg.
 
     // Reset annotation state (per-document)
     doc.annotations = [];
@@ -614,7 +650,8 @@ export async function loadPDF(filePath, docIndex, preloadedData = null) {
 
       // Render first page immediately (before annotation loading)
       console.log(`[PERF] setViewMode START: ${(performance.now() - _t0).toFixed(0)}ms`);
-      await setViewMode(doc.viewMode);
+      // The layout the tab was given (#1289), two-page layouts included.
+      await setViewMode(indelingVan(doc));
       if (isClosed()) return;
       console.log(`[PERF] setViewMode DONE: ${(performance.now() - _t0).toFixed(0)}ms`);
       hideLoading();
@@ -668,6 +705,19 @@ export async function loadPDF(filePath, docIndex, preloadedData = null) {
       }
     }
 
+    // Last view (#1245): a file without Reader Mode reopens with the page,
+    // zoom and view mode it was closed with, unless it was opened for a
+    // specific target or the preference is off (pdf/last-view-app.js, loaded
+    // on first use). Shown now when the document is in front, otherwise on
+    // its first activation (switchToTab). Best effort, like Reader Mode: a
+    // failure must not block the rest of the load.
+    try {
+      await (await import('./last-view-app.js')).resumeLastView(doc);
+      if (isClosed()) return;
+    } catch (e) {
+      console.warn('[last-view] restore failed:', e);
+    }
+
     // Load bookmarks from PDF outline (data-only, always run)
     console.log(`[PERF] bookmarks START: ${(performance.now() - _t0).toFixed(0)}ms`);
     {
@@ -683,6 +733,18 @@ export async function loadPDF(filePath, docIndex, preloadedData = null) {
     }
     console.log(`[PERF] bookmarks DONE: ${(performance.now() - _t0).toFixed(0)}ms`);
 
+    // Restore display-only PDF-content settings without overwriting a user's
+    // edits made while the optional catalog read was pending.
+    {
+      const loadedPdf = doc.pdfDoc;
+      doc._contentViewCompletion = getSharedPdfLibDoc(doc).then(async pdf => {
+        if (isClosed() || doc.pdfDoc !== loadedPdf || !pdf) return;
+        const { readContentView } = await import('./saver/content-view.js');
+        if (isClosed() || doc.pdfDoc !== loadedPdf || doc.pdfContentView !== undefined) return;
+        doc.pdfContentView = readContentView(pdf);
+      }).catch(() => {});
+    }
+
     // Load named line-style presets from the PDF catalog (data-only,
     // non-blocking — waits on the shared pdf-lib doc that is already
     // loading eagerly in the background).
@@ -696,6 +758,16 @@ export async function loadPDF(filePath, docIndex, preloadedData = null) {
         if (isClosed()) return;
         if (presets.length > 0) doc.stylePresets = presets;
       }).catch(() => { /* presets zijn optioneel — negeer leesfouten */ });
+    }
+
+    // Goedkeuringsaanvragen (#651) uit de catalogus, op dezelfde manier.
+    {
+      getSharedPdfLibDoc(doc).then(async (pdfLibDoc) => {
+        if (isClosed() || !pdfLibDoc) return;
+        const { readApprovalRequests } = await import('../approval-routing/document-store.js');
+        if (isClosed()) return;
+        if (!Array.isArray(doc.goedkeuringen)) doc.goedkeuringen = readApprovalRequests(pdfLibDoc);
+      }).catch(() => { /* aanvragen zijn optioneel — negeer leesfouten */ });
     }
 
     // Titel en kop-/voetteksten uit het bestand (#375): de definities komen
@@ -769,7 +841,9 @@ export async function loadPDF(filePath, docIndex, preloadedData = null) {
             // In page units of page 1, /UserUnit included (#884).
             const { measureScaleFromTitleBlock } = await import('../annotations/document-scale.js');
             if (isClosed() || doc.measureScale) return;
-            doc.measureScale = measureScaleFromTitleBlock(result);
+            // Een kale 1:N in de eenheid van de voorkeur Eenheden (#1158).
+            const { standaardLengteEenheid } = await import('../annotations/eenhedenstelsel.js');
+            doc.measureScale = measureScaleFromTitleBlock(result, standaardLengteEenheid());
             const { saveDocumentScale } = await import('../annotations/measurement.js');
             saveDocumentScale(doc);
             console.log(`Auto-detected scale: 1:${result.ratio} from "${result.scaleText}"`);
@@ -814,7 +888,9 @@ export async function loadPDF(filePath, docIndex, preloadedData = null) {
     // Page 1 annotations are already loaded by ensureAnnotationsForPage() during
     // the first render. The rest load lazily page-by-page as the user navigates,
     // plus this background task pre-loads remaining pages without blocking the UI.
-    loadExistingAnnotations(doc).then(async () => {
+    const annotationCompletion = loadExistingAnnotations(doc);
+    doc._annotationCompletion = annotationCompletion;
+    annotationCompletion.then(async () => {
       console.log(`[PERF-BG] loadExistingAnnotations .then() callback START`);
       if (isClosed()) return;
       // Sync doc.measureScale from any loaded scaleBar annotations
@@ -840,108 +916,15 @@ export async function loadPDF(filePath, docIndex, preloadedData = null) {
       }
     }).catch((e) => { console.error('[PERF-BG] loadExistingAnnotations error:', e); });
 
-    // Background prefetch for ALL pages, dispatched by per-page classification:
-    //   - VECTOR pages → extract_draw_commands so thumbnails + main view hit
-    //     the JS-replay cache instead of falling back to the Rust thumbnail
-    //     path (which skips text operators and produces blank/colored
-    //     placeholder thumbnails on text-heavy pages).
-    //   - TILE pages → render_pdf_page at scale 1.0 so the Rust pixmap cache
-    //     is warm. Without this, the FIRST time the user navigates to a
-    //     tile-classified page (NKD1a pages 2-7, huge construction drawings)
-    //     they wait 600-2500 ms for PDFium to walk all vector commands and
-    //     produce the bitmap. With warm pixmap cache the navigation is
-    //     ~150 ms total.
-    //
-    // Both go through the analyze cache (already populated by
-    // analyze_page_type_batch earlier in loadPDF), so the per-page analyze
-    // invoke is microseconds. Concurrency=2 keeps interactive renders
-    // responsive.
-    if (filePath && _rustPad) {
-      (async () => {
-        try {
-          const vr = await import('./vector-renderer.js');
-          const pbc = await import('./page-bitmap-cache.js');
-          const numPages = doc.pdfDoc?.numPages || 0;
-          if (numPages <= 0) return;
-
-          let nextPage = 1;
-          const CONCURRENCY = 2;
-          let warmedVector = 0;
-          let warmedTile = 0;
-
-          const worker = async () => {
-            while (true) {
-              if (isClosed()) return;
-              const p = nextPage++;
-              if (p > numPages) return;
-
-              try {
-                const pageType = await invoke('analyze_page_type', {
-                  path: filePath, pageIndex: p - 1,
-                });
-                if (isClosed()) return;
-
-                if (pageType === 'vector') {
-                  if (vr.hasCachedCommands(filePath, p, 0)) continue;
-                  const cmdData = await invoke('extract_draw_commands', {
-                    path: filePath, pageIndex: p - 1, rotation: 0,
-                  });
-                  if (isClosed()) return;
-                  const cmdBytes = cmdData instanceof Uint8Array
-                    ? cmdData : new Uint8Array(cmdData);
-                  vr.cacheCommands(filePath, p, cmdBytes, 0);
-                  await vr.prepareImages(filePath, p, 0);
-                  warmedVector++;
-                } else {
-                  // TILE page — DELIBERATELY no prefetch.
-                  //
-                  // We tried prefetching tile-page bitmaps at scale=0.125 in
-                  // v1.55/v1.56 (~1.5 s per huge construction-PDF page). It
-                  // gave a blurry fallback bitmap that the orchestrator's
-                  // getBestAvailableBitmap surfaced on first navigation, but:
-                  //   - PDFium serializes via global mutex, so the prefetch
-                  //     blocked the thumbnail-processor's render_thumbnail
-                  //     calls for 6+ pages × ~1.5 s = 9-20 s. User reported
-                  //     thumbnails "weer trager".
-                  //   - The orchestrator's exact-bucket render still ran
-                  //     after the fallback paint (~2.7 s for NKD1a fit-zoom),
-                  //     so the user still waited for the crisp upgrade.
-                  //   - Net win was only the brief "blurry instead of blank"
-                  //     first paint — not worth the thumbnail regression.
-                  //
-                  // Better: let thumbnails own PDFium during cold-open. The
-                  // first nav to a tile page pays the ~2.7 s cold-render
-                  // cost ONCE; subsequent navigations hit the Rust pixmap
-                  // cache and are ~150 ms. Multi-process PDFium (v1.58+)
-                  // is the real fix for cold-render latency on huge pages.
-                  warmedTile++; // counted as "decided not to warm" for diagnostics
-                }
-              } catch (e) {
-                // One bad page shouldn't kill prefetch — just log and move on
-                console.warn(`[PERF-BG] prefetch failed page ${p}:`, e?.message ?? e);
-              }
-
-              // Yield between pages so we don't starve interactive renders
-              await new Promise(r => setTimeout(r, 0));
-            }
-          };
-
-          const workers = [];
-          for (let i = 0; i < CONCURRENCY; i++) workers.push(worker());
-          await Promise.all(workers);
-          console.log(`[PERF-BG] prefetch complete (${numPages} pages, vector=${warmedVector}, tile=${warmedTile})`);
-        } catch (e) {
-          console.warn('[PERF-BG] prefetch error:', e);
-        }
-      })();
-    }
 
   } catch (error) {
     // Suppress errors from document being closed during background loading
     if (isClosed()) return;
     console.error('Error loading PDF:', error);
     if (isActive()) {
-      showMessage(i18next.t('failedToLoadPdf', { error: foutBericht(error) }));
+      // Een openfout zegt zelf welk pad, welke stap en wat te doen (#1005).
+      if (error instanceof OpenBestandFout) showMessage(error.message, i18next.t('openFile.title'));
+      else showMessage(i18next.t('failedToLoadPdf', { error: foutBericht(error) }));
     }
   } finally {
     doc._isLoading = false;
@@ -969,21 +952,18 @@ export async function openPDFFile() {
     // dialog's starting folder. The Windows Shell caches recently-visited
     // folders, so this is materially faster than letting the OS fall back
     // to its built-in default (Documents or the install dir on cold start).
+    // A Save As that came after it wins: the dialog starts where the user
+    // last opened or saved (#1245, core/dialog-folder.js).
     let defaultPath;
     try {
-      const recents = getRecentFiles();
-      if (recents.length > 0) {
-        recents.sort((a, b) => b.timestamp - a.timestamp);
-        const last = recents[0].path;
-        // Strip the filename so the dialog opens IN that folder.
-        const i = Math.max(last.lastIndexOf('\\'), last.lastIndexOf('/'));
-        if (i > 0) defaultPath = last.slice(0, i);
-      }
-    } catch { /* recents is best-effort */ }
+      const { openStartFolder, readLastSaveFolder } = await import('../core/dialog-folder.js');
+      defaultPath = openStartFolder(getRecentFiles(), readLastSaveFolder());
+    } catch { /* the start folder is best-effort */ }
 
     // Allow selecting multiple PDFs at once; each opens in its own tab.
     // CAD-tekeningen mogen ook: die gaan via het importvenster (#400).
-    const result = await openFileDialog(['pdf', 'dwg', 'dxf', ...AFBEELDING_EXTENSIES], { defaultPath, multiple: true });
+    // DWF/DWFx-tekeningen worden bij het openen een PDF (#1367).
+    const result = await openFileDialog(['pdf', 'dwg', 'dxf', 'dwfx', 'dwf', ...AFBEELDING_EXTENSIES], { defaultPath, multiple: true });
     if (result) {
       // Tauri returns an array with { multiple: true }; the invoke-fallback
       // still returns a single string — normalize to an array of paths.
@@ -992,6 +972,12 @@ export async function openPDFFile() {
       // The last selected file ends up as the active tab — same behaviour as
       // opening files one after another by hand.
       for (const path of paths) {
+        // Een DWF/DWFx wordt een nieuw PDF-document (#1367).
+        const dwf = await import('./dwfx/dwf-openen.js');
+        if (dwf.isDwfBestand(path)) {
+          await dwf.openDwfBestand(path);
+          continue;
+        }
         // Een CAD-tekening is geen PDF: die gaat via het importvenster (#400).
         const { openAlsCadTekening } = await import('./cad-import.js');
         if (await openAlsCadTekening(path)) continue;
@@ -1051,7 +1037,6 @@ export async function createDocFromTemplate(templatePath, titleBlockPath = null)
     await loadPDF(tempPath, index, typedArray);
     if (doc) doc.fileName = displayName;
     markDocumentModified();
-    try { await fitPage(); } catch (e) { console.warn('[template-pdf] fitPage failed:', e); }
     updateWindowTitle();
   } catch (e) {
     console.error('[template-pdf] failed:', e);
@@ -1070,19 +1055,29 @@ export async function createDocFromTemplate(templatePath, titleBlockPath = null)
 //   * the tab shows an Untitled display name instead of the temp filename;
 //   * `isUntitled` routes Save → Save-As and deletes the temp file once the
 //     user picks a real location (or closes the tab).
-export async function createBlankPDF(widthPt, heightPt, numPages) {
+//
+// `fileName` names the new tab instead of "Untitled N": a drawing converted
+// on open (DWFx, #1367) keeps its own name. Returns true when the document
+// opened, false when it failed (the user already saw the message).
+export async function createBlankPDF(widthPt, heightPt, numPages, bytes = null, { fileName = null } = {}) {
   try {
     showLoading('Creating document...');
 
-    // Build the blank PDF bytes
-    const pdfDocLib = await PDFDocument.create();
-    for (let i = 0; i < numPages; i++) {
-      pdfDocLib.addPage([widthPt, heightPt]);
+    // Build the blank PDF bytes, unless the caller already made the document
+    // (a frame from the company house style, pdf/huisstijl-kaders.js): that
+    // takes the same route as a blank sheet, in the browser too.
+    let typedArray;
+    if (bytes) {
+      typedArray = new Uint8Array(bytes);
+    } else {
+      const pdfDocLib = await PDFDocument.create();
+      for (let i = 0; i < numPages; i++) {
+        pdfDocLib.addPage([widthPt, heightPt]);
+      }
+      typedArray = new Uint8Array(await pdfDocLib.save());
     }
-    const pdfBytes = await pdfDocLib.save();
-    const typedArray = new Uint8Array(pdfBytes);
 
-    const displayName = getNextUntitledName();
+    const displayName = fileName || getNextUntitledName();
 
     // ─── Desktop: temp file + the normal open flow ───────────────────────
     if (isTauri() && window.__TAURI__?.path && window.__TAURI__?.fs) {
@@ -1105,9 +1100,8 @@ export async function createBlankPDF(widthPt, heightPt, numPages) {
       if (doc) doc.fileName = displayName;
       // Mark as modified so Ctrl+S triggers Save As right away
       markDocumentModified();
-      try { await fitPage(); } catch (e) { console.warn('[blank-pdf] fitPage failed:', e); }
       updateWindowTitle();
-      return;
+      return true;
     }
 
     // ─── Browser fallback: in-memory document (no filesystem available) ──
@@ -1143,6 +1137,15 @@ export async function createBlankPDF(widthPt, heightPt, numPages) {
     doc.selectedAnnotations = [];
     doc.currentPage = 1;
 
+    // Een zelf gemaakt leeg document heeft geen annotaties om te laden: alle
+    // pagina's zijn meteen gereed. Zonder dit bleef de markering uit in de
+    // doorlopende weergave (alleen renderPage zette haar), en weigerde de
+    // saver het document zodra er iets op getekend was. Een meegegeven
+    // sjabloon (`bytes`) kan wel annotaties hebben: dat krijgt de markering
+    // pas als ze echt geladen zijn (hieronder), anders zou de saver ze bij
+    // het opslaan weglaten.
+    if (!bytes) markAllAnnotationPagesLoaded(numPages, doc);
+
     // Show PDF container, hide placeholder
     const placeholder = document.getElementById('placeholder');
     const pdfContainer = document.getElementById('pdf-container');
@@ -1152,26 +1155,31 @@ export async function createBlankPDF(widthPt, heightPt, numPages) {
     // Mark as modified so Ctrl+S will trigger Save As
     markDocumentModified();
 
-    // Manual fit: the in-memory path bypasses the viewport, so fitPage() is
-    // a no-op — compute a fit-zoom from the container directly.
-    if (pdfContainer) {
-      const r = pdfContainer.getBoundingClientRect();
-      const padding = 20; // small breathing room around the page
-      const availW = Math.max(100, r.width - padding * 2);
-      const availH = Math.max(100, r.height - padding * 2);
-      const fitScale = Math.min(availW / widthPt, availH / heightPt);
-      doc.scale = Math.max(0.05, Math.min(1.5, fitScale));
+    await setViewMode(indelingVan(doc));
+    if (bytes) {
+      // Zoals bij een geopend bestand: de annotaties van elke pagina laden;
+      // dat zet ook de markering per pagina. Mislukt het, dan blijft de
+      // markering uit en weigert de saver, in plaats van iets weg te laten.
+      try {
+        doc._annotationCompletion = loadExistingAnnotations(doc);
+        await doc._annotationCompletion;
+        const { redrawAnnotations, redrawContinuous } = await import('../annotations/rendering.js');
+        if (doc.viewMode === 'continuous') redrawContinuous();
+        else redrawAnnotations();
+      } catch (e) {
+        console.error('[createBlankPDF] annotaties van het sjabloon niet geladen:', e);
+      }
     }
-
-    await setViewMode(doc.viewMode);
     generateThumbnails();
     refreshActiveTab();
     updateAllStatus();
     updateWindowTitle();
+    return true;
 
   } catch (error) {
     console.error('Error creating blank PDF:', error);
     showMessage(i18next.t('failedToCreateDocument', { error: foutBericht(error) }));
+    return false;
   } finally {
     hideLoading();
   }
@@ -1238,6 +1246,25 @@ export async function getSharedPdfLibDoc(doc) {
   return doc._sharedPdfLibDocPromise;
 }
 
+// The worker route for stamp images of this document (stempel-beeld-rust.js),
+// made once per document; null where there is no PDFium worker or no file on
+// disk, and then PDF.js renders.
+function stempelWorkerRender(doc) {
+  if (doc._stempelWorkerRender !== undefined) return doc._stempelWorkerRender;
+  let render = null;
+  try {
+    if (isTauri() && !isMobile() && heeftRustRenderer() && originalBytesCache.has(doc.filePath)) {
+      render = createStempelRender({ invoke, pad: doc.filePath });
+    }
+  } catch { render = null; }
+  return (doc._stempelWorkerRender = render);
+}
+
+async function extractAnnotationColors(pageNum, pdfLibDoc) {
+  const colors = await import('./loader/color-extraction.js');
+  return colors.extractAnnotationColors(pageNum, pdfLibDoc);
+}
+
 // Load annotations for a single page on-demand (called when user navigates to a page)
 // If waitForColors=false, skips color extraction when pdf-lib isn't ready yet
 async function loadAnnotationsForSinglePage(doc, pageNum, waitForColors = false) {
@@ -1255,7 +1282,7 @@ async function loadAnnotationsForSinglePage(doc, pageNum, waitForColors = false)
 
   const stampAnnots = annotations.filter(a => a.subtype === 'Stamp');
   const hasSquareAnnotations = annotations.some(a => a.subtype === 'Square');
-  const needsExtraData = annotations.some(a => ['FreeText', 'Square', 'Circle', 'Line', 'PolyLine', 'Polygon', 'Ink', 'Text', 'Highlight', 'Underline', 'StrikeOut', 'Squiggly', 'Stamp', 'Caret', 'FileAttachment'].includes(a.subtype));
+  const needsExtraData = annotations.some(a => ['FreeText', 'Square', 'Circle', 'Line', 'PolyLine', 'Polygon', 'Ink', 'Text', 'Highlight', 'Underline', 'StrikeOut', 'Squiggly', 'Stamp', 'Caret', 'FileAttachment', 'Link'].includes(a.subtype));
 
   let stampImageMap = null;
   let annotColorMap = null;
@@ -1274,7 +1301,7 @@ async function loadAnnotationsForSinglePage(doc, pageNum, waitForColors = false)
       const pdfPage = await doc.pdfDoc.getPage(pageNum);
       const extractViewport = paginaViewport(pdfPage);
       stampImageMap = await extractStampImagesHybrid(
-        pdfPage, extractViewport, stampAnnots, pageNum, pdfLibDoc,
+        pdfPage, extractViewport, stampAnnots, pageNum, pdfLibDoc, stempelWorkerRender(doc),
       );
     } catch (e) {
       console.warn('[loader] hybrid stamp extraction failed:', e);
@@ -1410,7 +1437,7 @@ export async function loadExistingAnnotations(doc) {
 
       const stampAnnots = annotations.filter(a => a.subtype === 'Stamp');
       const hasSquareAnnotations = annotations.some(a => a.subtype === 'Square');
-      const needsExtraData = annotations.some(a => ['FreeText', 'Square', 'Circle', 'Line', 'PolyLine', 'Polygon', 'Ink', 'Text', 'Highlight', 'Underline', 'StrikeOut', 'Squiggly', 'Stamp', 'Caret', 'FileAttachment'].includes(a.subtype));
+      const needsExtraData = annotations.some(a => ['FreeText', 'Square', 'Circle', 'Line', 'PolyLine', 'Polygon', 'Ink', 'Text', 'Highlight', 'Underline', 'StrikeOut', 'Squiggly', 'Stamp', 'Caret', 'FileAttachment', 'Link'].includes(a.subtype));
 
       let stampImageMap = null;
       let annotColorMap = null;
@@ -1418,7 +1445,7 @@ export async function loadExistingAnnotations(doc) {
       if (stampAnnots.length > 0 || hasSquareAnnotations) {
         try {
           stampImageMap = await extractStampImagesHybrid(
-            pages[i], viewport, stampAnnots, pageNum, pdfLibDoc,
+            pages[i], viewport, stampAnnots, pageNum, pdfLibDoc, stempelWorkerRender(doc),
           );
         } catch (e) {
           console.warn('[loader] hybrid stamp extraction failed:', e);
@@ -1461,7 +1488,7 @@ export async function loadExistingAnnotations(doc) {
 
         const stampAnnots = annotations.filter(a => a.subtype === 'Stamp');
         const hasSquareAnnotations = annotations.some(a => a.subtype === 'Square');
-        const needsExtraData = annotations.some(a => ['FreeText', 'Square', 'Circle', 'Line', 'PolyLine', 'Polygon', 'Ink', 'Text', 'Highlight', 'Underline', 'StrikeOut', 'Squiggly', 'Stamp', 'Caret', 'FileAttachment'].includes(a.subtype));
+        const needsExtraData = annotations.some(a => ['FreeText', 'Square', 'Circle', 'Line', 'PolyLine', 'Polygon', 'Ink', 'Text', 'Highlight', 'Underline', 'StrikeOut', 'Squiggly', 'Stamp', 'Caret', 'FileAttachment', 'Link'].includes(a.subtype));
 
         let stampImageMap = null;
         let annotColorMap = null;
@@ -1469,7 +1496,7 @@ export async function loadExistingAnnotations(doc) {
         if (stampAnnots.length > 0 || hasSquareAnnotations) {
           try {
             stampImageMap = await extractStampImagesHybrid(
-              page, viewport, stampAnnots, pageNum, pdfLibDoc,
+              page, viewport, stampAnnots, pageNum, pdfLibDoc, stempelWorkerRender(doc),
             );
           } catch (e) {
             console.warn('[loader] hybrid stamp extraction failed:', e);

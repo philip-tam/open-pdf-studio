@@ -30,7 +30,8 @@
     "formRadio": "Kitufe cha Kuchagua cha Fomu",
     "screenshot": "Picha ya Skrini",
     "pageLabelPick": "Chagua Maandishi kwa Lebo ya Ukurasa",
-    "proofread": "Usahihishaji"
+    "proofread": "Usahihishaji",
+    "count": "Hesabu"
   },
   "toolLabel": "Zana:",
   "annotationsLabel": "Maoni:",
@@ -42,6 +43,7 @@
   "page": "Ukurasa",
   "zoomOut": "Punguza",
   "zoomIn": "Kuza",
+  "dropHereToDock": "Achia hapa ili kuambatisha kichupo",
   "noDocumentsOpen": "Hakuna hati zilizofunguliwa",
   "closeTab": "Funga",
   "openPdfFile": "Fungua faili ya PDF",
@@ -164,5 +166,18 @@
   "sharedReviewTitle": "Maelezo yanashirikiwa kupitia {{folder}}. Bofya ili kufungua ukaguzi wa pamoja.",
   "sharedReviewError": "Ukaguzi wa pamoja: folda haipatikani",
   "pdfaReadOnly": "Hati hii inafuata kiwango cha {{label}} na imefunguliwa katika hali ya kusoma tu ili kuzuia mabadiliko.",
-  "pdfaValidate": "Thibitisha"
+  "pdfaValidate": "Thibitisha",
+  "countGroupTip": "Active count group: the next marker goes into this group",
+  "pageScale": {
+    "label": "Scale:",
+    "notSet": "Not set",
+    "document": "{{scale}} (document)",
+    "calibrated": "Calibrated",
+    "titlePage": "Page {{page}} has its own scale {{scale}}. Choose a scale to change it, or Clear Page Scale to use the document scale.",
+    "titleDocument": "Page {{page}} has no scale of its own: the document scale {{scale}} applies. Choose a scale to set one for this page.",
+    "titleNone": "Page {{page}} has no scale. Choose a scale to set one for this page.",
+    "selectionHint": "Applies to the {{count}} selected pages",
+    "clear": "Clear Page Scale",
+    "calibrate": "Scale Calibration..."
+  }
 }

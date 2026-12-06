@@ -74,7 +74,14 @@
     "clearPage": "清除页面",
     "redaction": "密文",
     "note": "便签",
-    "distance": "距离"
+    "distance": "距离",
+    "link": "Link",
+    "linkTitle": "Insert a hyperlink: select text first, or drag a rectangle on the page",
+    "fontSize": "Size",
+    "fontSizeHint": "Font size of a text box or callout: select one, or choose the Text Box or Callout tool",
+    "linkMore": "More link options",
+    "batchLinks": "Batch links...",
+    "batchLinksTitle": "Create many links at once: find sheet numbers or other terms on all pages and link them to their pages"
   },
   "drawing": {
     "rebarSeriesTitle": "绘制钢筋组（带钢筋位置和 N ⌀ D 标签的线）",
@@ -211,7 +218,43 @@
     "collectionExplode": "分解",
     "stretchDragging": "拉伸：拖动 — 窗口内的角点会跟随光标",
     "selectAll": "全选",
-    "filletRadiusInvalid": "圆角：请输入大于 0 的半径，例如 10"
+    "filletRadiusInvalid": "圆角：请输入大于 0 的半径，例如 10",
+    "wallThickness": "Thickness",
+    "wallThicknessTip": "Thickness of the next wall. A sheet in feet or inches offers US sizes, a metric sheet offers millimetres.",
+    "wallLocationLine": "Location line",
+    "wallLocationLineTip": "Which line the clicks follow, seen along the drawing direction. With Left face the clicked points are the left face of the wall and the wall body lies to the right.",
+    "wallLocationCenter": "Centerline",
+    "wallLocationLeft": "Left face",
+    "wallLocationRight": "Right face",
+    "coordOrigin": "原点",
+    "wallDoor": "Door in wall",
+    "wallWindow": "Window in wall",
+    "wallOpeningHint": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = mm) + Enter",
+    "wallOpeningHintImperial": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = inches) + Enter",
+    "wallOpeningTyped": "Width: {{width}}",
+    "wallOpeningPointerDoor": "Width {{width}}: click on a wall; the door swings to the side you click",
+    "wallOpeningPointerWindow": "Width {{width}}: click on a wall",
+    "wallOpeningBadWidth": "Not a width: {{text}}. Type e.g. {{example}} and press Enter",
+    "wallOpeningNoWall": "No wall here. Click on a wall, or draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningNoWalls": "This page has no walls yet. Draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningOverlap": "Not placed: the opening would overlap another opening in this wall",
+    "wallOpeningNoFit": "Not placed: an opening of {{width}} does not fit in this wall",
+    "wallOpeningNoFitNoScale": "Not placed: {{width}} does not fit in this wall. No scale set: use {{calibrate}} on the {{tab}} tab",
+    "wallOpeningLayered": "Not placed: this wall is one layer of a layered wall",
+    "wallOpeningNoScale": "This page has no measurement scale. Set it first: {{calibrate}} on the {{tab}} tab",
+    "originHint": "原点：点击将成为 (0, 0) 的点",
+    "countGroupRename": "Rename the active group to this name",
+    "countGroupSize": "Size",
+    "countGroupDelete": "Delete group",
+    "countGroupDeleteConfirm": "Delete the group \"{{name}}\" and its {{count}} markers?",
+    "countGroupDeleteLocked": "The group \"{{name}}\" has locked markers and was not deleted.",
+    "countNew": "新计数",
+    "countNewTip": "New count: starts a new group with its own colour; numbering starts again at 1. Earlier counts keep their numbers and colour. While counting: Enter",
+    "countNewName": "计数",
+    "countNewStarted": "新计数: {{name}}",
+    "countDefaultDoors": "门",
+    "countDefaultWindows": "窗",
+    "countDefaultSockets": "插座"
   },
   "measure": {
     "viewportTitle": "设置视口比例",
@@ -367,7 +410,33 @@
     "legendOld": "仅在旧版中",
     "pair": "页面对",
     "confidence": "可信度",
-    "alignManual": "手动"
+    "alignManual": "手动",
+    "colourOverlay": "颜色",
+    "colourOverlayHint": "将两张图纸叠加显示，每张使用各自的颜色",
+    "overlayExport": {
+      "button": "Save overlay as PDF",
+      "hint": "A new PDF of the overlay as it is set up here",
+      "needOverlay": "Choose Overlay or Split line to save the overlay",
+      "current": "Current page…",
+      "all": "All compared pages ({{count}})…",
+      "saved": "Overlay saved",
+      "savedImages": "Overlay saved as page images",
+      "failed": "The overlay could not be saved",
+      "fileSuffix": "overlay"
+    },
+    "precision": "Precision",
+    "precisionHint": "Lower: only larger differences count. Higher: small differences and line edges count too.",
+    "precisionLevel": {
+      "lowest": "Lowest",
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "highest": "Highest"
+    },
+    "selectAll": "Select all",
+    "selectGroup": "Select all of this kind",
+    "selectHint": "Ctrl+click adds or removes a change, Shift+click selects a range, Ctrl+A selects all",
+    "cloudsButton": "Place clouds"
   },
   "organize": {
     "compressLabel": "压缩",
@@ -466,7 +535,9 @@
     "sameSize": "相同大小",
     "flipVertically": "垂直翻转",
     "spaceHorizontally": "水平分布",
-    "distributeCenter": "中心分布"
+    "distributeCenter": "中心分布",
+    "fitBoxToText": "Fit Box to Text",
+    "fitBoxToTextTip": "Resize the box of the selected text boxes and callouts to fit their text"
   },
   "elementVisibility": {
     "tint": "颜色",
@@ -483,7 +554,9 @@
     "empty": "此文档中没有批注。",
     "colCount": "数量",
     "colVisible": "可见",
-    "clearTint": "清除颜色"
+    "clearTint": "清除颜色",
+    "pdfContent": "PDF内容",
+    "contentEnabled": "启用显示滤镜"
   },
   "tabs": {
     "organize": "组织",
@@ -551,7 +624,8 @@
     "screenshotOptions": "截图选项",
     "region": "区域",
     "crop": "裁剪",
-    "ifcExport": "另存为 IFC 报告 (.ifcreport)"
+    "ifcExport": "另存为 IFC 报告 (.ifcreport)",
+    "rotatePages": "旋转页面"
   },
   "theme": {
     "blue": "蓝色",
@@ -608,14 +682,14 @@
     "categories": {
       "nl-ifc-bouw": "NL IFC 建筑",
       "nl-bouwplaats": "NL 施工现场",
-      "nen1414-tn": "NL NEN 1414 — 应急照明",
-      "nen1414-tr": "NL NEN 1414 — 排烟/排热",
+      "nen1414-tn": "NL NEN 1414 — 逃生路线",
+      "nen1414-tr": "NL NEN 1414 — 急救与救援",
       "nen1414-tb": "NL NEN 1414 — 消防",
       "nl-elektra": "NL 电气",
       "nl-sanitair": "NL 卫浴",
       "gdt-bewerking": "GD&T 与机械加工",
-      "nen1414-tv": "NL NEN 1414 — 通风",
-      "nen1414-tw": "NL NEN 1414 — 给水/喷淋",
+      "nen1414-tv": "NL NEN 1414 — 禁止标志",
+      "nen1414-tw": "NL NEN 1414 — 警告",
       "nen1414-td": "NL NEN 1414 — 门",
       "nen1414-tbk": "NL NEN 1414 — 灭火系统",
       "nl-keuken": "NL 厨房"
@@ -712,7 +786,8 @@
     "closePalette": "关闭工具选项板",
     "book": "书本",
     "continuous": "连续",
-    "tagsPanelTitle": "显示文档的结构标签"
+    "tagsPanelTitle": "显示文档的结构标签",
+    "drawingToolbar": "绘图工具栏"
   },
   "proofread": {
     "button": "校对模式",
@@ -815,7 +890,11 @@
     "endArrow": "结束箭头",
     "blendLabel": "混合：",
     "open": "开放",
-    "strokeOpacity": "描边不透明度"
+    "strokeOpacity": "描边不透明度",
+    "noFill": "No fill",
+    "noBorder": "No border",
+    "fontSizeLabel": "Size:",
+    "fontSizeHint": "Font size in points ({{mm}} mm on paper)"
   },
   "workspace": {
     "manage": "Save or manage workspaces...",
@@ -877,7 +956,9 @@
     "fileAssociation": "文件关联",
     "about": "关于",
     "checkForUpdates": "检查更新",
-    "extensionsTitle": "管理扩展"
+    "extensionsTitle": "管理扩展",
+    "virusWarningTitle": "Did your virus scanner give a warning? Read what to do and report it",
+    "virusWarning": "Virus scanner"
   },
   "image": {
     "brightness": "亮度",

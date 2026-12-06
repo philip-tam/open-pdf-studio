@@ -9,7 +9,9 @@
     "measureTitle": "Reale Länge",
     "measureQuestion": "Wie lang ist diese Strecke in Wirklichkeit?",
     "measuredOnPaper": "Auf Papier gemessen",
-    "computedScale": "Berechneter Maßstab"
+    "computedScale": "Berechneter Maßstab",
+    "width": "Width ({{unit}})",
+    "height": "Height ({{unit}})"
   },
   "measurements": {
     "scale": "Maßstab",
@@ -46,7 +48,9 @@
     "statusSetBy": "Festgelegt von {{author}} am {{date}}",
     "layer": "Ebene",
     "layerMarkupGroup": "Markierungsebenen",
-    "layerDocumentGroup": "Dokumentebenen"
+    "layerDocumentGroup": "Dokumentebenen",
+    "statusHistory": "Prüfverlauf:",
+    "statusHistoryStep": "{{status}} von {{author}} am {{date}}"
   },
   "colorNone": "Keine",
   "moreColors": "Weitere Farben...",
@@ -71,6 +75,10 @@
     "fillOpacity": "Deckkraft der Füllung",
     "strokeOpacity": "Deckkraft der Kontur",
     "borderStyle": "Rahmenstil",
+    "borderEffect": "Randeffekt",
+    "borderEffectNone": "Keiner",
+    "borderEffectCloud": "Wolke",
+    "cloudArcSize": "Bogengröße",
     "cross": "Kreuz",
     "crossHint": "Zeichnet ein Kreuz in das Rechteck, den Kreis oder die Ellipse (z.B. eine Aussparung)",
     "lineContinue": "Fortsetzen (verbundene Linien)",
@@ -180,6 +188,8 @@
     "leaderDottedDot": "Dotted line with dot"
   },
   "stylePresets": {
+    "stylePainter": "Formatpinsel",
+    "stylePainterHint": "Bewegen Sie den Zeiger über Anmerkungen, um das kopierte Format anzuwenden. Esc oder Rechtsklick beendet den Formatpinsel.",
     "label": "Linienstil",
     "applyPlaceholder": "Stil anwenden…",
     "noPresets": "Keine gespeicherten Stile",
@@ -259,6 +269,7 @@
     "title": "Titel",
     "author": "Autor",
     "subject": "Betreff",
+    "keywords": "Schlüsselwörter",
     "creator": "Ersteller",
     "producer": "Produzent",
     "pdfVersion": "PDF-Version",
@@ -329,7 +340,8 @@
     "redaction": "Schwärzung",
     "scaleBar": "Maßstabsleiste",
     "parametricSymbol": "Parametrisches Symbol",
-    "fileAttachment": "Dateianhang"
+    "fileAttachment": "Dateianhang",
+    "link": "Link"
   },
   "leftPanel": {
     "togglePanel": "Seitenleiste ein-/ausblenden",
@@ -446,11 +458,13 @@
     "portfolio": "PDF-Portfolio",
     "recognizeForm": "Formularfelder erkennen",
     "toolSets": "Werkzeugsätze",
+    "stamps": "Stempel",
     "layersSetDefault": "Als Standard festlegen",
     "layersSetDefaultTitle": "Die aktuelle Sichtbarkeit der Ebenen als Standardzustand des Dokuments speichern. Sie wird beim nächsten Speichern in die Datei geschrieben.",
     "layersDefaultPending": "Wird beim Speichern zum Standard",
     "layerLocked": "Gesperrte Ebene: kann nicht ein- oder ausgeschaltet werden",
-    "layerRadioGroup": "Auswahlgruppe: Wenn diese Ebene eingeschaltet wird, werden die anderen Ebenen der Gruppe ausgeschaltet"
+    "layerRadioGroup": "Auswahlgruppe: Wenn diese Ebene eingeschaltet wird, werden die anderen Ebenen der Gruppe ausgeschaltet",
+    "thumbnailColumns": "Miniaturspalten"
   },
   "scaleBar": {
     "title": "Maßstabsleiste",
@@ -467,6 +481,9 @@
     "scaleAuto": "Dokumentmaßstab",
     "scaleTooltip": "Maßstab für diese Anmerkung überschreiben (Einheiten pro Punkt). Leer lassen, um den Dokument-/Bereichsmaßstab zu verwenden.",
     "unit": "Einheit",
+    "areaUnit": "Area unit",
+    "areaUnitAuto": "Follows scale",
+    "areaUnitTooltip": "Unit in which the area is shown, such as acres or hectares. Lengths and edge lengths keep the unit of the scale.",
     "precision": "Genauigkeit (Dezimalstellen)",
     "dimType": "Typ",
     "dimTypeCustom": "Benutzerdefiniert",
@@ -488,7 +505,9 @@
     "depthNone": "Keine",
     "depthTooltip": "Wandhöhe, Bodendicke usw. in der Einheit der Messung. Länge × Tiefe ergibt eine Fläche, Fläche × Tiefe ein Volumen.",
     "surface": "Fläche",
-    "volume": "Volumen"
+    "volume": "Volumen",
+    "noScaleHint": "This document has no scale yet: the value is not the real size.",
+    "noScaleCalibrate": "Set scale (Calibrate)…"
   },
   "schedules": {
     "title": "Listen",
@@ -511,7 +530,18 @@
     },
     "preview": "Vorschau",
     "exportCsv": "CSV exportieren",
-    "workbookBindings": "Tabellenverknüpfungen"
+    "workbookBindings": "Tabellenverknüpfungen",
+    "importTags": "Merkmale aus CSV importieren",
+    "importTagsTitle": "Merkmale importieren",
+    "importTagsDone": "Merkmale bei {{count}} Markierungen aktualisiert.",
+    "importTagsNone": "Keine Merkmale geändert: Die Datei entspricht der Zeichnung.",
+    "importTagsNotFound": "{{count}} Zeilen verweisen auf Markierungen, die nicht mehr in diesem Dokument sind.",
+    "importTagsLocked": "{{count}} Markierungen sind gesperrt und wurden nicht geändert.",
+    "importTagsUnknownCount": "Unbekannte Zählkategorien (nicht angewendet): {{names}}",
+    "importTagsNoId": "Diese Datei hat keine ID-Spalte. Exportieren Sie die Aufstellung zuerst als CSV, bearbeiten Sie sie und importieren Sie diese Datei.",
+    "importTagsNoColumns": "Die Datei hat keine Merkmalspalte, die diese Aufstellung übernehmen kann (Label, IFC-Kategorie, Ort, Zählkategorie).",
+    "importTagsEmpty": "Die Datei ist leer.",
+    "importTagsRead": "Die Datei konnte nicht gelesen werden."
   },
   "wizard": {
     "title": "Listen-Assistent",
@@ -584,7 +614,109 @@
   "wall": {
     "joinAtStart": "Am Anfang verbinden",
     "joinAtEnd": "Am Ende verbinden",
-    "joinHint": "Aus: Dieses Wandende wird nie auf Gehrung gestoßen, als T angeschlossen oder an einer anderen Wand gestutzt; es behält einen stumpfen Abschluss dort, wo es gezeichnet ist."
+    "joinHint": "Aus: Dieses Wandende wird nie auf Gehrung gestoßen, als T angeschlossen oder an einer anderen Wand gestutzt; es behält einen stumpfen Abschluss dort, wo es gezeichnet ist.",
+    "title": "Wall",
+    "thickness": "Thickness (mm)",
+    "thicknessPreset": "Standard thickness",
+    "thicknessCustom": "Custom",
+    "kinds": {
+      "partition": "partition",
+      "cmu": "CMU"
+    },
+    "material": "Material",
+    "insulationMaterial": "Insulation material",
+    "materials": {
+      "nen47-metselwerk-baksteen": "Brickwork",
+      "nen47-metselwerk-kunststeen": "Sand-lime brick",
+      "nen47-beton-prefab": "Precast concrete",
+      "nen47-beton-gewapend": "Concrete (reinforced)",
+      "isolatie": "Insulation",
+      "none": "No hatch"
+    },
+    "insulation": {
+      "steenwol": "Stone wool",
+      "glaswol": "Glass wool"
+    }
+  },
+  "betonbalk": {
+    "title": "Concrete beam",
+    "profile": "Profile (w×h)",
+    "custom": "Custom…",
+    "width": "Width (mm)",
+    "height": "Height (mm)",
+    "lineStyle": "Line style",
+    "lineSolid": "Solid",
+    "lineDashed": "Dashed (above the view plane)",
+    "showCentreline": "Show centreline",
+    "showTag": "Show tag",
+    "tagText": "Tag text"
+  },
+  "systeemraster": {
+    "title": "System",
+    "systemType": "System type",
+    "manageTypes": "Manage types…",
+    "stripWidthType": "Strip width (mm) — type",
+    "cellXType": "Cell size X (mm) — type",
+    "cellYType": "Cell size Y (mm) — type",
+    "tileWidth": "Tile width (mm)",
+    "tileHeight": "Tile height (mm)",
+    "unconfirmed": "unconfirmed",
+    "addOpening": "Add opening",
+    "edgeProfile": "Edge profile",
+    "edgeProfileType": "Edge profile — type",
+    "edgeProfileSegment": "Edge profile (this segment)",
+    "edgeFromType": "(from type: {{value}})",
+    "edge": {
+      "geen": "None",
+      "hoeklijn": "Angle trim",
+      "schaduwvoeg": "Shadow gap"
+    },
+    "gridAngle": "Grid angle (°)",
+    "centreGrid": "Centre grid",
+    "equalizeX": "Equalize X (edge pieces left = right)",
+    "equalizeY": "Equalize Y (edge pieces top = bottom)",
+    "edgeCondition": "Edge condition",
+    "edgeShowCut": "Show cut tiles",
+    "edgeEnforceMin": "Enforce minimum edge size",
+    "minEdge": "Minimum edge size (mm)",
+    "partPanel": "Part: panel ({{ix}},{{iy}})",
+    "partEdge": "Part: edge segment {{n}}",
+    "partStrip": "Part: strip #{{n}}",
+    "partOpening": "Part: opening",
+    "partLine": "Part: grid line {{direction}} #{{n}}",
+    "vertical": "vertical",
+    "horizontal": "horizontal",
+    "panelType": "Panel type",
+    "componentOption": "Component: {{name}}",
+    "otherComponent": "Other component…",
+    "size": "Size",
+    "deleteToTile": "(Delete = back to tile)",
+    "length": "Length",
+    "strip": "Strip",
+    "stripWidth": "Width: {{mm}} mm",
+    "stripFitting": "(fitting strip)",
+    "stripLength": "Length: {{mm}} mm",
+    "stripPosition": "Position: {{mm}} mm from the edge",
+    "openingSize": "Opening size (mm)",
+    "widthLetter": "W",
+    "heightLetter": "H",
+    "openingPosition": "Position (mm, from top left)",
+    "regime": "Regime",
+    "regimeSmall": "Small (plain hole)",
+    "regimeTrimmer": "Trimmer bar",
+    "regimeHeavy": "Reinforced edge line",
+    "deleteRemovesOpening": "Delete removes the opening",
+    "gridLine": "Grid line",
+    "lineDirection": "Direction: {{value}}",
+    "lineIndex": "Index: {{n}}",
+    "linePosition": "Position: {{mm}} mm from the origin",
+    "edgePieces": "Edge pieces",
+    "edgeUnconfirmed": "unconfirmed (the type is missing a size)",
+    "edgeLeft": "Left: {{value}}",
+    "edgeRight": "Right: {{value}}",
+    "edgeTop": "Top: {{value}}",
+    "edgeBottom": "Bottom: {{value}}",
+    "fullTile": "— (full tile)"
   },
   "tekeninstellingen": {
     "title": "Zeichnungseinstellungen",
@@ -697,6 +829,7 @@
       "height": "Höhe",
       "location": "Standort",
       "locationSource": "Standortquelle",
+      "layer": "Ebene",
       "rebarMark": "Positionsnummer",
       "rebarDiameter": "Ø",
       "rebarShape": "Biegeform",
@@ -745,7 +878,9 @@
       "scheduleTable": "Mengentabelle",
       "builtinText": "Text",
       "rebarPosition": "Bewehrungsstab"
-    }
+    },
+    "configImportFailed": "Die Mengeneinstellungen konnten nicht importiert werden. Wählen Sie eine gültige unterstützte Konfigurationsdatei.",
+    "configExportFailed": "Die Mengeneinstellungen konnten nicht exportiert werden."
   },
   "parametricSymbol": {
     "defaultTitle": "Parametrisches Symbol",
@@ -882,7 +1017,9 @@
     "errorFileTooLarge": "Die Datei ist zu groß für einen Werkzeugsatz.",
     "errorFileInvalid": "Diese Datei ist kein gültiger Werkzeugsatz.",
     "errorFileNewer": "Dieser Werkzeugsatz wurde mit einer neueren Version von Open PDF Studio erstellt. Aktualisieren Sie die App, um ihn zu importieren.",
-    "damagedStatus": "Die gespeicherten Werkzeugsätze konnten nicht gelesen werden. Die beschädigte Datei wurde als „{{name}}“ aufbewahrt."
+    "damagedStatus": "Die gespeicherten Werkzeugsätze konnten nicht gelesen werden. Die beschädigte Datei wurde als „{{name}}“ aufbewahrt.",
+    "errorXfdfInvalid": "Diese Datei ist keine lesbare XFDF-Datei.",
+    "errorXfdfNoTools": "Die XFDF-Datei enthält keine Markierungen, die zu Werkzeugen werden können (Linien, Pfeile, Rechtecke, Ellipsen, Polygone, Polylinien, Wolken oder Messungen)."
   },
   "styleTypeNames": {
     "filledArea": {
@@ -964,10 +1101,39 @@
     "total": "In dieser Gruppe",
     "pieces": "{{count}} Stk.",
     "color": "Gruppenfarbe",
-    "name": "Gruppenname"
+    "name": "Gruppenname",
+    "size": "Markierungsgröße"
   },
   "sectionOrder": {
     "reset": "Abschnittsreihenfolge zurücksetzen",
     "dragHint": "Klicken zum Ein- oder Ausklappen. Ziehen, um den Abschnitt zu verschieben (oder Alt+Pfeil auf/ab)."
+  },
+  "linePatterns": {
+    "fence-circle": "Zaun (Kreis)",
+    "fence-square": "Zaun (Quadrat)",
+    "gas": "Gas",
+    "hot-water": "Warmwasser",
+    "zigzag": "Zickzack",
+    "insulation": "Dämmung",
+    "double": "Doppellinie",
+    "tracks": "Gleise",
+    "road": "Straße"
+  },
+  "toolSetsBulk": {
+    "exportAll": "Export all tool sets to one file...",
+    "nothingToExport": "There are no tool sets to export.",
+    "exportedStatus": "Tool sets exported: {{count}}",
+    "nothingImported": "No tool sets were imported.",
+    "conflictMessage": "Of the {{total}} tool sets, {{count}} already exist under the same name:",
+    "conflictMore": "and {{count}} more",
+    "conflictSkip": "Keep the existing tool sets (these are not imported)",
+    "conflictOverwrite": "Replace the existing tool sets",
+    "conflictKeepBoth": "Keep both (the imported ones get a new name)",
+    "importedSummary": "Tool sets imported: {{count}} (tools: {{items}})",
+    "replacedSummary": "Existing tool sets replaced: {{count}}",
+    "keptSummary": "Already existed and kept as they were: {{count}}",
+    "skippedItemsSummary": "Tools of a type this version does not know, skipped: {{count}}",
+    "notAddedSummary": "Not added: {{names}}",
+    "failedFiles": "Files that could not be imported:"
   }
 }

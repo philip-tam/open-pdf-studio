@@ -4,6 +4,8 @@
   "open": "Buka",
   "save": "Simpan",
   "saveAs": "Simpan Sebagai...",
+  "saveSuperCloud": "Save in the SuperCloud",
+  "comingSoon": "Coming soon",
   "print": "Cetak",
   "import": "Import",
   "export": "Eksport",
@@ -12,6 +14,7 @@
   "preferences": "Keutamaan",
   "about": "Perihal",
   "exit": "Keluar",
+  "closeAll": "Tutup semua",
   "aboutPanel": {
     "title": "Perihal",
     "appName": "PT PDF Studio",
@@ -37,7 +40,23 @@
     "loading": "Memuatkan nota...",
     "error": "Tidak dapat memuatkan nota keluaran",
     "empty": "Tiada nota keluaran baharu",
-    "noDutchFallback": "Belum ada nota bahasa Belanda untuk keluaran ini — memaparkan bahasa Inggeris."
+    "noDutchFallback": "Belum ada nota bahasa Belanda untuk keluaran ini — memaparkan bahasa Inggeris.",
+    "noNotes": "No release notes were published for this version.",
+    "needsConnection": "Release notes need an internet connection.",
+    "olderNeedConnection": "Older release notes need an internet connection.",
+    "showOlder": "Show older versions",
+    "loadingOlder": "Loading older versions...",
+    "showFullNotes": "Show the full notes",
+    "newBadge": "New",
+    "notInstalled": "Not installed yet",
+    "statReleaseOne": "1 release",
+    "statReleases": "{{n}} releases",
+    "statItemOne": "1 improvement or fix",
+    "statItems": "{{n}} improvements and fixes",
+    "statAddedOne": "1 new or improved",
+    "statAdded": "{{n}} new or improved",
+    "statFixOne": "1 fix",
+    "statFixes": "{{n}} fixes"
   },
   "openPanel": {
     "title": "Buka",
@@ -252,5 +271,7 @@
   "sheetLinks": "Pautan antara helaian",
   "approvalRouting": "Penghalaan kelulusan",
   "sharedReview": "Semakan bersama",
-  "pdfa": "PDF/A..."
+  "pdfa": "PDF/A...",
+  "exportProfile": "Export profile...",
+  "importProfile": "Import profile..."
 }

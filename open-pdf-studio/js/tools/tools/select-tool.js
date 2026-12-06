@@ -1,6 +1,7 @@
+import { leaderNode, newLinkedLeader } from '../../annotations/linked-leaders.js';
 import { areaVertexHit, AREA_VERTEX_HIT_PX } from '../../annotations/area-vertices.js';
 import { getActiveDocument } from '../../core/state.js';
-import { heeftEigenDraaipunt } from '../../annotations/draaipunt.js';
+import { heeftEigenDraaipunt, greepOpVizier } from '../../annotations/draaipunt.js';
 import { paginaVectorNaarWeergave } from '../../pdf/weergave-ruimte.js';
 
 // Sleeprichting op het SCHERM: bij een gedraaide weergave (#200) is naar links
@@ -11,6 +12,7 @@ function kruisSelectie(state, x, y) {
 }
 import { applyToolTransform, getEffectiveScale } from '../tool-context.js';
 import { HANDLE_TYPES } from '../../core/constants.js';
+import { kanKrommen, padDeelBij } from '../../annotations/curve-shape.js';
 import { recordModify } from '../../core/undo-manager.js';
 import { tryStartInlineNumberEdit } from '../inline-number-editing.js';
 import { buildSysteemraster, subElementAt } from '../../annotations/systeemraster.js';
@@ -20,6 +22,7 @@ import { updateStatusMessage } from '../../ui/chrome/status-bar.js';
 import { gevelPreset } from '../../gevelelement/herkenning.js';
 import { onderdeelOnderPunt } from '../../gevelelement/element.js';
 import i18next from '../../i18n/config.js';
+import { doelOmschrijving } from '../../annotations/link/link-model.js';
 
 // Speling (schermpixels) om een dunne stijl van een gevelelement te raken.
 const GEVEL_RAAK_PX = 6;
@@ -67,7 +70,11 @@ export const selectTool = {
       ? areaVertexHit(selAnn, x, y, AREA_VERTEX_HIT_PX / (getEffectiveScale() || 1)) : null;
     if (areaHit && e.button === 2) return;
     if (!pdfaLocked && selAnn) {
-      const handleType = ctx.findHandleAt(x, y, selAnn);
+      let handleType = ctx.findHandleAt(x, y, selAnn);
+      // Het vizier van het draaipunt staat standaard midden op de vorm. Gewoon
+      // slepen verplaatst daar de vorm (de verplaatsgreep die eronder hoort);
+      // Alt+slepen verzet het draaipunt. Een dubbelklik blijft bij het vizier.
+      if (handleType === 'pivot' && e.detail !== 2) handleType = greepOpVizier(selAnn, e);
       // Ctrl op een verplaats-greep (midden van rechthoek/cirkel, midden van
       // een lijn) is geen verplaatsing maar een kopie: doorvallen naar de
       // Ctrl-tak bij de annotatie-klik. Op maat-grepen blijft Ctrl
@@ -141,25 +148,29 @@ export const selectTool = {
           ctx.redraw();
           return;
         }
-        // Textbox leader: + add button — append a new leader and commit undo
-        if (selAnn.type === 'textbox' && handleType === HANDLE_TYPES.LEADER_ADD) {
+        const supportsLeaders = selAnn.type === 'textbox' || selAnn.type === 'callout';
+        const canEditLeader = supportsLeaders && !selAnn.locked && e.button === 0 &&
+          selAnn.page === doc.currentPage && !isNagebootsteDubbelklik(e);
+        const branch = canEditLeader && e.shiftKey && leaderNode(selAnn, handleType);
+        // The properties panel shows the line endings of a text box only
+        // while it has a leader (#1349): after adding or removing one, show
+        // the panel for the box as it is now.
+        const toonNaLeiderWijziging = () => {
+          if ((doc.selectedAnnotations || []).length === 1) ctx.showProperties(selAnn);
+          else ctx.redraw();
+        };
+        if (canEditLeader && (handleType === HANDLE_TYPES.LEADER_ADD || branch)) {
           const before = ctx.cloneAnnotation(selAnn);
-          const bw = selAnn.width || 150;
-          const bh = selAnn.height || 50;
-          const id = Date.now().toString(36) + Math.random().toString(36).substr(2, 6);
-          const tipX = selAnn.x + bw + 80;
-          const tipY = selAnn.y + bh / 2;
-          const kneeX = selAnn.x + bw + 40;
-          const kneeY = selAnn.y + bh / 2;
-          if (!Array.isArray(selAnn.leaders)) selAnn.leaders = [];
-          selAnn.leaders.push({ id, tipX, tipY, kneeX, kneeY, ...leiderEigenschappen(leiderStijlVan(selAnn)) });
+          const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 11);
+          const leader = { ...newLinkedLeader(selAnn, id, branch ? handleType : undefined), ...leiderEigenschappen(leiderStijlVan(selAnn)) };
+          selAnn.leaders = [...(selAnn.leaders || []), leader];
           selAnn.modifiedAt = new Date().toISOString();
           recordModify(selAnn.id, before, ctx.cloneAnnotation(selAnn));
-          ctx.redraw();
+          toonNaLeiderWijziging();
           return;
         }
         // Textbox leader: × delete button — splice that leader and commit undo
-        if (selAnn.type === 'textbox' && typeof handleType === 'string' &&
+        if (canEditLeader && typeof handleType === 'string' &&
             handleType.startsWith(HANDLE_TYPES.LEADER_DELETE + '_')) {
           const leaderId = handleType.substring((HANDLE_TYPES.LEADER_DELETE + '_').length);
           const before = ctx.cloneAnnotation(selAnn);
@@ -168,7 +179,7 @@ export const selectTool = {
             selAnn.modifiedAt = new Date().toISOString();
             recordModify(selAnn.id, before, ctx.cloneAnnotation(selAnn));
           }
-          ctx.redraw();
+          toonNaLeiderWijziging();
           return;
         }
         // Dubbelklik op het draaipunt (#826): terug naar het midden.
@@ -191,6 +202,21 @@ export const selectTool = {
         if (isNagebootsteDubbelklik(e)) return;
         state.isResizing = true;
         state.activeHandle = handleType;
+        state.originalAnnotation = ctx.cloneAnnotation(selAnn);
+        return;
+      }
+    }
+
+    // Alt+slepen aan een zijde van de geselecteerde polylijn of veelhoek
+    // (#1169): de zijde buigen. Een rechte zijde wordt daarbij een kromme;
+    // zonder Alt blijft slepen aan de lijn de vorm verplaatsen.
+    if (!pdfaLocked && selAnn && e.altKey && e.button === 0 && !e.ctrlKey && !e.metaKey
+        && !selAnn.locked && !isNagebootsteDubbelklik(e)
+        && selAnn.page === doc?.currentPage && kanKrommen(selAnn)) {
+      const deel = padDeelBij(selAnn, x, y, 6 / (getEffectiveScale() || 1));
+      if (deel?.kind === 'edge') {
+        state.isResizing = true;
+        state.activeHandle = `${HANDLE_TYPES.CURVE_BEND}_${deel.edgeIndex}_${Math.round(deel.t * 10000)}`;
         state.originalAnnotation = ctx.cloneAnnotation(selAnn);
         return;
       }
@@ -511,7 +537,11 @@ export const selectTool = {
       : hoverAnnotation?.type === 'fileAttachment'
         ? [hoverAnnotation.attachment?.name, hoverAnnotation.text !== hoverAnnotation.attachment?.name ? hoverAnnotation.text : '']
           .filter(Boolean).join('\n')
-        : '';
+        // Hyperlink (#953): het doel, en hoe je hem volgt.
+        : hoverAnnotation?.type === 'link'
+          ? [doelOmschrijving(hoverAnnotation.linkTarget, (k, o) => i18next.t(k, { ns: 'dialogs', ...o })),
+            i18next.t('link.followHint', { ns: 'dialogs' })].filter(Boolean).join('\n')
+          : '';
   },
 
   // Escape: één niveau terug — sub-element → component → (dispatcher wist

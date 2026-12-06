@@ -74,7 +74,14 @@
     "clearPage": "Clear Page",
     "redaction": "Redaction",
     "note": "Note",
-    "distance": "Distance"
+    "distance": "Distance",
+    "link": "Link",
+    "linkTitle": "Insert a hyperlink: select text first, or drag a rectangle on the page",
+    "fontSize": "Size",
+    "fontSizeHint": "Font size of a text box or callout: select one, or choose the Text Box or Callout tool",
+    "linkMore": "More link options",
+    "batchLinks": "Batch links...",
+    "batchLinksTitle": "Create many links at once: find sheet numbers or other terms on all pages and link them to their pages"
   },
   "drawing": {
     "rebarSeriesTitle": "Draw a rebar series (line with bar positions and an N ⌀ D label)",
@@ -220,7 +227,44 @@
     "collectionExplode": "Explode",
     "stretchDragging": "Stretch: drag — the corners in the window follow the cursor",
     "selectAll": "Select All",
-    "filletRadiusInvalid": "Fillet: type a radius above 0, e.g. 10"
+    "filletRadiusInvalid": "Fillet: type a radius above 0, e.g. 10",
+    "cloudAttachNote": "Attach a note",
+    "wallThickness": "Thickness",
+    "wallThicknessTip": "Thickness of the next wall. A sheet in feet or inches offers US sizes, a metric sheet offers millimetres.",
+    "wallLocationLine": "Location line",
+    "wallLocationLineTip": "Which line the clicks follow, seen along the drawing direction. With Left face the clicked points are the left face of the wall and the wall body lies to the right.",
+    "wallLocationCenter": "Centerline",
+    "wallLocationLeft": "Left face",
+    "wallLocationRight": "Right face",
+    "coordOrigin": "Origin",
+    "wallDoor": "Door in wall",
+    "wallWindow": "Window in wall",
+    "wallOpeningHint": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = mm) + Enter",
+    "wallOpeningHintImperial": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = inches) + Enter",
+    "wallOpeningTyped": "Width: {{width}}",
+    "wallOpeningPointerDoor": "Width {{width}}: click on a wall; the door swings to the side you click",
+    "wallOpeningPointerWindow": "Width {{width}}: click on a wall",
+    "wallOpeningBadWidth": "Not a width: {{text}}. Type e.g. {{example}} and press Enter",
+    "wallOpeningNoWall": "No wall here. Click on a wall, or draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningNoWalls": "This page has no walls yet. Draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningOverlap": "Not placed: the opening would overlap another opening in this wall",
+    "wallOpeningNoFit": "Not placed: an opening of {{width}} does not fit in this wall",
+    "wallOpeningNoFitNoScale": "Not placed: {{width}} does not fit in this wall. No scale set: use {{calibrate}} on the {{tab}} tab",
+    "wallOpeningLayered": "Not placed: this wall is one layer of a layered wall",
+    "wallOpeningNoScale": "This page has no measurement scale. Set it first: {{calibrate}} on the {{tab}} tab",
+    "originHint": "Origin: click the point that becomes (0, 0)",
+    "countGroupRename": "Rename the active group to this name",
+    "countGroupSize": "Size",
+    "countGroupDelete": "Delete group",
+    "countGroupDeleteConfirm": "Delete the group \"{{name}}\" and its {{count}} markers?",
+    "countGroupDeleteLocked": "The group \"{{name}}\" has locked markers and was not deleted.",
+    "countNew": "New count",
+    "countNewTip": "New count: starts a new group with its own colour; numbering starts again at 1. Earlier counts keep their numbers and colour. While counting: Enter",
+    "countNewName": "Count",
+    "countNewStarted": "New count: {{name}}",
+    "countDefaultDoors": "Doors",
+    "countDefaultWindows": "Windows",
+    "countDefaultSockets": "Sockets"
   },
   "measure": {
     "viewportTitle": "Set Viewport Scale",
@@ -376,7 +420,33 @@
     "legendOld": "Only in old",
     "pair": "Pair",
     "confidence": "Confidence",
-    "alignManual": "manual"
+    "alignManual": "manual",
+    "colourOverlay": "Colours",
+    "overlayExport": {
+      "button": "Save overlay as PDF",
+      "hint": "A new PDF of the overlay as it is set up here",
+      "needOverlay": "Choose Overlay or Split line to save the overlay",
+      "current": "Current page…",
+      "all": "All compared pages ({{count}})…",
+      "saved": "Overlay saved",
+      "savedImages": "Overlay saved as page images",
+      "failed": "The overlay could not be saved",
+      "fileSuffix": "overlay"
+    },
+    "colourOverlayHint": "Show both drawings on top of each other, each in its own colour",
+    "precision": "Precision",
+    "precisionHint": "Lower: only larger differences count. Higher: small differences and line edges count too.",
+    "precisionLevel": {
+      "lowest": "Lowest",
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "highest": "Highest"
+    },
+    "selectAll": "Select all",
+    "selectGroup": "Select all of this kind",
+    "selectHint": "Ctrl+click adds or removes a change, Shift+click selects a range, Ctrl+A selects all",
+    "cloudsButton": "Place clouds"
   },
   "organize": {
     "compressLabel": "Compress",
@@ -475,7 +545,9 @@
     "sameSize": "Same Size",
     "flipVertically": "Flip Vertically",
     "spaceHorizontally": "Space Horizontally",
-    "distributeCenter": "Distribute Center"
+    "distributeCenter": "Distribute Center",
+    "fitBoxToText": "Fit Box to Text",
+    "fitBoxToTextTip": "Resize the box of the selected text boxes and callouts to fit their text"
   },
   "elementVisibility": {
     "tint": "Color",
@@ -492,7 +564,9 @@
     "empty": "No annotations in this document.",
     "colCount": "Count",
     "colVisible": "Vis.",
-    "clearTint": "Clear color"
+    "clearTint": "Clear color",
+    "pdfContent": "PDF content",
+    "contentEnabled": "Enable display filters"
   },
   "tabs": {
     "organize": "Edit & Combine PDFs",
@@ -560,7 +634,8 @@
     "screenshotOptions": "Screenshot options",
     "region": "Region",
     "crop": "Crop",
-    "ifcExport": "Save as IFC report (.ifcreport)"
+    "ifcExport": "Save as IFC report (.ifcreport)",
+    "rotatePages": "Rotate Pages"
   },
   "theme": {
     "blue": "Blue",
@@ -617,14 +692,14 @@
     "categories": {
       "nl-ifc-bouw": "NL IFC Construction",
       "nl-bouwplaats": "NL Construction Site",
-      "nen1414-tn": "NL NEN 1414 — Emergency Lighting",
-      "nen1414-tr": "NL NEN 1414 — Smoke/Heat Extraction",
+      "nen1414-tn": "NL NEN 1414 — Escape routes",
+      "nen1414-tr": "NL NEN 1414 — First aid and rescue",
       "nen1414-tb": "NL NEN 1414 — Fire Protection",
       "nl-elektra": "NL Electrical",
       "nl-sanitair": "NL Sanitary",
       "gdt-bewerking": "GD&T and machining",
-      "nen1414-tv": "NL NEN 1414 — Ventilation",
-      "nen1414-tw": "NL NEN 1414 — Water/Sprinkler",
+      "nen1414-tv": "NL NEN 1414 — Prohibition signs",
+      "nen1414-tw": "NL NEN 1414 — Warnings",
       "nen1414-td": "NL NEN 1414 — Doors",
       "nen1414-tbk": "NL NEN 1414 — Extinguishing Systems",
       "nl-keuken": "NL Kitchen"
@@ -716,12 +791,13 @@
     "navigationPanel": "Navigation Panel (F9)",
     "accessibilityCheckTitle": "Check for missing alt text and untagged content",
     "propertiesPanel": "Properties Panel (F12)",
-    "splitTitle": "Split the view into two panes on the same document",
+    "splitTitle": "Split the view into two panes: the same document twice, or another open document from the menu",
     "continuousTitle": "Continuous (coming soon)",
     "closePalette": "Close tool palette",
     "book": "Book",
     "continuous": "Continuous",
-    "tagsPanelTitle": "Show the structure tags of the document"
+    "tagsPanelTitle": "Show the structure tags of the document",
+    "drawingToolbar": "Drawing Toolbar"
   },
   "proofread": {
     "button": "Proofread",
@@ -824,7 +900,11 @@
     "endArrow": "End Arrow",
     "blendLabel": "Blend:",
     "open": "Open",
-    "strokeOpacity": "Stroke Opacity"
+    "strokeOpacity": "Stroke Opacity",
+    "noFill": "No fill",
+    "noBorder": "No border",
+    "fontSizeLabel": "Size:",
+    "fontSizeHint": "Font size in points ({{mm}} mm on paper)"
   },
   "workspace": {
     "manage": "Save or manage workspaces...",
@@ -884,7 +964,9 @@
     "settings": "Settings",
     "about": "About",
     "checkForUpdates": "Check for Updates",
-    "extensionsTitle": "Manage Extensions"
+    "extensionsTitle": "Manage Extensions",
+    "virusWarningTitle": "Did your virus scanner give a warning? Read what to do and report it",
+    "virusWarning": "Virus scanner"
   },
   "image": {
     "brightness": "Brightness",

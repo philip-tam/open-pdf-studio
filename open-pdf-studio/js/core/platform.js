@@ -54,6 +54,9 @@ export function cacheWebFile(name, data) {
 //     ai: { vraag(vraag) -> Promise<{ bericht, stop, vraag_id }> },
 //     geopend(id)          -> Promise<true>  dit document staat open
 //     melding(tekst, toon) -> Promise<true>  melding in de statusbalk van de site
+//     // optioneel: de tekeningkaders uit de huisstijl van het bedrijf, voor
+//     // Nieuw document (zie pdf/huisstijl-kaders.js)
+//     huisstijl()          -> Promise<{ merk, kaders: [...] }>
 //   };
 //
 // open() mag ook `alleenLezen: true` (of `readOnly: true`) meegeven: dan
@@ -672,7 +675,7 @@ export async function saveFileDialog(defaultPath, filters) {
     if (window.__TAURI__.dialog) {
       try {
         const result = await window.__TAURI__.dialog.save({
-          defaultPath: defaultPath,
+          defaultPath: defaultPath?.startsWith('content://') ? extractFileName(defaultPath) : defaultPath,
           filters: filters
         });
         return result;
@@ -784,7 +787,23 @@ export async function writeBinaryFileAtomic(path, data, { annulering = null } = 
     return writeBinaryFile(path, data);
   }
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+  // Android (#1260): een bestand uit de bestandskiezer of "Openen met" is een
+  // content://-URI, geen pad. Rust kan daar geen tijdelijk bestand naast maken
+  // (os error 2); alleen de fs-plugin schrijft via de ContentResolver. Dat is
+  // niet atomair en niet te annuleren, dus de annulering wordt vooraf vastgelegd.
+  if (typeof path === 'string' && path.startsWith('content://') && window.__TAURI__?.fs?.writeFile) {
+    annulering?.vastleggen?.();
+    await window.__TAURI__.fs.writeFile(path, bytes);
+    return true;
+  }
   const mobile = window.__TAURI__?.os?.type?.() === 'android';
+  if (mobile && path.startsWith('content://')) {
+    // SAF exposes a provider stream. Once opened for replacement, cancelling
+    // can no longer preserve the old contents.
+    annulering?.vastleggen?.();
+    await getTauriCore().invoke('write_android_document', { path, data: Array.from(bytes) });
+    return true;
+  }
   const headers = { 'x-opds-path': encodeURIComponent(path) };
   let afmelden = null;
   if (annulering) {
@@ -832,6 +851,22 @@ async function invokeNew(command, path, data, headers = {}) {
     throw e instanceof Error ? e : new Error(message);
   }
   return true;
+}
+
+// Bytes naar een tijdelijk PDF-bestand (afdrukken, printwachtrij); geeft het
+// pad. Rauwe body in plaats van een JSON-array met een getal per byte: dat
+// kostte ~105 ms per MB aan omzetten (#463).
+export async function writeTempPdf(data, name = null) {
+  const core = getTauriCore();
+  if (!core) throw new NietInBrowserError('write_temp_pdf');
+  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+  // Android cannot transport a raw IPC body.
+  if (window.__TAURI__?.os?.type?.() === 'android') {
+    return core.invoke('write_temp_pdf', { data: Array.from(bytes), name });
+  }
+  return core.invoke('write_temp_pdf', bytes, {
+    headers: name ? { 'x-opds-name': encodeURIComponent(name) } : {},
+  });
 }
 
 // Workflows and new-copy exports must fail on collisions, including races

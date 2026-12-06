@@ -6,8 +6,11 @@ import { meldLegeStart, WEB_SESSIE_SLEUTEL } from '../../../core/sessie-herstel.
 import { knopUitInBrowser, meldingTekst } from '../../../core/webfuncties.js';
 import { LANGUAGES } from '../../../i18n/config.js';
 import PrefSelect from './PrefSelect.jsx';
+import { normalizeStartupTool } from '../../../core/startup-tool.js';
 import { UI_SCALES, normalizeUiScale } from '../../../core/ui-scale.js';
 import LanguageSelect from './LanguageSelect.jsx';
+import UnitSystemRow from './UnitSystemRow.jsx';
+import { openDialog } from '../../stores/dialogStore.js';
 
 export default function GeneralTab(props) {
   const { t } = useTranslation('preferences');
@@ -53,6 +56,11 @@ export default function GeneralTab(props) {
           <LanguageSelect value={p.language[0]} setValue={p.language[1]} options={languageOptions} style={{ width: '220px' }} />
         </div>
       </fieldset>
+      {/* Eenheden (#1158): metrisch of voet en inch, voor de hele app. */}
+      <fieldset class="pref-fieldset">
+        <legend>{t('measurement.units')}</legend>
+        <UnitSystemRow prefs={p} id="pref-units" />
+      </fieldset>
       <fieldset class="pref-fieldset">
         <legend>{t('general.theme')}</legend>
         <div class="pref-row">
@@ -68,6 +76,14 @@ export default function GeneralTab(props) {
       </fieldset>
       <fieldset class="pref-fieldset">
         <legend>{t('general.startup')}</legend>
+        <div class="pref-row">
+          <label for="pref-startup-tool">{t('general.startupTool')}</label>
+          <select id="pref-startup-tool" value={normalizeStartupTool(p.startupTool[0]())}
+            onChange={e => p.startupTool[1](normalizeStartupTool(e.target.value))}>
+            <option value="select">{tRibbon('home.select')}</option>
+            <option value="hand">{tRibbon('home.hand')}</option>
+          </select>
+        </div>
         <div class="pref-row pref-checkbox-row">
           <label class="pref-checkbox-label">
             {/* In de browser bewaart de app geen sessie; een aanvinkbaar vakje
@@ -75,6 +91,14 @@ export default function GeneralTab(props) {
             <input type="checkbox" disabled={!isTauri()}
               checked={p.restoreLastSession[0]()} onChange={e => p.restoreLastSession[1](e.target.checked)} />
             <span>{t('general.restoreLastSession')}</span>
+          </label>
+        </div>
+        {/* Last view per file (#1245). */}
+        <div class="pref-row pref-checkbox-row">
+          <label class="pref-checkbox-label">
+            <input type="checkbox" id="pref-reopen-at-last-view"
+              checked={p.reopenAtLastView[0]()} onChange={e => p.reopenAtLastView[1](e.target.checked)} />
+            <span>{t('general.reopenAtLastView')}</span>
           </label>
         </div>
         <Show when={meldLegeStart({ inTauri: isTauri() })}>
@@ -126,6 +150,21 @@ export default function GeneralTab(props) {
         <div class="pref-row">
           <label>{t('general.defaultAuthorName')}</label>
           <input type="text" value={p.authorName[0]()} onInput={e => p.authorName[1](e.target.value)} />
+        </div>
+      </fieldset>
+      {/* User profile (#1358): all settings, tool sets, layout and shortcuts
+          in one file. The window works on the saved settings and stands on
+          its own, so it is also in the application menu. */}
+      <fieldset class="pref-fieldset">
+        <legend>{t('general.profile')}</legend>
+        <div class="pref-row" style={{ color: '#666', 'font-size': '11px' }}>{t('general.profileHint')}</div>
+        <div class="pref-row">
+          <div class="pref-inline-buttons">
+            <button type="button" class="pref-btn" id="pref-profile-export"
+              onClick={() => openDialog('profile', { mode: 'export' })}>{t('general.profileExport')}</button>
+            <button type="button" class="pref-btn" id="pref-profile-import"
+              onClick={() => openDialog('profile', { mode: 'import' })}>{t('general.profileImport')}</button>
+          </div>
         </div>
       </fieldset>
     </>

@@ -9,7 +9,9 @@
     "measureTitle": "Реальна довжина",
     "measureQuestion": "Яка реальна довжина цієї відстані?",
     "measuredOnPaper": "Виміряно на папері",
-    "computedScale": "Обчислений масштаб"
+    "computedScale": "Обчислений масштаб",
+    "width": "Width ({{unit}})",
+    "height": "Height ({{unit}})"
   },
   "measurements": {
     "scale": "Масштаб",
@@ -46,7 +48,9 @@
     "statusSetBy": "Установлено: {{author}}, {{date}}",
     "layer": "Шар",
     "layerMarkupGroup": "Шари розмітки",
-    "layerDocumentGroup": "Шари документа"
+    "layerDocumentGroup": "Шари документа",
+    "statusHistory": "Review history:",
+    "statusHistoryStep": "{{status}} by {{author}} on {{date}}"
   },
   "colorNone": "Немає",
   "moreColors": "Більше кольорів...",
@@ -73,6 +77,10 @@
     "lineWidth": "Ширина лінії",
     "borderWidth": "Ширина рамки",
     "borderStyle": "Стиль рамки",
+    "borderEffect": "Border effect",
+    "borderEffectNone": "None",
+    "borderEffectCloud": "Cloud",
+    "cloudArcSize": "Arc size",
     "cross": "Хрестик",
     "crossHint": "Малює хрест усередині прямокутника, кола чи еліпса (напр. для прорізу)",
     "lineContinue": "Продовжувати (ланцюг ліній)",
@@ -180,6 +188,8 @@
     "leaderDottedDot": "Dotted line with dot"
   },
   "stylePresets": {
+    "stylePainter": "Пензель стилю",
+    "stylePainterHint": "Наведіть вказівник на анотації, щоб застосувати скопійований стиль. Esc або права кнопка миші вимикає пензель.",
     "label": "Стиль лінії",
     "applyPlaceholder": "Застосувати стиль…",
     "noPresets": "Немає збережених стилів",
@@ -259,6 +269,7 @@
     "title": "Назва",
     "author": "Автор",
     "subject": "Тема",
+    "keywords": "Ключові слова",
     "creator": "Створювач",
     "producer": "Виробник",
     "pdfVersion": "Версія PDF",
@@ -329,7 +340,8 @@
     "redaction": "Редагування тексту",
     "scaleBar": "Масштабна лінійка",
     "parametricSymbol": "Параметричний символ",
-    "fileAttachment": "Вкладений файл"
+    "fileAttachment": "Вкладений файл",
+    "link": "Link"
   },
   "leftPanel": {
     "togglePanel": "Перемкнути панель",
@@ -446,11 +458,13 @@
     "portfolio": "PDF-портфоліо",
     "recognizeForm": "Розпізнати поля форми",
     "toolSets": "Набори інструментів",
+    "stamps": "Штампи",
     "layersSetDefault": "Зробити типовим",
     "layersSetDefaultTitle": "Зберегти поточну видимість шарів як типовий стан документа. Його буде записано у файл під час наступного збереження.",
     "layersDefaultPending": "Стане типовим під час збереження",
     "layerLocked": "Заблокований шар: його не можна ввімкнути чи вимкнути",
-    "layerRadioGroup": "Група вибору: увімкнення цього шару вимикає інші шари групи"
+    "layerRadioGroup": "Група вибору: увімкнення цього шару вимикає інші шари групи",
+    "thumbnailColumns": "Стовпці мініатюр"
   },
   "scaleBar": {
     "title": "Масштабна лінійка",
@@ -467,6 +481,9 @@
     "scaleAuto": "Масштаб документа",
     "scaleTooltip": "Перевизначити масштаб для цієї анотації (одиниць на пункт). Залиште порожнім, щоб використати масштаб документа/області.",
     "unit": "Одиниця",
+    "areaUnit": "Area unit",
+    "areaUnitAuto": "Follows scale",
+    "areaUnitTooltip": "Unit in which the area is shown, such as acres or hectares. Lengths and edge lengths keep the unit of the scale.",
     "precision": "Точність (десяткові знаки)",
     "dimType": "Тип",
     "dimTypeCustom": "Користувацький",
@@ -488,7 +505,9 @@
     "depthNone": "Немає",
     "depthTooltip": "Висота стіни, товщина перекриття тощо в одиниці вимірювання. Довжина × глибина дає площу, площа × глибина — об'єм.",
     "surface": "Площа",
-    "volume": "Об'єм"
+    "volume": "Об'єм",
+    "noScaleHint": "This document has no scale yet: the value is not the real size.",
+    "noScaleCalibrate": "Set scale (Calibrate)…"
   },
   "schedules": {
     "title": "Специфікації",
@@ -511,7 +530,18 @@
     },
     "preview": "Попередній перегляд",
     "exportCsv": "Експорт CSV",
-    "workbookBindings": "Прив’язки до таблиць"
+    "workbookBindings": "Прив’язки до таблиць",
+    "importTags": "Import tags from CSV",
+    "importTagsTitle": "Import tags",
+    "importTagsDone": "Tags updated on {{count}} markups.",
+    "importTagsNone": "No tags changed: the file matches the drawing.",
+    "importTagsNotFound": "{{count}} rows refer to markups that are no longer in this document.",
+    "importTagsLocked": "{{count}} markups are locked and were not changed.",
+    "importTagsUnknownCount": "Unknown count categories (not applied): {{names}}",
+    "importTagsNoId": "This file has no ID column. Export the schedule as CSV first, edit it and import that file.",
+    "importTagsNoColumns": "The file has no tag column this schedule can take back (Label, IFC category, Location, Count category).",
+    "importTagsEmpty": "The file is empty.",
+    "importTagsRead": "The file could not be read."
   },
   "wizard": {
     "title": "Майстер специфікацій",
@@ -584,7 +614,109 @@
   "wall": {
     "joinAtStart": "З'єднання на початку",
     "joinAtEnd": "З'єднання в кінці",
-    "joinHint": "Вимкнено: цей кінець стіни ніколи не з'єднується під кутом, Т-подібно чи з обрізанням по іншій стіні; він залишається прямим там, де намальований."
+    "joinHint": "Вимкнено: цей кінець стіни ніколи не з'єднується під кутом, Т-подібно чи з обрізанням по іншій стіні; він залишається прямим там, де намальований.",
+    "title": "Wall",
+    "thickness": "Thickness (mm)",
+    "thicknessPreset": "Standard thickness",
+    "thicknessCustom": "Custom",
+    "kinds": {
+      "partition": "partition",
+      "cmu": "CMU"
+    },
+    "material": "Material",
+    "insulationMaterial": "Insulation material",
+    "materials": {
+      "nen47-metselwerk-baksteen": "Brickwork",
+      "nen47-metselwerk-kunststeen": "Sand-lime brick",
+      "nen47-beton-prefab": "Precast concrete",
+      "nen47-beton-gewapend": "Concrete (reinforced)",
+      "isolatie": "Insulation",
+      "none": "No hatch"
+    },
+    "insulation": {
+      "steenwol": "Stone wool",
+      "glaswol": "Glass wool"
+    }
+  },
+  "betonbalk": {
+    "title": "Concrete beam",
+    "profile": "Profile (w×h)",
+    "custom": "Custom…",
+    "width": "Width (mm)",
+    "height": "Height (mm)",
+    "lineStyle": "Line style",
+    "lineSolid": "Solid",
+    "lineDashed": "Dashed (above the view plane)",
+    "showCentreline": "Show centreline",
+    "showTag": "Show tag",
+    "tagText": "Tag text"
+  },
+  "systeemraster": {
+    "title": "System",
+    "systemType": "System type",
+    "manageTypes": "Manage types…",
+    "stripWidthType": "Strip width (mm) — type",
+    "cellXType": "Cell size X (mm) — type",
+    "cellYType": "Cell size Y (mm) — type",
+    "tileWidth": "Tile width (mm)",
+    "tileHeight": "Tile height (mm)",
+    "unconfirmed": "unconfirmed",
+    "addOpening": "Add opening",
+    "edgeProfile": "Edge profile",
+    "edgeProfileType": "Edge profile — type",
+    "edgeProfileSegment": "Edge profile (this segment)",
+    "edgeFromType": "(from type: {{value}})",
+    "edge": {
+      "geen": "None",
+      "hoeklijn": "Angle trim",
+      "schaduwvoeg": "Shadow gap"
+    },
+    "gridAngle": "Grid angle (°)",
+    "centreGrid": "Centre grid",
+    "equalizeX": "Equalize X (edge pieces left = right)",
+    "equalizeY": "Equalize Y (edge pieces top = bottom)",
+    "edgeCondition": "Edge condition",
+    "edgeShowCut": "Show cut tiles",
+    "edgeEnforceMin": "Enforce minimum edge size",
+    "minEdge": "Minimum edge size (mm)",
+    "partPanel": "Part: panel ({{ix}},{{iy}})",
+    "partEdge": "Part: edge segment {{n}}",
+    "partStrip": "Part: strip #{{n}}",
+    "partOpening": "Part: opening",
+    "partLine": "Part: grid line {{direction}} #{{n}}",
+    "vertical": "vertical",
+    "horizontal": "horizontal",
+    "panelType": "Panel type",
+    "componentOption": "Component: {{name}}",
+    "otherComponent": "Other component…",
+    "size": "Size",
+    "deleteToTile": "(Delete = back to tile)",
+    "length": "Length",
+    "strip": "Strip",
+    "stripWidth": "Width: {{mm}} mm",
+    "stripFitting": "(fitting strip)",
+    "stripLength": "Length: {{mm}} mm",
+    "stripPosition": "Position: {{mm}} mm from the edge",
+    "openingSize": "Opening size (mm)",
+    "widthLetter": "W",
+    "heightLetter": "H",
+    "openingPosition": "Position (mm, from top left)",
+    "regime": "Regime",
+    "regimeSmall": "Small (plain hole)",
+    "regimeTrimmer": "Trimmer bar",
+    "regimeHeavy": "Reinforced edge line",
+    "deleteRemovesOpening": "Delete removes the opening",
+    "gridLine": "Grid line",
+    "lineDirection": "Direction: {{value}}",
+    "lineIndex": "Index: {{n}}",
+    "linePosition": "Position: {{mm}} mm from the origin",
+    "edgePieces": "Edge pieces",
+    "edgeUnconfirmed": "unconfirmed (the type is missing a size)",
+    "edgeLeft": "Left: {{value}}",
+    "edgeRight": "Right: {{value}}",
+    "edgeTop": "Top: {{value}}",
+    "edgeBottom": "Bottom: {{value}}",
+    "fullTile": "— (full tile)"
   },
   "tekeninstellingen": {
     "title": "Параметри креслення",
@@ -697,6 +829,7 @@
       "height": "Висота",
       "location": "Розташування",
       "locationSource": "Джерело розташування",
+      "layer": "Шар",
       "rebarMark": "Позиція",
       "rebarDiameter": "Ø",
       "rebarShape": "Форма гнуття",
@@ -745,7 +878,9 @@
       "scheduleTable": "Таблиця обсягів",
       "builtinText": "Текст",
       "rebarPosition": "Арматурний стрижень"
-    }
+    },
+    "configImportFailed": "Не вдалося імпортувати налаштування кількостей. Виберіть дійсний підтримуваний файл конфігурації.",
+    "configExportFailed": "Не вдалося експортувати налаштування кількостей."
   },
   "parametricSymbol": {
     "defaultTitle": "Параметричний символ",
@@ -882,7 +1017,9 @@
     "errorFileTooLarge": "Файл завеликий для набору інструментів.",
     "errorFileInvalid": "Цей файл не є дійсним набором інструментів.",
     "errorFileNewer": "Цей набір створено в новішій версії Open PDF Studio. Оновіть застосунок, щоб імпортувати його.",
-    "damagedStatus": "Не вдалося прочитати збережені набори інструментів. Пошкоджений файл збережено як «{{name}}»."
+    "damagedStatus": "Не вдалося прочитати збережені набори інструментів. Пошкоджений файл збережено як «{{name}}».",
+    "errorXfdfInvalid": "This file is not a readable XFDF file.",
+    "errorXfdfNoTools": "The XFDF file holds no markups that can become tools (lines, arrows, rectangles, ellipses, polygons, polylines, clouds or measurements)."
   },
   "styleTypeNames": {
     "filledArea": {
@@ -964,10 +1101,39 @@
     "total": "In this group",
     "pieces": "{{count}} pcs",
     "color": "Group color",
-    "name": "Group name"
+    "name": "Group name",
+    "size": "Marker size"
   },
   "sectionOrder": {
     "reset": "Reset section order",
     "dragHint": "Click to collapse or expand. Drag to move the section (or Alt+Up/Down)."
+  },
+  "linePatterns": {
+    "fence-circle": "Огорожа (коло)",
+    "fence-square": "Огорожа (квадрат)",
+    "gas": "Газ",
+    "hot-water": "Гаряча вода",
+    "zigzag": "Зигзаг",
+    "insulation": "Ізоляція",
+    "double": "Подвійна",
+    "tracks": "Рейки",
+    "road": "Дорога"
+  },
+  "toolSetsBulk": {
+    "exportAll": "Export all tool sets to one file...",
+    "nothingToExport": "There are no tool sets to export.",
+    "exportedStatus": "Tool sets exported: {{count}}",
+    "nothingImported": "No tool sets were imported.",
+    "conflictMessage": "Of the {{total}} tool sets, {{count}} already exist under the same name:",
+    "conflictMore": "and {{count}} more",
+    "conflictSkip": "Keep the existing tool sets (these are not imported)",
+    "conflictOverwrite": "Replace the existing tool sets",
+    "conflictKeepBoth": "Keep both (the imported ones get a new name)",
+    "importedSummary": "Tool sets imported: {{count}} (tools: {{items}})",
+    "replacedSummary": "Existing tool sets replaced: {{count}}",
+    "keptSummary": "Already existed and kept as they were: {{count}}",
+    "skippedItemsSummary": "Tools of a type this version does not know, skipped: {{count}}",
+    "notAddedSummary": "Not added: {{names}}",
+    "failedFiles": "Files that could not be imported:"
   }
 }

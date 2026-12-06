@@ -1,3 +1,5 @@
+import { beginCloudNote, cancelCloudNote, placeCloudNote, previewCloudNote } from '../cloud-note-placement.js';
+import { begrensBoog } from '../../annotations/wolk-boog.js';
 import { state as appState, getActiveDocument } from '../../core/state.js';
 import { applyToolTransform, getEffectiveScale } from '../tool-context.js';
 import { getAnnotationType } from '../../plugins/annotation-type-registry.js';
@@ -8,6 +10,18 @@ import {
   applyToEndpoint,
   typeLengthHasBuffer,
 } from '../type-length-input.js';
+import { hoekSnapVanaf } from '../../annotations/knoop-hoeksnap.js';
+
+// Shift while drawing (#1314): the new segment snaps to the angle steps from
+// the settings, as in the line and polygon tools. Not when the point is
+// already on an object snap, and not for a plugin tool with its own rule.
+function _hoekSnap(state, e, punten, gesnapt, x, y) {
+  const prefs = state.preferences || {};
+  if (!e?.shiftKey || gesnapt || !prefs.enableAngleSnap || !punten.length) return null;
+  const handler = getAnnotationType(state.currentTool);
+  if (handler && typeof handler.snapHook === 'function') return null;
+  return hoekSnapVanaf(punten[punten.length - 1], x, y, prefs.angleSnapDegrees);
+}
 
 // Last cursor position seen during onPointerMove — used to compute the
 // direction for an Enter-committed segment.
@@ -62,6 +76,8 @@ export const polylineTool = {
       const snap = ctx.snap(x, y, null, state.polylinePoints);
       ptX = snap.snapped ? snap.x : x;
       ptY = snap.snapped ? snap.y : y;
+      const hoek = _hoekSnap(state, e, state.polylinePoints, snap.snapped, x, y);
+      if (hoek) { ptX = hoek.x; ptY = hoek.y; }
     }
     // Plugin shift-snap: when shift held + handler exposes snapHook, snap to last vertex.
     // 5th arg = full prior-points list so the handler can compute snaps relative
@@ -119,6 +135,8 @@ export const polylineTool = {
     let snapX = snap.snapped ? snap.x : x;
     let snapY = snap.snapped ? snap.y : y;
     state.lastSnapResult = snap.snapped ? snap : null;
+    const hoek = _hoekSnap(state, e, state.polylinePoints, snap.snapped, x, y);
+    if (hoek) { snapX = hoek.x; snapY = hoek.y; }
     // Type-length lock: when buffer non-empty, constrain preview endpoint
     if (typeLengthHasBuffer()) {
       const last = state.polylinePoints[state.polylinePoints.length - 1];
@@ -229,11 +247,13 @@ export const cloudPolylineTool = {
   cursor: 'crosshair',
 
   onPointerDown(ctx, e) {
+    if (placeCloudNote(ctx, e)) return;
     const { x, y, state, canvasCtx, scale } = ctx;
     const prefs = state.preferences;
 
     // Right-click finishes
     if (e.button === 2) {
+      if (state.isDrawingCloudPolyline) state._suppressNextContextmenu = true;
       _finishCloudPolyline(ctx);
       return;
     }
@@ -246,8 +266,10 @@ export const cloudPolylineTool = {
 
     // Single click — add point (with snap)
     const snap = ctx.snap(x, y, null, state.cloudPolylinePoints);
-    const ptX = snap.snapped ? snap.x : x;
-    const ptY = snap.snapped ? snap.y : y;
+    let ptX = snap.snapped ? snap.x : x;
+    let ptY = snap.snapped ? snap.y : y;
+    const hoek = _hoekSnap(state, e, state.cloudPolylinePoints, snap.snapped, x, y);
+    if (hoek) { ptX = hoek.x; ptY = hoek.y; }
 
     // Close shape when clicking near the first point
     if (state.cloudPolylinePoints.length >= 3) {
@@ -255,12 +277,7 @@ export const cloudPolylineTool = {
       const dx = ptX - first.x;
       const dy = ptY - first.y;
       if (Math.sqrt(dx * dx + dy * dy) < 10 / scale) {
-        _createCloudPolylineAnnotation(ctx, state.cloudPolylinePoints);
-        state.cloudPolylinePoints = [];
-        state.isDrawingCloudPolyline = false;
-        ctx.redraw();
-        // Auto-reset to select tool
-        import("../../tools/manager.js").then(m => m.maybeRevertToSelect && m.maybeRevertToSelect());
+        _finishCloudPolyline(ctx);
         return;
       }
     }
@@ -275,13 +292,14 @@ export const cloudPolylineTool = {
       applyToolTransform(canvasCtx);
       canvasCtx.strokeStyle = prefs.cloudPolylineStrokeColor;
       canvasCtx.lineWidth = prefs.cloudPolylineLineWidth;
-      ctx.buildCloudPolylinePath(canvasCtx, state.cloudPolylinePoints, false);
+      ctx.buildCloudPolylinePath(canvasCtx, state.cloudPolylinePoints, false, begrensBoog(prefs.cloudArcSize) || undefined);
       canvasCtx.stroke();
       canvasCtx.restore();
     }
   },
 
   onPointerMove(ctx, e) {
+    if (previewCloudNote(ctx, e)) return;
     const { x, y, state, canvasCtx, scale } = ctx;
     if (!state.isDrawingCloudPolyline || state.cloudPolylinePoints.length === 0) {
       _drawHoverSnap(ctx, x, y);
@@ -294,6 +312,8 @@ export const cloudPolylineTool = {
     let snapY = snap.snapped ? snap.y : y;
     let nearFirst = false;
     state.lastSnapResult = snap.snapped ? snap : null;
+    const hoek = _hoekSnap(state, e, state.cloudPolylinePoints, snap.snapped, x, y);
+    if (hoek) { snapX = hoek.x; snapY = hoek.y; }
 
     // Snap to first point when near it (close shape hint)
     if (state.cloudPolylinePoints.length >= 3) {
@@ -313,7 +333,7 @@ export const cloudPolylineTool = {
     canvasCtx.strokeStyle = prefs.cloudPolylineStrokeColor;
     canvasCtx.lineWidth = prefs.cloudPolylineLineWidth;
     const previewPts = [...state.cloudPolylinePoints, { x: snapX, y: snapY }];
-    ctx.buildCloudPolylinePath(canvasCtx, previewPts, nearFirst);
+    ctx.buildCloudPolylinePath(canvasCtx, previewPts, nearFirst, begrensBoog(prefs.cloudArcSize) || undefined);
     canvasCtx.stroke();
 
     if (nearFirst) {
@@ -335,15 +355,17 @@ export const cloudPolylineTool = {
   // Escape (GitHub #273): zelfde afronding als rechtermuisklik — wolk
   // committen (≥3 punten) of annuleren.
   onEscape(ctx) {
+    if (cancelCloudNote()) return true;
     const { state } = ctx;
     if (!state.isDrawingCloudPolyline && (!state.cloudPolylinePoints || state.cloudPolylinePoints.length === 0)) {
       return false;
     }
-    _finishCloudPolyline(ctx);
+    _finishCloudPolyline(ctx, false);
     return true;
   },
 
   onDeactivate(ctx) {
+    cancelCloudNote();
     const { state } = ctx;
     if (state.isDrawingCloudPolyline) {
       state.cloudPolylinePoints = [];
@@ -424,14 +446,16 @@ function _finishPolyline(ctx) {
   }
 }
 
-function _finishCloudPolyline(ctx) {
+function _finishCloudPolyline(ctx, attach = true) {
+  let cloud;
   const { state } = ctx;
   if (state.cloudPolylinePoints.length >= 3) {
-    _createCloudPolylineAnnotation(ctx, state.cloudPolylinePoints);
+    cloud = _createCloudPolylineAnnotation(ctx, state.cloudPolylinePoints);
   }
   state.cloudPolylinePoints = [];
   state.isDrawingCloudPolyline = false;
   ctx.redraw();
+  if (attach && beginCloudNote(ctx, cloud)) return;
 
   // Auto-reset to select tool
   import("../../tools/manager.js").then(m => m.maybeRevertToSelect && m.maybeRevertToSelect());
@@ -445,7 +469,7 @@ function _createCloudPolylineAnnotation(ctx, points) {
   const ys = pts.map(p => p.y);
   const ann = ctx.createAnnotation({
     type: 'cloudPolyline',
-    page: getActiveDocument()?.currentPage || 1,
+    page: ctx.pageNum || getActiveDocument()?.currentPage || 1,
     points: pts,
     x: Math.min(...xs),
     y: Math.min(...ys),
@@ -454,11 +478,13 @@ function _createCloudPolylineAnnotation(ctx, points) {
     color: prefs.cloudPolylineStrokeColor,
     strokeColor: prefs.cloudPolylineStrokeColor,
     lineWidth: prefs.cloudPolylineLineWidth,
+    ...(begrensBoog(prefs.cloudArcSize) ? { cloudArcSize: begrensBoog(prefs.cloudArcSize) } : {}),
     opacity: (prefs.cloudPolylineOpacity || 100) / 100
   });
   const doc = getActiveDocument();
   if (doc) doc.annotations.push(ann);
   ctx.recordAdd(ann);
+  return ann;
 }
 
 function _drawHoverSnap(ctx, x, y) {

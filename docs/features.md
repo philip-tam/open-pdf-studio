@@ -9,14 +9,36 @@ app and are not available in the [browser version](https://open-pdf-studio.open-
 
 - **Text markup:** highlight, underline, strikethrough.
 - **Shapes:** rectangle, ellipse, polygon, cloud, cloud polyline, line, arrow, polyline.
+- **Curves:** polylines and polygons can have Bézier segments. Convert a straight
+  segment to a curve, bend it directly, or edit its nodes and control handles. The
+  spline tool draws a curved polyline that stays editable. Curves survive saving
+  and reopening.
+- **Revision clouds with a note:** after drawing a rectangular or freeform cloud,
+  click to place a text box on a leader; it stays attached when the cloud moves.
+  Text boxes and callouts can have a cloud border with an adjustable arc size.
+- **Callouts** with several arrows: Shift-click a bend to branch an arrow, or add
+  an independent one with the plus control. **Fit Box to Text** sizes a text box
+  to its text.
 - **Hatch fill patterns** for shape fills: cross-hatch, diagonal, dots and more.
 - **Freehand drawing:** pen tool with configurable colour, width and opacity.
 - **Text annotations:** text box, callout with leader line, sticky notes with popup editing.
 - **Stamps:** built-in stamps (Approved, Rejected, Draft, Confidential, Final and more)
   and dynamic stamps that fill in the date and the user.
+- **Hyperlinks:** create and edit links to a page, a place on a page or a web
+  address; page targets follow reordered, inserted and deleted pages.
 - **Images:** insert from a file, paste from the clipboard or drag and drop, with
   non-destructive cropping.
-- **Signatures:** draw multi-stroke signatures and keep them for reuse.
+- **Signatures:** draw multi-stroke signatures, or import a PNG or JPEG, and keep
+  them for reuse.
+- **Review status with history:** every status change (accepted, rejected,
+  completed, ...) is kept with who set it and when, shown in the properties
+  panel and saved as standard PDF status replies, one per step.
+- **Own status sets:** next to the standard review statuses a team can define
+  named status sets (name, colour and open/closed per status), pick the active
+  set and share a set as a file. The markups list has a status column, filters,
+  groups and sorts on status and has a "show only open items" button; an
+  optional coloured badge marks the status on the page. Own statuses are saved
+  as status replies under a state model named after the set.
 - **Redaction:** mark areas and apply them to remove the text, images, vector
   graphics, annotations and form fields under them from the file. Saving then
   rewrites the whole file without earlier versions.
@@ -24,7 +46,13 @@ app and are not available in the [browser version](https://open-pdf-studio.open-
 ## Measurement
 
 - Distance, area, perimeter and angle measurement.
-- Scale calibration with mm, cm, m, inches, feet and points.
+- Scale calibration with mm, cm, m, inches, feet and points, by typing a scale or
+  by drawing a line along a dimension you know (Shift keeps it straight).
+- **Imperial units:** lengths in feet, inches and fractions in every length
+  input, scales shown as 1/8" = 1'-0", US ARCH A-E1 and ANSI A-E sheets, and
+  acres and hectares for areas. Metric is the default.
+- A scale per page, set from the thumbnails or detected from the scale text on
+  the sheet, optionally within a chosen region.
 - A drawing that carries its own measuring scale (a PDF viewport with a measure
   dictionary, as CAD plots and the DWG/DXF import write it) is measured to scale
   right away, without calibrating.
@@ -33,6 +61,21 @@ app and are not available in the [browser version](https://open-pdf-studio.open-
   to recalibrate.
 - Draggable dimension text and end points with live recalculation.
 - Object snapping to end points, midpoints, centres and edges, and angle snapping.
+
+## Floor plans and construction drawings
+
+- **Walls** with a thickness and location line; corners and T-junctions
+  join, and dimensions resolve at the measured points.
+- **Doors and windows hosted in their wall:** they move with the wall, and the
+  wall opening follows when you slide them along it. On sheets in feet and
+  inches you get US plan symbols with typed opening widths, a US wall thickness
+  list, and room areas in square feet.
+- **Structural drawing:** concrete beams with profiles, labels and mitred
+  junctions, parametric panel grids, round profiles, pile-plan symbols and
+  structural schematization symbols, with IFC categories.
+- **Drawing rules** per drawing type and scale (line weights, text heights).
+- **Drawing frames and title blocks** from your house style when you start a
+  new document.
 
 ## CAD drawings (DWG and DXF) — *desktop*
 
@@ -57,7 +100,7 @@ app and are not available in the [browser version](https://open-pdf-studio.open-
 
 - The app has a built-in MCP server. It is on for a new installation and can be
   switched off under Settings > General. It listens on `127.0.0.1` only.
-- 94 public tools (`mcp-stdio/tools.json`): open and save documents, navigate,
+- 96 public tools (`mcp-stdio/tools.json`): open and save documents, navigate,
   create and edit annotations, set the measuring scale, take off quantities and
   place schedules, import and export CAD, print to a PDF file, and more.
 - `open-pdf-studio.mcpb`, attached to every release, installs the connection in
@@ -73,8 +116,42 @@ app and are not available in the [browser version](https://open-pdf-studio.open-
 
 - Make scanned pages searchable and selectable with an invisible text layer.
 - Current page or the whole document, with automatic language detection or a
-  chosen language.
+  chosen language, optionally combined with English.
+- The OCR text is searchable straight after recognition and follows rotated
+  scans. Pages whose text layer has no readable letters are recognised too.
+- Extensions can add other OCR engines; the window has an Engine choice.
 - The Android build ships without OCR.
+
+### OCR languages
+
+The app ships English and Traditional Chinese. Every other language that the
+Tesseract OCR engine supports can be added:
+
+- **From the app.** In the Recognize Text, Batch OCR or Scan window, click
+  **Add language…**, pick the language and click **Download**. The app then
+  downloads that one language file from the Tesseract project (the
+  `tessdata_fast` repository on GitHub). It downloads only when you click;
+  nothing is downloaded at start-up.
+- **By hand.** Put a `.traineddata` file from Tesseract's
+  [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) or
+  [tessdata_best](https://github.com/tesseract-ocr/tessdata_best) repository
+  in the language folder (for example `nld.traineddata` for Dutch). `best`
+  files are larger and slower but sometimes more accurate. Reopen the window
+  to see the new language.
+
+**Open language folder** in the same window shows the folder. It is:
+
+| Install | Language folder |
+|---------|-----------------|
+| Windows | `%LOCALAPPDATA%\OpenPDFStudio\tessdata` |
+| macOS | `~/Library/Application Support/OpenPDFStudio/tessdata` |
+| Linux | `~/.local/share/OpenPDFStudio/tessdata` (or `$XDG_DATA_HOME/OpenPDFStudio/tessdata`); the snap and Flatpak keep it inside their own data folder |
+| Portable (Windows zip) | `data\OpenPDFStudio\tessdata` next to `open-pdf-studio.exe` |
+
+The bundled languages are copied into this folder the first time OCR runs.
+If the folder cannot be written, OCR uses the bundled languages only and no
+language can be added. To combine languages, choose one and tick **Also
+recognize English** (for example Dutch + English).
 
 ## Digital signatures — *desktop*
 
@@ -83,6 +160,17 @@ app and are not available in the [browser version](https://open-pdf-studio.open-
 - A detail dialog shows the certificate chain and the timestamp; "show the signed
   version" opens the document as it was when signed.
 - Reads PKCS#12 and validates against the system certificate store.
+
+## Review and approval
+
+- **Approval routing:** prepare a request for review, approval or signature,
+  give each recipient a role, preview and submit it, and follow the status per
+  recipient. The status is stored with the document, and a mail draft with the
+  recipients and message can be opened.
+- **Shared reviews:** several people mark up the same document from a shared
+  folder; markups appear live, files are written safely while others read them,
+  and failed publishing is reported and retried.
+- **XFDF by author:** exchange comments per author with other markup tools.
 
 ## PDF compare
 
@@ -95,6 +183,8 @@ app and are not available in the [browser version](https://open-pdf-studio.open-
 - Manual alignment offset (dx, dy, rotation, scale) for drawings that shifted
   between revisions, and automatic alignment.
 - Page-pair navigation for multi-page documents.
+- Compare the text flow of two PDFs, and select several changes at once.
+- Recolour a drawing with a compare overlay.
 
 ## Symbol palettes
 
@@ -105,15 +195,26 @@ app and are not available in the [browser version](https://open-pdf-studio.open-
 - A symbol scale for placing, searchable and collapsible categories, groups to
   switch on or off.
 - Custom symbol groups saved with your preferences.
-- Dockable to either side of the canvas or floating.
+- Dockable to any edge of the window or floating, and resizable.
+- **Symbol search:** find every occurrence of a symbol on a drawing, exclude
+  regions such as legends and title blocks, and inspect the score of a match.
+- **Tool Sets:** keep your own sets of markups as tools, and build one from the
+  markups in an XFDF file. Export all tool sets to one file and import several
+  files at once.
 
 ## Quantities and counting
 
 - Count tool with named tally categories for counting objects on a drawing.
+- **New count** in one click, with its own colour and numbering; choose the
+  active count group, move markers between groups and see totals per group.
+- Save and load the quantities configuration as a file.
 - A live quantities schedule that adds up counts, lengths and areas, with
   grouping, sorting, filtering, subtotals and grand totals.
 - Configurable columns, formatting and table appearance.
 - Place the schedule back on the page as a table, or export it as CSV or PDF.
+- Round trip of tags: a saved schedule exports with an ID column; edit the
+  label, IFC category, location or count category in a spreadsheet and import
+  the CSV to update the markups (one undo step).
 
 ## Screenshot and cropping
 
@@ -134,7 +235,12 @@ app and are not available in the [browser version](https://open-pdf-studio.open-
 - **Straighten** a skewed scan by drawing a line along something that should be level.
 - **Shift page content** by dragging the preview or typing an offset in
   millimetres, for one page, all pages, or the odd or even pages from a chosen page.
-- Merge several PDFs into one.
+- Merge several PDFs into one, choosing the pages of each file; password-protected
+  sources can be unlocked.
+- **Resize Pages** with margins (a second set for even pages), optionally scaling
+  the content to fit.
+- Copy pages between documents from the thumbnails, and drop a PDF on the
+  thumbnails to insert it.
 - Page rotation (90, 180, 270 degrees).
 
 ## Watermarks, headers and footers
@@ -160,7 +266,9 @@ app and are not available in the [browser version](https://open-pdf-studio.open-
 - Print to scale (1:1 on the sheet), fit, shrink or a custom percentage, within
   the printable area.
 - A page perpendicular to the sheet is turned a quarter so that it fills the sheet.
-- Page range, odd or even pages, reverse order, copies and collation.
+- Page range, odd or even pages, the current view, reverse order, copies,
+  collation and duplex binding.
+- Print a selected region as vectors, at actual size across several sheets.
 - Print the document only, the markups only, or both; print as image.
 - Virtual printer installation on Windows.
 
@@ -207,7 +315,12 @@ app and are not available in the [browser version](https://open-pdf-studio.open-
 - View modes: single page, continuous, facing and book, and a split view with
   two panes.
 - Zoom: fit page, fit width, actual size, a custom percentage, and mouse-wheel
-  zoom around the cursor.
+  zoom around the cursor. The wheel scrolls or zooms as you choose, and Ctrl
+  always does the other; a touchpad pinch zooms. The Hand tool zooms with a
+  click or a dragged rectangle, and Space pans with any tool.
+- **View history:** previous and next view with Alt+Left, Alt+Right and the
+  buttons in the title bar; documents reopen at the view they were closed in.
+- Full screen as a presentation view (Ctrl+L or Alt+Enter).
 - PDF/A detection with read-only protection.
 - A left panel with thumbnails, bookmarks, annotations, attachments, signatures,
   layers, form fields, destinations, links and tags.
@@ -219,7 +332,15 @@ app and are not available in the [browser version](https://open-pdf-studio.open-
 
 ## Documents and workspace
 
-- Several PDFs in tabs.
+- Several PDFs in tabs; open the same document in more tabs.
+- **Tabs as windows** (desktop): drag a tab out into its own window or onto the
+  tab bar of another window, and copy markups between windows.
+- Split view with two documents side by side.
+- Named **workspaces** that save the panel layout; the window size and position
+  are restored.
+- Open files from SharePoint, OneDrive and network paths.
+- **File Explorer** verbs on Windows: combine selected PDFs or convert images to
+  PDF from the right-click menu.
 - Named sessions to save and restore a workspace.
 - Open a PDF from a URL.
 - Bookmarked folders for quick access, and recent files with pinning.
@@ -232,6 +353,11 @@ app and are not available in the [browser version](https://open-pdf-studio.open-
   the File menu.
 - Contextual tabs Format and Arrange appear when annotations are selected.
 - Keyboard shortcuts can be changed: [docs/keyboard-shortcuts.md](keyboard-shortcuts.md).
+- **User profile:** export preferences, all tool sets, the workspace layout,
+  shortcuts and the symbol palette to one `.opdsprofile` file and import it on
+  another computer, per part, merging or replacing. The app keeps the previous
+  profile so an import can be undone. The file format is open:
+  [docs/profiel-bestandsformaat.md](profiel-bestandsformaat.md).
 
 ## Look and language
 
@@ -244,6 +370,14 @@ app and are not available in the [browser version](https://open-pdf-studio.open-
 
 - Up to 100 steps per document, covering annotations, page operations,
   watermarks and text edits.
+
+## Extensions — *desktop*
+
+- An Extensions window with Installed, Browse and Add custom tabs; extensions
+  come from an online catalogue over HTTPS, are checked with SHA-256, and
+  available updates are shown.
+- Extensions can add OCR engines, palettes that dock on any edge, and read or
+  add PDF links and selected annotations.
 
 ## Updates — *desktop*
 

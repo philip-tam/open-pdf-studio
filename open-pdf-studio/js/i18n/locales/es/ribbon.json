@@ -67,14 +67,21 @@
     "textHighlight": "Resaltar texto",
     "undo": "Deshacer",
     "measureArea": "Medir área",
-    "rect": "Rect",
+    "rect": "Rect.",
     "snapActive": "Snap Act.",
     "clearAllAnnotations": "Borrar todas las anotaciones",
     "edit": "Editar",
     "clearPage": "Borrar página",
     "redaction": "Redacción",
     "note": "Nota",
-    "distance": "Distancia"
+    "distance": "Distancia",
+    "link": "Enlace",
+    "linkTitle": "Insertar un hipervínculo: seleccione primero el texto o arrastre un rectángulo en la página",
+    "fontSize": "Size",
+    "fontSizeHint": "Font size of a text box or callout: select one, or choose the Text Box or Callout tool",
+    "linkMore": "More link options",
+    "batchLinks": "Batch links...",
+    "batchLinksTitle": "Create many links at once: find sheet numbers or other terms on all pages and link them to their pages"
   },
   "drawing": {
     "rebarSeriesTitle": "Dibujar una serie de armaduras (línea con posiciones de barras y una etiqueta N ⌀ D)",
@@ -211,7 +218,53 @@
     "collectionExplode": "Descomponer",
     "stretchDragging": "Estirar: arrastre — las esquinas de la ventana siguen al cursor",
     "selectAll": "Seleccionar todo",
-    "filletRadiusInvalid": "Empalme: escriba un radio mayor que 0, ej. 10"
+    "filletRadiusInvalid": "Empalme: escriba un radio mayor que 0, ej. 10",
+    "wallThickness": "Espesor",
+    "wallThicknessTip": "Espesor del siguiente muro. Una hoja en pies o pulgadas ofrece medidas de EE. UU.; una hoja métrica ofrece milímetros.",
+    "wallLocationLine": "Línea de ubicación",
+    "wallLocationLineTip": "Qué línea siguen los clics, vista en la dirección de dibujo. Con Cara izquierda, los puntos en los que hace clic son la cara izquierda del muro y el cuerpo del muro queda a la derecha.",
+    "wallLocationCenter": "Eje",
+    "wallLocationLeft": "Cara izquierda",
+    "wallLocationRight": "Cara derecha",
+    "coordOrigin": "Origen",
+    "wallDoor": "Puerta en muro",
+    "wallWindow": "Ventana en muro",
+    "wallOpeningHint": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = mm) + Enter",
+    "wallOpeningHintImperial": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = inches) + Enter",
+    "wallOpeningTyped": "Width: {{width}}",
+    "wallOpeningPointerDoor": "Width {{width}}: click on a wall; the door swings to the side you click",
+    "wallOpeningPointerWindow": "Width {{width}}: click on a wall",
+    "wallOpeningBadWidth": "Not a width: {{text}}. Type e.g. {{example}} and press Enter",
+    "wallOpeningNoWall": "No wall here. Click on a wall, or draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningNoWalls": "This page has no walls yet. Draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningOverlap": "No colocada: la abertura se superpondría con otra abertura de este muro",
+    "wallOpeningNoFit": "Not placed: an opening of {{width}} does not fit in this wall",
+    "wallOpeningNoFitNoScale": "Not placed: {{width}} does not fit in this wall. No scale set: use {{calibrate}} on the {{tab}} tab",
+    "wallOpeningLayered": "No colocada: este muro es una capa de un muro multicapa",
+    "wallOpeningNoScale": "This page has no measurement scale. Set it first: {{calibrate}} on the {{tab}} tab",
+    "originHint": "Origen: haga clic en el punto que será (0, 0)",
+    "countGroupRename": "Dar este nombre al grupo activo",
+    "countGroupSize": "Tamaño",
+    "countGroupDelete": "Eliminar grupo",
+    "countGroupDeleteConfirm": "¿Eliminar el grupo \"{{name}}\" y sus {{count}} marcadores?",
+    "countGroupDeleteLocked": "El grupo \"{{name}}\" tiene marcadores bloqueados y no se ha eliminado.",
+    "countNew": "Nuevo recuento",
+    "countNewTip": "Nuevo recuento: crea un grupo nuevo con su propio color; la numeración vuelve a empezar en 1. Los recuentos anteriores conservan sus números y su color. Durante el recuento: Intro",
+    "countNewName": "Recuento",
+    "countNewStarted": "Nuevo recuento: {{name}}",
+    "countDefaultDoors": "Puertas",
+    "countDefaultWindows": "Ventanas",
+    "countDefaultSockets": "Enchufes",
+    "cloudAttachNote": "Adjuntar una nota",
+    "snapGroup": "Ajuste",
+    "snapObjectSnap": "Referencia a objetos",
+    "snapObjectSnapTip": "Interruptor general de referencia a objetos (Shift+F3). Los modos de ajuste de abajo solo se aplican mientras esté activado.",
+    "snapEndpoint": "Punto final",
+    "snapMidpoint": "Punto medio",
+    "snapVertex": "Vértice",
+    "snapStartPoint": "Punto inicial",
+    "snapCenter": "Centro",
+    "moveBasePoint": "Mover: haga clic en el punto base y luego en el destino (ambos puntos usan referencia a objetos)"
   },
   "measure": {
     "viewportTitle": "Establecer escala de la ventana gráfica",
@@ -367,7 +420,33 @@
     "legendOld": "Solo en el antiguo",
     "pair": "Par",
     "confidence": "Fiabilidad",
-    "alignManual": "manual"
+    "alignManual": "manual",
+    "colourOverlay": "Colores",
+    "colourOverlayHint": "Mostrar ambos dibujos superpuestos, cada uno en su propio color",
+    "overlayExport": {
+      "button": "Save overlay as PDF",
+      "hint": "A new PDF of the overlay as it is set up here",
+      "needOverlay": "Choose Overlay or Split line to save the overlay",
+      "current": "Current page…",
+      "all": "All compared pages ({{count}})…",
+      "saved": "Overlay saved",
+      "savedImages": "Overlay saved as page images",
+      "failed": "The overlay could not be saved",
+      "fileSuffix": "overlay"
+    },
+    "precision": "Precisión",
+    "precisionHint": "Más baja: solo cuentan las diferencias grandes. Más alta: también cuentan las diferencias pequeñas y los bordes de las líneas.",
+    "precisionLevel": {
+      "lowest": "Mínima",
+      "low": "Baja",
+      "normal": "Normal",
+      "high": "Alta",
+      "highest": "Máxima"
+    },
+    "selectAll": "Seleccionar todo",
+    "selectGroup": "Seleccionar todos de este tipo",
+    "selectHint": "Ctrl+clic añade o quita un cambio, Shift+clic selecciona un rango, Ctrl+A selecciona todo",
+    "cloudsButton": "Colocar nubes"
   },
   "organize": {
     "compressLabel": "Comprimir",
@@ -466,7 +545,9 @@
     "sameSize": "Mismo tamaño",
     "flipVertically": "Voltear verticalmente",
     "spaceHorizontally": "Espaciar horizontalmente",
-    "distributeCenter": "Distribuir centro"
+    "distributeCenter": "Distribuir centro",
+    "fitBoxToText": "Ajustar cuadro al texto",
+    "fitBoxToTextTip": "Ajusta el cuadro de los cuadros de texto y llamadas seleccionados a su texto"
   },
   "elementVisibility": {
     "tint": "Color",
@@ -483,7 +564,9 @@
     "empty": "No hay anotaciones en este documento.",
     "colCount": "Cantidad",
     "colVisible": "Vis.",
-    "clearTint": "Quitar color"
+    "clearTint": "Quitar color",
+    "pdfContent": "Contenido PDF",
+    "contentEnabled": "Activar filtros de visualización"
   },
   "tabs": {
     "organize": "Organizar",
@@ -551,7 +634,8 @@
     "screenshotOptions": "Opciones de captura de pantalla",
     "region": "Región",
     "crop": "Recortar",
-    "ifcExport": "Guardar como informe IFC (.ifcreport)"
+    "ifcExport": "Guardar como informe IFC (.ifcreport)",
+    "rotatePages": "Girar páginas"
   },
   "theme": {
     "blue": "Azul",
@@ -608,14 +692,14 @@
     "categories": {
       "nl-ifc-bouw": "NL IFC Construcción",
       "nl-bouwplaats": "NL Obra",
-      "nen1414-tn": "NL NEN 1414 — Iluminación de emergencia",
-      "nen1414-tr": "NL NEN 1414 — Extracción de humo/calor",
+      "nen1414-tn": "NL NEN 1414 — Vías de evacuación",
+      "nen1414-tr": "NL NEN 1414 — Primeros auxilios y rescate",
       "nen1414-tb": "NL NEN 1414 — Protección contra incendios",
       "nl-elektra": "NL Electricidad",
       "nl-sanitair": "NL Sanitarios",
       "gdt-bewerking": "GD&T y mecanizado",
-      "nen1414-tv": "NL NEN 1414 — Ventilación",
-      "nen1414-tw": "NL NEN 1414 — Agua/Rociadores",
+      "nen1414-tv": "NL NEN 1414 — Señales de prohibición",
+      "nen1414-tw": "NL NEN 1414 — Advertencias",
       "nen1414-td": "NL NEN 1414 — Puertas",
       "nen1414-tbk": "NL NEN 1414 — Sistemas de extinción",
       "nl-keuken": "NL Cocina"
@@ -712,7 +796,8 @@
     "closePalette": "Cerrar la paleta de herramientas",
     "book": "Libro",
     "continuous": "Continuo",
-    "tagsPanelTitle": "Mostrar las etiquetas de estructura del documento"
+    "tagsPanelTitle": "Mostrar las etiquetas de estructura del documento",
+    "drawingToolbar": "Barra de herramientas de dibujo"
   },
   "proofread": {
     "button": "Revisar",
@@ -815,7 +900,11 @@
     "endArrow": "Flecha de fin",
     "blendLabel": "Mezcla:",
     "open": "Abierto",
-    "strokeOpacity": "Opacidad del trazo"
+    "strokeOpacity": "Opacidad del trazo",
+    "noFill": "No fill",
+    "noBorder": "No border",
+    "fontSizeLabel": "Size:",
+    "fontSizeHint": "Font size in points ({{mm}} mm on paper)"
   },
   "workspace": {
     "manage": "Guardar o administrar espacios de trabajo...",
@@ -877,7 +966,9 @@
     "fileAssociation": "Asociación de archivos",
     "about": "Acerca de",
     "checkForUpdates": "Buscar actualizaciones",
-    "extensionsTitle": "Gestionar extensiones"
+    "extensionsTitle": "Gestionar extensiones",
+    "virusWarningTitle": "¿Su antivirus mostró una advertencia? Lea qué hacer e infórmela",
+    "virusWarning": "Antivirus"
   },
   "image": {
     "brightness": "Brillo",

@@ -18,6 +18,9 @@
  *   - `.` is the decimal separator (locale-agnostic, v1)
  *   - `,` is ALWAYS a field separator, never a decimal
  *   - leading `-` permitted on either field of relative/polar/absolute
+ *   - a length may also be typed in feet and inches, whatever the unit of the
+ *     scale: `12'`, `6"`, `12'-6 3/8"`, `12' 6"`, `6 3/8"`, `1.5'` (#1145);
+ *     it is converted to the scale unit (core/voet-inch.js)
  *
  * Backward compatibility:
  *   - public API (enter/exit/setStart/clear/applyToEndpoint/consumeKey) unchanged
@@ -30,16 +33,31 @@
  *   - absolute mode interprets `=X,Y` as raw app-coords (already pixels) so it
  *     bypasses the unit conversion
  *
+ * A tool that reads the typed text itself (the width of a door or window,
+ * with a unit: `72cm`, #1363) sets a reader after entering the mode
+ * (setTypeLengthReader). The buffer is then one field of free text: the
+ * reader says which keys it takes and what the text means, a comma is a
+ * decimal sign, and Enter hands any typed text to the tool.
+ *
+ * A tool may also put a short note under the field at the pointer
+ * (setTypeLengthNote): what to do next, or why a click did nothing. The
+ * status bar shows one clipped line far from the pointer; the note is where
+ * the user is looking.
+ *
  * SolidJS signals exposed for HUD overlay:
  *   typeLengthBuffer()  — raw buffer string
  *   typeLengthCursor()  — last-seen cursor in viewport coords
- *   typeLengthFormat()  — parsed format kind: 'length'|'cartesian'|'polar'|'absolute'|'invalid'|'empty'
+ *   typeLengthFormat()  — parsed format kind: 'length'|'cartesian'|'polar'|'absolute'|'invalid'|'empty',
+ *                         or 'custom' for text a reader understands
+ *   typeLengthLabel()   — with a reader: what the typed text will be read as
+ *   typeLengthNote()    — { text, warn } under the field, or null
  */
 
 import { createSignal } from 'solid-js';
 import { getMeasureScale } from '../annotations/measurement.js';
 import { getActiveDocument } from '../core/state.js';
 import { parseCoordBuffer, beperkEindpunt } from './coord-invoer.js';
+import { magVoetInchTeken } from './voet-inch-toets.js';
 
 export { parseCoordBuffer };
 
@@ -51,11 +69,29 @@ const [_format, _setFormat] = createSignal('empty');
 // 'end' = the field at the end of the buffer (default), 'dist' = the distance
 // before '<'. Tab (cycleTypeLengthField) switches between them.
 const [_focus, _setFocus] = createSignal('end');
+// With a reader: the typed text as the tool will read it ("Width: 720 mm").
+const [_label, _setLabel] = createSignal('');
 
 export const typeLengthBuffer = _buffer;
 export const typeLengthCursor = _cursorScreen;
 export const typeLengthFormat = _format;
 export const typeLengthFocus = _focus;
+export const typeLengthLabel = _label;
+
+// A note of the active tool under the field: { text, warn } or null.
+const [_note, _setNote] = createSignal(null);
+export const typeLengthNote = _note;
+
+/**
+ * Show a note under the field at the pointer, or take it away (empty text).
+ * Entering or leaving the mode takes it away as well.
+ * @param {string} [text]
+ * @param {{warn?: boolean}} [options]  warn: something did not work
+ */
+export function setTypeLengthNote(text, { warn = false } = {}) {
+  const t = typeof text === 'string' ? text.trim() : '';
+  _setNote(t ? { text: t, warn: warn === true } : null);
+}
 
 // ── Internal mode state ────────────────────────────────────────────────────
 // `active` is een signal zodat de HUD-knop ook zichtbaar wordt zodra een
@@ -65,6 +101,8 @@ const [_active, _setActive] = createSignal(false);
 const _mode = {
   startX: 0,
   startY: 0,
+  // { acceptsKey(buffer, key) -> boolean, read(buffer) -> { valid, label } }
+  reader: null,
 };
 
 /** Returns true if a tool has called enterTypeLengthMode and not yet exited. */
@@ -86,9 +124,25 @@ export function enterTypeLengthMode(startX, startY) {
   _setActive(true);
   _mode.startX = startX;
   _mode.startY = startY;
+  _mode.reader = null;
   _setBuffer('');
   _setFormat('empty');
   _setFocus('end');
+  _setLabel('');
+  _setNote(null);
+}
+
+/**
+ * Let the active tool read the typed text itself (see the top of this file).
+ * Call it after enterTypeLengthMode; entering or leaving the mode drops the
+ * reader again, so no other tool inherits it.
+ * @param {{acceptsKey: (buffer: string, key: string) => boolean,
+ *   read: (buffer: string) => {valid: boolean, label?: string}} | null} reader
+ */
+export function setTypeLengthReader(reader) {
+  _mode.reader = reader && typeof reader.acceptsKey === 'function' && typeof reader.read === 'function'
+    ? reader : null;
+  _reparse();
 }
 
 /** Deactivate (called from tool onDeactivate or after final commit). */
@@ -96,9 +150,12 @@ export function exitTypeLengthMode() {
   _setActive(false);
   _mode.startX = 0;
   _mode.startY = 0;
+  _mode.reader = null;
   _setBuffer('');
   _setFormat('empty');
   _setFocus('end');
+  _setLabel('');
+  _setNote(null);
 }
 
 /** Clear only the buffer but keep the mode active. */
@@ -106,6 +163,7 @@ export function clearTypeLengthBuffer() {
   _setBuffer('');
   _setFormat('empty');
   _setFocus('end');
+  _setLabel('');
 }
 
 /** Update startX/Y for tools that move along (e.g. polyline next segment). */
@@ -115,6 +173,7 @@ export function setTypeLengthStart(x, y) {
   _setBuffer('');
   _setFormat('empty');
   _setFocus('end');
+  _setLabel('');
 }
 
 /** Called from the canvas pointermove so the HUD can follow the cursor. */
@@ -125,9 +184,36 @@ export function setTypeLengthCursorScreen(clientX, clientY) {
 // ── Parsing ────────────────────────────────────────────────────────────────
 // parseCoordBuffer woont in coord-invoer.js (pure, getest).
 
+/** The measure scale at the anchor: { pixelsPerUnit, unit }. */
+function _schaal() {
+  return getMeasureScale(getActiveDocument()?.currentPage, _mode.startX, _mode.startY);
+}
+
+/** The unit typed lengths are in (the scale at the anchor point). */
+export function typeLengthUnit() {
+  try { return _schaal().unit || 'mm'; } catch { return 'mm'; }
+}
+
+/** The typed buffer, parsed; feet-inch lengths converted to the scale unit. */
+export function parseTypeLengthBuffer() {
+  return parseCoordBuffer(_buffer(), typeLengthUnit());
+}
+
 function _reparse() {
-  const r = parseCoordBuffer(_buffer());
-  _setFormat(r.kind);
+  if (_mode.reader) {
+    const buf = _buffer();
+    const r = buf.length ? _mode.reader.read(buf) : null;
+    _setFormat(!r ? 'empty' : (r.valid ? 'custom' : 'invalid'));
+    _setLabel(r?.valid ? String(r.label ?? '') : '');
+    return;
+  }
+  _setLabel('');
+  _setFormat(parseTypeLengthBuffer().kind);
+}
+
+/** The field being typed: the text after the last separator. */
+function _laatsteVeld(buf) {
+  return buf.slice(Math.max(buf.lastIndexOf(','), buf.lastIndexOf('<'), buf.lastIndexOf('=')) + 1);
 }
 
 // ── Key consumption ────────────────────────────────────────────────────────
@@ -143,6 +229,9 @@ function _reparse() {
  */
 export function consumeKey(key) {
   if (!_active()) return { handled: false };
+
+  // The tool reads the text itself: one field, no coordinate formats.
+  if (_mode.reader) return _consumeWithReader(key);
 
   // Editing the DISTANCE of a polar entry after Tab moved the focus there.
   if (_focus() === 'dist' && _buffer().includes('<')) {
@@ -190,6 +279,14 @@ export function consumeKey(key) {
     _reparse();
     return { handled: true, committed: false };
   }
+  // Feet and inches: ' " / and a space, and the '-' of 12'-6" (#1145). Not
+  // in the angle of a polar entry or in an absolute coordinate.
+  if (!_buffer().includes('<') && !_buffer().startsWith('=')
+      && magVoetInchTeken(_laatsteVeld(_buffer()), key)) {
+    _setBuffer(_buffer() + key);
+    _reparse();
+    return { handled: true, committed: false };
+  }
   if (key === '-') {
     // Allow '-' at start of buffer or right after a separator (',' '<' '=')
     const buf = _buffer();
@@ -213,7 +310,7 @@ export function consumeKey(key) {
     return { handled: true, committed: false };
   }
   if (key === 'Enter') {
-    const r = parseCoordBuffer(_buffer());
+    const r = parseTypeLengthBuffer();
     if (r.kind === 'invalid' || r.kind === 'empty') return { handled: false };
     // Length-only must have a > 0 to be meaningful (kept from original behaviour)
     if (r.kind === 'length' && (r.a == null || r.a <= 0)) return { handled: false };
@@ -229,6 +326,37 @@ export function consumeKey(key) {
   return { handled: false };
 }
 
+// Keys while a reader is set. Enter hands any typed text to the tool, which
+// reports what it cannot read; a key the reader does not take is left to the
+// app, as with the coordinate formats.
+function _consumeWithReader(key) {
+  const buf = _buffer();
+  if (key === 'Backspace') {
+    if (buf.length === 0) return { handled: false };
+    _setBuffer(buf.slice(0, -1));
+    _reparse();
+    return { handled: true, committed: false };
+  }
+  if (key === 'Enter') {
+    if (buf.length === 0) return { handled: false };
+    return { handled: true, committed: true, length: null };
+  }
+  if (key === 'Escape') {
+    if (buf.length === 0) return { handled: false };
+    clearTypeLengthBuffer();
+    return { handled: true, aborted: true };
+  }
+  if (key === 'Tab') {
+    return buf.length === 0 ? { handled: false } : { handled: true, committed: false };
+  }
+  if (typeof key === 'string' && key.length === 1 && _mode.reader.acceptsKey(buf, key)) {
+    _setBuffer(buf + key);
+    _reparse();
+    return { handled: true, committed: false };
+  }
+  return { handled: false };
+}
+
 // Keys typed while the distance field of "d<θ" has the focus. Returns null
 // for keys that behave as usual (Enter, Escape, Tab, unrelated keys).
 function _consumeInDistanceField(key) {
@@ -237,6 +365,7 @@ function _consumeInDistanceField(key) {
   const left = buf.slice(0, i), right = buf.slice(i);
   const set = (l) => { _setBuffer(l + right); _reparse(); return { handled: true, committed: false }; };
   if (/^[0-9]$/.test(key) || key === '.') return set(left + key);
+  if (magVoetInchTeken(left, key)) return set(left + key);
   if (key === '-') return left.length === 0 ? set('-') : { handled: true, committed: false };
   if (key === 'Backspace') return set(left.slice(0, -1));
   if (key === ',' || key === '<' || key === '=') return { handled: true, committed: false };
@@ -250,8 +379,8 @@ function _consumeInDistanceField(key) {
  * Returns true when the key was used.
  */
 export function cycleTypeLengthField() {
-  if (!_active()) return false;
-  const r = parseCoordBuffer(_buffer());
+  if (!_active() || _mode.reader) return false;
+  const r = parseTypeLengthBuffer();
   if (r.kind === 'length' && r.a != null) {
     _setBuffer(_buffer() + '<');
     _reparse();
@@ -281,6 +410,7 @@ export function applyToEndpoint(startX, startY, cursorX, cursorY) {
   // scale/unit, not the document/global scale. getMeasureScale prioritises
   // the innermost region containing the point.
   const _page = getActiveDocument()?.currentPage;
-  const pxPerUnit = getMeasureScale(_page, startX, startY).pixelsPerUnit || 1;
-  return beperkEindpunt(parseCoordBuffer(_buffer()), startX, startY, cursorX, cursorY, pxPerUnit);
+  const schaal = getMeasureScale(_page, startX, startY);
+  const pxPerUnit = schaal.pixelsPerUnit || 1;
+  return beperkEindpunt(parseCoordBuffer(_buffer(), schaal.unit), startX, startY, cursorX, cursorY, pxPerUnit);
 }

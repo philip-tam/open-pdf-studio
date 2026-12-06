@@ -1,13 +1,26 @@
 import { readRenderDiagnostics, subscribeRenderDiagnostics } from '../../pdf/render-diagnostics.js';
-import { Show, createSignal, onCleanup, onMount } from 'solid-js';
+import { sneltoetsVoor } from '../stores/keybindingStore.js';
+import { actualSizeIcon, fitPageIcon, fitWidthIcon } from '../data/ribbonIcons.js';
+import { account, heeftAccount, openAccountVenster } from '../stores/accountStore.js';
+import { korteNaam } from '../../account/account-model.js';
+import { toggleFullscreen } from '../../ui/chrome/fullscreen.js';
+import { isFullscreen } from '../stores/ribbonStore.js';
+import { Show, For, createSignal, onCleanup, onMount } from 'solid-js';
 import { watchState, onWatchState } from '../../workflows/watch-status.js';
 import { reviewStatus, onReviewStatus } from '../../review/shared-review-status.js';
 import { state, getActiveDocument } from '../../core/state.js';
+import { rotateLeftIcon, rotateRightIcon } from '../data/ribbonIcons.js';
 import { labelVan, heeftEigenLabel } from '../../pdf/pagina-labels.js';
 import { useTranslation, localizeNumber, language } from '../../i18n/useTranslation.js';
 import { isTauri } from '../../core/platform.js';
 import { mcpIndicator, mcpSignaalInfo, startMcpSignaal } from '../stores/mcpSignaalStore.js';
 import { mcpTooltip } from '../../core/mcp-signaal.js';
+import { activeCountCategory } from '../stores/countStore.js';
+import { selectedPages } from '../stores/panels/thumbnailStore.js';
+import {
+  schaalVanPagina, schaalWeergave, statusSchaalOpties, doelPaginas, besluitStatusSchaal,
+  KEUZE_HUIDIG, KEUZE_WIS, KEUZE_KALIBREER,
+} from '../../pdf/pagina-schaal-statusbalk.js';
 
 // All page navigation goes through goToPage() so the side effects
 // (active thumbnail update, hide properties, fire events) happen in one
@@ -93,6 +106,16 @@ async function handleZoomIn() {
   zoomIn();
 }
 
+// 100% en passend, binnen handbereik in de statusbalk (#1311).
+const metToets = (label, id) => { const k = sneltoetsVoor(id); return k ? `${label} (${k})` : label; };
+
+async function zoomStand(welke) {
+  const r = await import('../../pdf/renderer.js');
+  if (welke === 'actual') await r.actualSize();
+  else if (welke === 'width') await r.fitWidth();
+  else await r.fitPage();
+}
+
 async function handleZoomOut() {
   const { zoomOut } = await import('../../pdf/renderer.js');
   zoomOut();
@@ -171,8 +194,88 @@ function McpSignaal(props) {
   );
 }
 
+// Paginaschaal van de huidige pagina (#1325): toont de schaal van het blad
+// (of de documentschaal, of "Niet ingesteld") en zet er een standaardschaal
+// op via dezelfde weg als de miniaturen (zetPaginaSchalen: een undo-stap, in
+// het bestand bewaard, het schaallabel op de miniatuur volgt). Met meerdere
+// geselecteerde miniaturen waar de huidige pagina bij hoort: de hele selectie,
+// zoals Enter in de schaalbewerker van een miniatuur.
+function PaginaSchaalVeld(props) {
+  const t = props.t;
+  const doc = () => state.documents[state.activeDocumentIndex];
+  const pagina = () => doc()?.currentPage || 1;
+  const stand = () => schaalVanPagina(doc(), pagina());
+  const opties = () => { state.preferences?.scaleUnitSystem; return statusSchaalOpties(stand()); };
+  const waarde = () => (stand().bron === 'page' ? stand().ratio : KEUZE_HUIDIG);
+  const doel = () => doelPaginas({ pageNum: pagina(), selectie: selectedPages(), numPages: doc()?.pdfDoc?.numPages || 0 });
+  const huidigLabel = () => {
+    const s = stand();
+    if (s.bron !== 'document') return t('pageScale.notSet');
+    return t('pageScale.document', { scale: s.ratio ? schaalWeergave(s) : t('pageScale.calibrated') });
+  };
+  const titel = () => {
+    const s = stand();
+    const basis = s.bron === 'page' ? t('pageScale.titlePage', { page: pagina(), scale: s.ratio })
+      : s.bron === 'document' ? t('pageScale.titleDocument', { page: pagina(), scale: s.ratio || t('pageScale.calibrated') })
+        : t('pageScale.titleNone', { page: pagina() });
+    return doel().length > 1 ? `${basis} ${t('pageScale.selectionHint', { count: doel().length })}` : basis;
+  };
+  const kies = async (e) => {
+    const el = e.currentTarget;
+    const d = doc();
+    const besluit = besluitStatusSchaal({
+      keuze: el.value,
+      pageNum: pagina(),
+      selectie: selectedPages(),
+      schalen: d?.pageScales || null,
+      numPages: d?.pdfDoc?.numPages || 0,
+    });
+    // De lijst toont altijd de schaal van de pagina, ook na een actie-item.
+    el.value = waarde();
+    if (besluit.actie === 'kalibreer') {
+      const { openDialog } = await import('../stores/dialogStore.js');
+      openDialog('calibration', { referencePixelLength: null });
+    } else if (besluit.actie === 'zet' && d?.pdfDoc) {
+      const { zetPaginaSchalen } = await import('../../pdf/pagina-schalen-app.js');
+      zetPaginaSchalen(d, besluit.paginas, besluit.ratio, besluit.unit);
+    }
+    if (el.isConnected) el.value = waarde();
+  };
+  return (
+    <div class="status-item status-page-scale" id="status-page-scale" title={titel()}>
+      <span class="status-item-label">{t('pageScale.label')}</span>
+      <select class="status-scale-select" id="status-scale-select" tabIndex={-1}
+        classList={{ 'status-scale-own': stand().bron === 'page', 'status-scale-none': !stand().bron }}
+        aria-label={t('pageScale.label')} onChange={kies}>
+        <Show when={stand().bron !== 'page'}>
+          <option value={KEUZE_HUIDIG} selected={waarde() === KEUZE_HUIDIG}>{huidigLabel()}</option>
+        </Show>
+        <Show when={doel().length > 1}>
+          <option disabled value="__selection">{t('pageScale.selectionHint', { count: doel().length })}</option>
+        </Show>
+        <For each={opties()}>
+          {(o) => <option value={o.value} selected={o.value === waarde()}>{o.label}</option>}
+        </For>
+        <option disabled value="__separator">{'─'.repeat(8)}</option>
+        <option value={KEUZE_WIS} disabled={!doel().some((p) => doc()?.pageScales?.[p])}>{t('pageScale.clear')}</option>
+        <option value={KEUZE_KALIBREER}>{t('pageScale.calibrate')}</option>
+      </select>
+    </div>
+  );
+}
+
 export default function StatusBar() {
   const { t } = useTranslation('statusbar');
+  const { t: tRibbon } = useTranslation('ribbon');
+  const { t: tCommon } = useTranslation('common');
+  // Pagina draaien: dezelfde actie als de knoppen op het lint (Start).
+  const draai = async (graden) => {
+    // PDF/A opent alleen-lezen: dan blijft de pagina zoals hij is.
+    const { isPdfAReadOnly } = await import('../../pdf/loader.js');
+    if (isPdfAReadOnly()) return;
+    const { draaiVanafKnop } = await import('../../pdf/pagina-draaien.js');
+    draaiVanafKnop(graden);
+  };
   const [diagnosticTick, setDiagnosticTick] = createSignal(0);
   onCleanup(subscribeRenderDiagnostics(() => setDiagnosticTick(n => n + 1)));
   const findings = () => {
@@ -201,10 +304,14 @@ export default function StatusBar() {
   const review = () => { reviewTick(); return reviewStatus(state.documents[state.activeDocumentIndex]?.filePath); };
 
   const toolName = () => {
+    if (state.currentTool === 'stylePainter') return t('properties:stylePresets.stylePainter');
     const key = `tools.${state.currentTool}`;
     const translated = t(key);
     return translated !== key ? translated : state.currentTool;
   };
+  // Met het telgereedschap: de actieve telgroep, met haar kleur (#1004), zodat
+  // je ziet in welke telling de volgende markering komt.
+  const telGroep = () => (state.currentTool === 'count' ? activeCountCategory() : null);
   const currentPage = () => {
     const doc = state.documents[state.activeDocumentIndex];
     return doc ? doc.currentPage : 1;
@@ -252,6 +359,12 @@ export default function StatusBar() {
         <div class="status-item">
           <span class="status-item-label">{t('toolLabel')}</span>
           <span class="status-item-value">{toolName()}</span>
+          <Show when={telGroep()}>
+            <span class="status-count-group" id="status-count-group" title={t('countGroupTip')}>
+              <span class="status-count-swatch" style={{ background: telGroep().color }}></span>
+              <span class="status-item-value">{telGroep().name}</span>
+            </span>
+          </Show>
         </div>
         <div class="status-separator"></div>
         <div class="status-item">
@@ -293,6 +406,9 @@ export default function StatusBar() {
             </svg>
           </button>
 
+          {/* Schaal van de huidige pagina (#1325), naast de paginanavigatie. */}
+          <PaginaSchaalVeld t={t} />
+
           {/* Paginaweergave-modi (issue #164) — enkel / doorlopend / twee
               pagina's doorlopend (boek) / twee pagina's naast elkaar
               (facing, niet-doorlopend). Reflecteren doc.viewMode +
@@ -330,6 +446,41 @@ export default function StatusBar() {
             </button>
           </div>
 
+          {/* Pagina linksom/rechtsom draaien, naast de weergavekeuze: wordt
+              vaak gebruikt en hoort binnen handbereik. */}
+          <div class="status-viewmode-controls status-rotate-controls">
+            <button class="status-nav-btn" id="status-rotate-left" tabIndex={-1} title={tRibbon('home.rotateLeft')} aria-label={tRibbon('home.rotateLeft')} onClick={() => draai(-90)} innerHTML={rotateLeftIcon} />
+            <button class="status-nav-btn" id="status-rotate-right" tabIndex={-1} title={tRibbon('home.rotateRight')} aria-label={tRibbon('home.rotateRight')} onClick={() => draai(90)} innerHTML={rotateRightIcon} />
+          </div>
+
+          {/* The OpenAEC account: the same window as the title bar button opens. */}
+          <Show when={heeftAccount()}>
+            <button class="status-nav-btn status-item status-account" id="status-account" tabIndex={-1}
+              onClick={openAccountVenster}
+              title={tCommon('account.title')}>
+              {account().signedIn
+                ? tCommon('account.statusSignedIn', { name: korteNaam(account()) })
+                : tCommon('account.statusSignedOut')}
+            </button>
+          </Show>
+
+          {/* Volledig scherm binnen handbereik (#1310); F11 doet hetzelfde. */}
+          <div class="status-viewmode-controls status-fullscreen-controls">
+            <button class="status-nav-btn" id="status-fullscreen" tabIndex={-1} classList={{ active: isFullscreen() }}
+              title={`${tRibbon('view.fullscreen')} (F11)`} aria-label={tRibbon('view.fullscreen')} onClick={() => toggleFullscreen()}>
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
+              </svg>
+            </button>
+          </div>
+
+          {/* 100%, pagina passend en breedte passend (#1311); de sneltoetsen in de titel. */}
+          <div class="status-viewmode-controls status-zoom-fit-controls">
+            <button class="status-nav-btn" id="status-zoom-actual" tabIndex={-1} title={metToets(tRibbon('home.actualSizeLabel', { defaultValue: '100%' }), 'view.actualSize')} aria-label={tRibbon('home.actualSize')} onClick={() => zoomStand('actual')} innerHTML={actualSizeIcon} />
+            <button class="status-nav-btn" id="status-zoom-fit-page" tabIndex={-1} title={metToets(tRibbon('home.fitPageLabel'), 'view.fitPage')} aria-label={tRibbon('home.fitPageLabel')} onClick={() => zoomStand('page')} innerHTML={fitPageIcon} />
+            <button class="status-nav-btn" id="status-zoom-fit-width" tabIndex={-1} title={metToets(tRibbon('home.fitWidth'), 'view.fitWidth')} aria-label={tRibbon('home.fitWidth')} onClick={() => zoomStand('width')} innerHTML={fitWidthIcon} />
+          </div>
+
           <div class="status-zoom-controls">
             <button class="status-nav-btn" tabIndex={-1} title={t('zoomOut')} onClick={handleZoomOut}>
               <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -363,6 +514,12 @@ export default function StatusBar() {
         <Show when={findings().length > 0}>
           <button class="status-nav-btn status-item status-render-findings" tabIndex={-1} onClick={showFinding} title={t('renderDiagnostics.title')}>
             {t('renderDiagnostics.count', { count: findings().length })}
+          </button>
+        </Show>
+        <Show when={getActiveDocument()?.centralReview}>
+          <button class="status-view-rotation status-watch" classList={{ 'status-watch-error': !!getActiveDocument()?.centralReview?.error }}
+            onClick={async () => { const { openDialog } = await import('../stores/dialogStore.js'); openDialog('central-review'); }}>
+            {t('dialogs:centralReview.liveTitle')}: {t(`dialogs:centralReview.${!getActiveDocument()?.centralReview?.connected ? 'liveDisconnected' : getActiveDocument()?.centralReview?.error ? 'liveError' : getActiveDocument()?.centralReview?.pending ? 'livePending' : 'liveConnected'}`)}
           </button>
         </Show>
         <Show when={review()}>

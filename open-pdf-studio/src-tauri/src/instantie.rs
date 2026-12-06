@@ -39,6 +39,72 @@ pub fn slaat_single_instance_over(args: &[String], opds_detached: Option<&str>) 
     is_nieuwe_instantie(args) || opds_detached == Some("1")
 }
 
+/// Pure regel: wachten tot de hoofdinstantie bestanden kan ontvangen.
+///
+/// De single-instance-plugin maakt in de hoofdinstantie eerst een mutex en
+/// daarna een verborgen venster dat de bestanden van een volgende start
+/// ontvangt. Een start die de mutex al ziet maar het venster nog niet vindt,
+/// gaat als eigen app verder. Dat gebeurt als de Verkenner meerdere bestanden
+/// tegelijk opent: de processen starten even snel op en controleren op
+/// hetzelfde moment. Wacht daarom zolang de mutex er is tot het venster er
+/// ook is, met een grens. Geeft `true` als er een venster is om naar door te
+/// sturen; `false` als er geen hoofdinstantie is of het venster uitbleef.
+pub fn wacht_op_ontvanger(
+    mut mutex_bestaat: impl FnMut() -> bool,
+    mut venster_gevonden: impl FnMut() -> bool,
+    mut wacht: impl FnMut(),
+    pogingen: u32,
+) -> bool {
+    if !mutex_bestaat() {
+        return false;
+    }
+    for _ in 0..pogingen {
+        if venster_gevonden() {
+            return true;
+        }
+        wacht();
+    }
+    venster_gevonden()
+}
+
+/// Windows: wacht vóór het opbouwen van de app tot een draaiende hoofdinstantie
+/// haar ontvangstvenster heeft (zie `wacht_op_ontvanger`). De namen volgen de
+/// plugin (tauri-plugin-single-instance, zonder de semver-optie):
+/// `<identifier>-sim` (mutex), `-sic` (vensterklasse) en `-siw` (venstertitel).
+#[cfg(target_os = "windows")]
+pub fn wacht_op_hoofdinstantie(identifier: &str) {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::OpenMutexW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::FindWindowW;
+    // SYNCHRONIZE: genoeg om te zien of de mutex bestaat.
+    const SYNCHRONIZE: u32 = 0x0010_0000;
+    let breed = |s: String| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
+    let mutex = breed(format!("{identifier}-sim"));
+    let klasse = breed(format!("{identifier}-sic"));
+    let titel = breed(format!("{identifier}-siw"));
+    let begin = std::time::Instant::now();
+    let gevonden = wacht_op_ontvanger(
+        || unsafe {
+            let h = OpenMutexW(SYNCHRONIZE, 0, mutex.as_ptr());
+            if h.is_null() {
+                false
+            } else {
+                CloseHandle(h);
+                true
+            }
+        },
+        || unsafe { !FindWindowW(klasse.as_ptr(), titel.as_ptr()).is_null() },
+        || std::thread::sleep(std::time::Duration::from_millis(50)),
+        // 10 s: een hoofdinstantie die zelf nog opstart, heeft haar venster
+        // binnen een fractie daarvan.
+        200,
+    );
+    let ms = begin.elapsed().as_millis();
+    if gevonden && ms >= 50 {
+        eprintln!("[startup] waited {ms} ms for the running instance to accept files");
+    }
+}
+
 /// De argumenten voor een tweede instantie die `pdf` opent.
 pub fn nieuwe_instantie_args(pdf: &str) -> Vec<String> {
     vec![NIEUWE_INSTANTIE_VLAG.to_string(), pdf.to_string()]
@@ -99,58 +165,65 @@ pub fn classificeer_drop(
 pub struct InstanceRole {
     /// `true` → dit proces is een tweede instantie (losgemaakt tabblad).
     pub secondary: bool,
+    pub pid: u32,
 }
 
 /// Rol van deze instantie, voor de frontend.
 #[tauri::command]
 pub fn instance_role() -> InstanceRole {
     let args: Vec<String> = std::env::args().collect();
-    InstanceRole { secondary: is_nieuwe_instantie(&args) }
+    InstanceRole { secondary: is_nieuwe_instantie(&args), pid: std::process::id() }
 }
 
-#[derive(serde::Serialize, Clone)]
+#[derive(serde::Serialize, Default)]
 pub struct TabDropTarget {
-    /// `"zelf"` | `"instantie"` | `"geen"`
-    pub kind: &'static str,
+    pub pid: u32,
+    pub x: i32,
+    pub y: i32,
 }
 
-/// Wat ligt er NU onder de muiscursor? Gebruikt tijdens en na het slepen van
-/// een tabblad om te kiezen tussen terugzetten in een andere instantie en
-/// losmaken naar een nieuwe instantie.
+/// Resolve the actual drop point instead of sampling the cursor after release.
+/// The returned position is in physical pixels relative to the receiving client.
 #[tauri::command]
-pub fn tab_drop_target() -> TabDropTarget {
-    TabDropTarget { kind: drop_doel_onder_cursor().naam() }
+pub fn tab_drop_target(window: tauri::WebviewWindow, x: f64, y: f64) -> Result<Option<TabDropTarget>, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let origin = window.inner_position().map_err(|e| e.to_string())?;
+        let scale = window.scale_factor().map_err(|e| e.to_string())?;
+        let pt = windows_sys::Win32::Foundation::POINT {
+            x: (f64::from(origin.x) + x * scale).round() as i32,
+            y: (f64::from(origin.y) + y * scale).round() as i32,
+        };
+        Ok(drop_target_at(pt))
+    }
+    #[cfg(not(target_os = "windows"))]
+    { let _ = (window, x, y); Ok(None) }
 }
 
 #[cfg(target_os = "windows")]
-fn drop_doel_onder_cursor() -> DropDoel {
-    use windows_sys::Win32::Foundation::{CloseHandle, POINT};
+fn drop_target_at(mut pt: windows_sys::Win32::Foundation::POINT) -> Option<TabDropTarget> {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::Graphics::Gdi::ScreenToClient;
     use windows_sys::Win32::System::Threading::{
         OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetAncestor, GetCursorPos, GetWindowThreadProcessId, WindowFromPoint, GA_ROOT,
+        GetAncestor, GetWindowThreadProcessId, WindowFromPoint, GA_ROOT,
     };
 
     let eigen_pid = std::process::id();
-    let eigen_exe = std::env::current_exe()
-        .map(|p| p.to_string_lossy().to_string())
-        .unwrap_or_default();
-
-    let mut pt = POINT { x: 0, y: 0 };
-    if unsafe { GetCursorPos(&mut pt) } == 0 {
-        return DropDoel::Geen;
-    }
+    let eigen_exe = std::env::current_exe().ok()?;
+    let eigen_exe = eigen_exe.to_string_lossy();
     let hwnd = unsafe { WindowFromPoint(pt) };
     if hwnd.is_null() {
-        return DropDoel::Geen;
+        return None;
     }
     let root = unsafe { GetAncestor(hwnd, GA_ROOT) };
     let root = if root.is_null() { hwnd } else { root };
     let mut pid: u32 = 0;
     unsafe { GetWindowThreadProcessId(root, &mut pid) };
     if pid == 0 || pid == eigen_pid {
-        return classificeer_drop(eigen_pid, &eigen_exe, Some(pid), None);
+        return None;
     }
 
     let exe = unsafe {
@@ -169,14 +242,12 @@ fn drop_doel_onder_cursor() -> DropDoel {
             }
         }
     };
-    classificeer_drop(eigen_pid, &eigen_exe, Some(pid), exe.as_deref())
-}
-
-#[cfg(not(target_os = "windows"))]
-fn drop_doel_onder_cursor() -> DropDoel {
-    // Geen betrouwbare manier om het venster onder de cursor bij een ander
-    // proces op te vragen: altijd losmaken naar een nieuwe instantie.
-    DropDoel::Geen
+    if classificeer_drop(eigen_pid, &eigen_exe, Some(pid), exe.as_deref()) != DropDoel::Instantie
+        || unsafe { ScreenToClient(root, &mut pt) } == 0
+    {
+        return None;
+    }
+    Some(TabDropTarget { pid, x: pt.x, y: pt.y })
 }
 
 #[cfg(test)]
@@ -193,6 +264,27 @@ mod tests {
         assert!(!is_nieuwe_instantie(&args(&["app.exe", "C:\\a.pdf"])));
         // Het programmapad zelf telt niet mee.
         assert!(!is_nieuwe_instantie(&args(&["--new-instance"])));
+    }
+
+    #[test]
+    fn wacht_alleen_als_de_hoofdinstantie_nog_geen_ontvanger_heeft() {
+        // Geen hoofdinstantie: meteen verder, niet wachten.
+        let mut gewacht = 0;
+        assert!(!wacht_op_ontvanger(|| false, || false, || gewacht += 1, 10));
+        assert_eq!(gewacht, 0);
+        // Ontvanger er al: meteen doorsturen.
+        let mut gewacht = 0;
+        assert!(wacht_op_ontvanger(|| true, || true, || gewacht += 1, 10));
+        assert_eq!(gewacht, 0);
+        // Ontvanger verschijnt na drie keer wachten.
+        let mut keer = 0;
+        let mut gewacht = 0;
+        assert!(wacht_op_ontvanger(|| true, || { keer += 1; keer > 3 }, || gewacht += 1, 10));
+        assert_eq!(gewacht, 3);
+        // Ontvanger blijft uit: na de grens verder als eigen app.
+        let mut gewacht = 0;
+        assert!(!wacht_op_ontvanger(|| true, || false, || gewacht += 1, 10));
+        assert_eq!(gewacht, 10);
     }
 
     #[test]

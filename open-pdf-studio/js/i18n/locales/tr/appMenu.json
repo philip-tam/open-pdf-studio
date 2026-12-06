@@ -4,6 +4,8 @@
   "open": "Aç",
   "save": "Kaydet",
   "saveAs": "Farklı Kaydet...",
+  "saveSuperCloud": "Save in the SuperCloud",
+  "comingSoon": "Coming soon",
   "print": "Yazdır",
   "import": "İçe Aktar",
   "export": "Dışa Aktar",
@@ -12,6 +14,7 @@
   "preferences": "Tercihler",
   "about": "Hakkında",
   "exit": "Çıkış",
+  "closeAll": "Tümünü kapat",
   "aboutPanel": {
     "title": "Hakkında",
     "appName": "PT PDF Studio",
@@ -37,7 +40,23 @@
     "loading": "Notlar yükleniyor...",
     "error": "Sürüm notları yüklenemedi",
     "empty": "Yeni sürüm notu yok",
-    "noDutchFallback": "Bu sürüm için henüz Felemenkçe not yok — İngilizcesi gösteriliyor."
+    "noDutchFallback": "Bu sürüm için henüz Felemenkçe not yok — İngilizcesi gösteriliyor.",
+    "noNotes": "No release notes were published for this version.",
+    "needsConnection": "Release notes need an internet connection.",
+    "olderNeedConnection": "Older release notes need an internet connection.",
+    "showOlder": "Show older versions",
+    "loadingOlder": "Loading older versions...",
+    "showFullNotes": "Show the full notes",
+    "newBadge": "New",
+    "notInstalled": "Not installed yet",
+    "statReleaseOne": "1 release",
+    "statReleases": "{{n}} releases",
+    "statItemOne": "1 improvement or fix",
+    "statItems": "{{n}} improvements and fixes",
+    "statAddedOne": "1 new or improved",
+    "statAdded": "{{n}} new or improved",
+    "statFixOne": "1 fix",
+    "statFixes": "{{n}} fixes"
   },
   "openPanel": {
     "title": "Aç",
@@ -252,5 +271,7 @@
   "sheetLinks": "Paftalar arası bağlantılar",
   "approvalRouting": "Onay akışı",
   "sharedReview": "Paylaşılan inceleme",
-  "pdfa": "PDF/A..."
+  "pdfa": "PDF/A...",
+  "exportProfile": "Export profile...",
+  "importProfile": "Import profile..."
 }

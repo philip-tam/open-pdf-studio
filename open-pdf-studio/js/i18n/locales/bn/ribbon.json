@@ -74,7 +74,14 @@
     "clearPage": "পৃষ্ঠা মুছুন",
     "redaction": "সংশোধন",
     "note": "নোট",
-    "distance": "দূরত্ব"
+    "distance": "দূরত্ব",
+    "link": "Link",
+    "linkTitle": "Insert a hyperlink: select text first, or drag a rectangle on the page",
+    "fontSize": "Size",
+    "fontSizeHint": "Font size of a text box or callout: select one, or choose the Text Box or Callout tool",
+    "linkMore": "More link options",
+    "batchLinks": "Batch links...",
+    "batchLinksTitle": "Create many links at once: find sheet numbers or other terms on all pages and link them to their pages"
   },
   "drawing": {
     "rebarSeriesTitle": "রড সিরিজ আঁকুন (রডের অবস্থান ও N ⌀ D লেবেলসহ রেখা)",
@@ -211,7 +218,43 @@
     "collectionExplode": "বিচ্ছিন্ন করুন",
     "stretchDragging": "স্ট্রেচ: টানুন — উইন্ডোর কোণগুলো কার্সর অনুসরণ করে",
     "selectAll": "সব নির্বাচন করুন",
-    "filletRadiusInvalid": "ফিলেট: 0-এর বেশি ব্যাসার্ধ টাইপ করুন, যেমন 10"
+    "filletRadiusInvalid": "ফিলেট: 0-এর বেশি ব্যাসার্ধ টাইপ করুন, যেমন 10",
+    "wallThickness": "Thickness",
+    "wallThicknessTip": "Thickness of the next wall. A sheet in feet or inches offers US sizes, a metric sheet offers millimetres.",
+    "wallLocationLine": "Location line",
+    "wallLocationLineTip": "Which line the clicks follow, seen along the drawing direction. With Left face the clicked points are the left face of the wall and the wall body lies to the right.",
+    "wallLocationCenter": "Centerline",
+    "wallLocationLeft": "Left face",
+    "wallLocationRight": "Right face",
+    "coordOrigin": "মূলবিন্দু",
+    "wallDoor": "Door in wall",
+    "wallWindow": "Window in wall",
+    "wallOpeningHint": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = mm) + Enter",
+    "wallOpeningHintImperial": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = inches) + Enter",
+    "wallOpeningTyped": "Width: {{width}}",
+    "wallOpeningPointerDoor": "Width {{width}}: click on a wall; the door swings to the side you click",
+    "wallOpeningPointerWindow": "Width {{width}}: click on a wall",
+    "wallOpeningBadWidth": "Not a width: {{text}}. Type e.g. {{example}} and press Enter",
+    "wallOpeningNoWall": "No wall here. Click on a wall, or draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningNoWalls": "This page has no walls yet. Draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningOverlap": "Not placed: the opening would overlap another opening in this wall",
+    "wallOpeningNoFit": "Not placed: an opening of {{width}} does not fit in this wall",
+    "wallOpeningNoFitNoScale": "Not placed: {{width}} does not fit in this wall. No scale set: use {{calibrate}} on the {{tab}} tab",
+    "wallOpeningLayered": "Not placed: this wall is one layer of a layered wall",
+    "wallOpeningNoScale": "This page has no measurement scale. Set it first: {{calibrate}} on the {{tab}} tab",
+    "originHint": "মূলবিন্দু: যে বিন্দুটি (0, 0) হবে তাতে ক্লিক করুন",
+    "countGroupRename": "Rename the active group to this name",
+    "countGroupSize": "Size",
+    "countGroupDelete": "Delete group",
+    "countGroupDeleteConfirm": "Delete the group \"{{name}}\" and its {{count}} markers?",
+    "countGroupDeleteLocked": "The group \"{{name}}\" has locked markers and was not deleted.",
+    "countNew": "নতুন গণনা",
+    "countNewTip": "New count: starts a new group with its own colour; numbering starts again at 1. Earlier counts keep their numbers and colour. While counting: Enter",
+    "countNewName": "গণনা",
+    "countNewStarted": "নতুন গণনা: {{name}}",
+    "countDefaultDoors": "দরজা",
+    "countDefaultWindows": "জানালা",
+    "countDefaultSockets": "সকেট"
   },
   "measure": {
     "viewportTitle": "ভিউপোর্ট স্কেল নির্ধারণ করুন",
@@ -367,7 +410,33 @@
     "legendOld": "শুধু পুরোনোতে",
     "pair": "জোড়া",
     "confidence": "নির্ভরযোগ্যতা",
-    "alignManual": "হাতে"
+    "alignManual": "হাতে",
+    "colourOverlay": "রং",
+    "colourOverlayHint": "দুটি অঙ্কন একটির উপর আরেকটি দেখান, প্রতিটি নিজস্ব রঙে",
+    "overlayExport": {
+      "button": "Save overlay as PDF",
+      "hint": "A new PDF of the overlay as it is set up here",
+      "needOverlay": "Choose Overlay or Split line to save the overlay",
+      "current": "Current page…",
+      "all": "All compared pages ({{count}})…",
+      "saved": "Overlay saved",
+      "savedImages": "Overlay saved as page images",
+      "failed": "The overlay could not be saved",
+      "fileSuffix": "overlay"
+    },
+    "precision": "Precision",
+    "precisionHint": "Lower: only larger differences count. Higher: small differences and line edges count too.",
+    "precisionLevel": {
+      "lowest": "Lowest",
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "highest": "Highest"
+    },
+    "selectAll": "Select all",
+    "selectGroup": "Select all of this kind",
+    "selectHint": "Ctrl+click adds or removes a change, Shift+click selects a range, Ctrl+A selects all",
+    "cloudsButton": "Place clouds"
   },
   "organize": {
     "compressLabel": "সংকুচিত করুন",
@@ -466,7 +535,9 @@
     "sameSize": "একই আকার",
     "flipVertically": "উল্লম্বভাবে উল্টান",
     "spaceHorizontally": "অনুভূমিক ব্যবধান",
-    "distributeCenter": "কেন্দ্রে বিতরণ"
+    "distributeCenter": "কেন্দ্রে বিতরণ",
+    "fitBoxToText": "Fit Box to Text",
+    "fitBoxToTextTip": "Resize the box of the selected text boxes and callouts to fit their text"
   },
   "elementVisibility": {
     "tint": "রঙ",
@@ -483,7 +554,9 @@
     "empty": "এই নথিতে কোনো টীকা নেই।",
     "colCount": "সংখ্যা",
     "colVisible": "দৃশ্য",
-    "clearTint": "রঙ মুছুন"
+    "clearTint": "রঙ মুছুন",
+    "pdfContent": "PDF বিষয়বস্তু",
+    "contentEnabled": "প্রদর্শন ফিল্টার চালু করুন"
   },
   "tabs": {
     "organize": "সংগঠিত",
@@ -551,7 +624,8 @@
     "screenshotOptions": "স্ক্রিনশট বিকল্প",
     "region": "অঞ্চল",
     "crop": "ক্রপ",
-    "ifcExport": "IFC প্রতিবেদন হিসেবে সংরক্ষণ করুন (.ifcreport)"
+    "ifcExport": "IFC প্রতিবেদন হিসেবে সংরক্ষণ করুন (.ifcreport)",
+    "rotatePages": "পৃষ্ঠা ঘোরান"
   },
   "theme": {
     "blue": "নীল",
@@ -608,14 +682,14 @@
     "categories": {
       "nl-ifc-bouw": "NL IFC নির্মাণ",
       "nl-bouwplaats": "NL নির্মাণস্থল",
-      "nen1414-tn": "NL NEN 1414 — জরুরি আলো",
-      "nen1414-tr": "NL NEN 1414 — ধোঁয়া/তাপ নিষ্কাশন",
+      "nen1414-tn": "NL NEN 1414 — জরুরি নির্গমন পথ",
+      "nen1414-tr": "NL NEN 1414 — প্রাথমিক চিকিৎসা ও উদ্ধার",
       "nen1414-tb": "NL NEN 1414 — অগ্নি সুরক্ষা",
       "nl-elektra": "NL বৈদ্যুতিক",
       "nl-sanitair": "NL স্যানিটারি",
       "gdt-bewerking": "GD&T ও মেশিনিং",
-      "nen1414-tv": "NL NEN 1414 — বায়ুচলাচল",
-      "nen1414-tw": "NL NEN 1414 — পানি/স্প্রিংকলার",
+      "nen1414-tv": "NL NEN 1414 — নিষেধাজ্ঞার চিহ্ন",
+      "nen1414-tw": "NL NEN 1414 — সতর্কতা",
       "nen1414-td": "NL NEN 1414 — দরজা",
       "nen1414-tbk": "NL NEN 1414 — অগ্নিনির্বাপণ ব্যবস্থা",
       "nl-keuken": "NL রান্নাঘর"
@@ -712,7 +786,8 @@
     "closePalette": "টুল প্যালেট বন্ধ করুন",
     "book": "বই",
     "continuous": "ক্রমাগত",
-    "tagsPanelTitle": "নথির কাঠামো ট্যাগ দেখান"
+    "tagsPanelTitle": "নথির কাঠামো ট্যাগ দেখান",
+    "drawingToolbar": "অঙ্কন টুলবার"
   },
   "proofread": {
     "button": "প্রুফ রিড করুন",
@@ -815,7 +890,11 @@
     "endArrow": "শেষের তীর",
     "blendLabel": "মিশ্রণ:",
     "open": "খোলা",
-    "strokeOpacity": "স্ট্রোকের অস্বচ্ছতা"
+    "strokeOpacity": "স্ট্রোকের অস্বচ্ছতা",
+    "noFill": "No fill",
+    "noBorder": "No border",
+    "fontSizeLabel": "Size:",
+    "fontSizeHint": "Font size in points ({{mm}} mm on paper)"
   },
   "workspace": {
     "manage": "Save or manage workspaces...",
@@ -877,7 +956,9 @@
     "fileAssociation": "ফাইল সংযুক্তি",
     "about": "সম্পর্কে",
     "checkForUpdates": "আপডেট পরীক্ষা করুন",
-    "extensionsTitle": "এক্সটেনশন পরিচালনা করুন"
+    "extensionsTitle": "এক্সটেনশন পরিচালনা করুন",
+    "virusWarningTitle": "Did your virus scanner give a warning? Read what to do and report it",
+    "virusWarning": "Virus scanner"
   },
   "image": {
     "brightness": "উজ্জ্বলতা",

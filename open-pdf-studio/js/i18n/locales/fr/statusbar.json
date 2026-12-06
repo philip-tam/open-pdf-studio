@@ -30,7 +30,8 @@
     "formRadio": "Bouton radio de formulaire",
     "screenshot": "Capture d'écran",
     "pageLabelPick": "Choisir le texte de l'étiquette de page",
-    "proofread": "Relecture"
+    "proofread": "Relecture",
+    "count": "Compter"
   },
   "toolLabel": "Outil :",
   "annotationsLabel": "Annotations :",
@@ -42,6 +43,7 @@
   "page": "Page",
   "zoomOut": "Zoom arrière",
   "zoomIn": "Zoom avant",
+  "dropHereToDock": "Déposez ici pour ancrer l’onglet",
   "noDocumentsOpen": "Aucun document ouvert",
   "closeTab": "Fermer",
   "openPdfFile": "Ouvrir un fichier PDF",
@@ -164,5 +166,18 @@
   "sharedReviewTitle": "Les annotations sont partagées via {{folder}}. Cliquez pour ouvrir la révision partagée.",
   "sharedReviewError": "Révision partagée : dossier indisponible",
   "pdfaReadOnly": "Ce document est conforme à la norme {{label}} et a été ouvert en lecture seule pour éviter toute modification.",
-  "pdfaValidate": "Valider"
+  "pdfaValidate": "Valider",
+  "countGroupTip": "Groupe de comptage actif : le prochain repère va dans ce groupe",
+  "pageScale": {
+    "label": "Scale:",
+    "notSet": "Not set",
+    "document": "{{scale}} (document)",
+    "calibrated": "Calibrated",
+    "titlePage": "Page {{page}} has its own scale {{scale}}. Choose a scale to change it, or Clear Page Scale to use the document scale.",
+    "titleDocument": "Page {{page}} has no scale of its own: the document scale {{scale}} applies. Choose a scale to set one for this page.",
+    "titleNone": "Page {{page}} has no scale. Choose a scale to set one for this page.",
+    "selectionHint": "Applies to the {{count}} selected pages",
+    "clear": "Clear Page Scale",
+    "calibrate": "Scale Calibration..."
+  }
 }

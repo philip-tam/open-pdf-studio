@@ -1,6 +1,9 @@
+import { leaderAnchor } from './linked-leaders.js';
+import { calloutLeider, calloutPunt } from './callout-draaien.js';
+import { inkStrokes, inkPathFromStrokes } from './ink-strokes.js';
 import { state, getActiveDocument } from '../core/state.js';
 import { createAnnotation, cloneAnnotation } from './factory.js';
-import { recordBulkAdd } from '../core/undo-manager.js';
+import { recordBulkAdd, recordBulkModify, beginUndoTransaction, endUndoTransaction } from '../core/undo-manager.js';
 import { redrawAnnotations, redrawContinuous } from './rendering.js';
 import { updateStatusMessage } from '../ui/chrome/status-bar.js';
 import { readBinaryFile, writeBinaryFile, saveFileDialog, openFileDialog } from '../core/platform.js';
@@ -15,6 +18,8 @@ import { laagAttribuut, laagUitAttribuut } from './xfdf-laag.js';
 import { schaalgebiedXfdfAttributen, schaalgebiedUitXfdf } from './xfdf-schaalgebied.js';
 import { assignLayer } from './annotatie-lagen.js';
 import { paginaUitXfdf } from './xfdf-pagina.js';
+import { vanAuteurs, metXfdfNamen, voegXfdfSamen } from './xfdf-samenvoegen.js';
+import { bevestigExportVerlies } from '../ui/chrome/export-verlies-bevestigen.js';
 
 // Export annotations to XFDF XML format. Without `subset` all annotations of
 // the active document; with `subset` only those (export selected, #383).
@@ -55,11 +60,26 @@ export function annotationsToXfdf(annotations, { fileName = 'document.pdf', doc 
 // suggested name and writeBinaryFile turns it into a download.
 // `options.annotations`: export only these; `options.suffix` goes into the
 // suggested file name (e.g. "-selection").
+// Eerst het venster met wat XFDF niet meeneemt en, bij meer dan één auteur,
+// de keuze van de auteurs (#629). Elk element krijgt een naam (/NM of id),
+// zodat een import bij een ander dezelfde annotatie herkent.
 export async function exportXFDFToFile(options = {}) {
-  const xml = exportToXFDF(options.annotations);
-  if (!xml) return;
-
   const doc = getActiveDocument();
+  const alle = options.annotations || doc?.annotations || [];
+  if (alle.length === 0) {
+    showMessage(i18next.t('noAnnotationsToExport'));
+    return;
+  }
+  const keuze = await bevestigExportVerlies('xfdf', doc, { annotatieLijst: alle, auteursKiezen: true });
+  if (!keuze.ok) return;
+  const annotations = vanAuteurs(alle, keuze.auteurs);
+  if (annotations.length === 0) {
+    showMessage(i18next.t('noAnnotationsToExport'));
+    return;
+  }
+
+  const fileName = doc?.filePath ? doc.filePath.split(/[\\/]/).pop() : 'document.pdf';
+  const xml = annotationsToXfdf(metXfdfNamen(annotations), { fileName, doc, names: true });
   const baseName = doc?.filePath ? doc.filePath.replace(/\.pdf$/i, '') : 'annotations';
   const savePath = await saveFileDialog(baseName + (options.suffix || '') + '.xfdf',
     [{ name: 'XFDF', extensions: ['xfdf'] }]);
@@ -70,32 +90,60 @@ export async function exportXFDFToFile(options = {}) {
   }
 }
 
-// Import annotations from XFDF file. In the web build openFileDialog uses a
-// file input and readBinaryFile reads the picked file from memory.
+// Import annotations from XFDF files. In the web build openFileDialog uses a
+// file input and readBinaryFile reads the picked file from memory. Meerdere
+// bestanden tegelijk (van verschillende beoordelaars) worden samengevoegd
+// zonder dubbelen (#629).
 export async function importXFDFFromFile() {
-  const filePath = await openFileDialog(['xfdf', 'xml']);
-  if (!filePath) return;
+  const gekozen = await openFileDialog(['xfdf', 'xml'], { multiple: true });
+  const paden = (Array.isArray(gekozen) ? gekozen : [gekozen]).filter(Boolean);
+  if (paden.length === 0) return;
 
-  const data = await readBinaryFile(filePath);
-  if (!data) return;
   const decoder = new TextDecoder();
-  const xml = decoder.decode(data);
-
-  importFromXFDF(xml);
+  const teksten = [];
+  for (const pad of paden) {
+    const data = await readBinaryFile(pad);
+    if (data) teksten.push(decoder.decode(data));
+  }
+  if (teksten.length) importFromXFDF(teksten);
 }
 
-// Parse XFDF XML and add annotations
+// Parse XFDF XML and add annotations. `xml`: one text or a list (several
+// reviewers' files). What the document already has, by name (/NM) or else by
+// fingerprint, is not added again; its new replies are (xfdf-samenvoegen.js).
 export function importFromXFDF(xml) {
-  const parsed = parseXfdfDocument(xml);
-  if (parsed.error) {
-    showMessage(i18next.t(parsed.error));
+  const teksten = Array.isArray(xml) ? xml : [xml];
+  const binnen = [];
+  let fout = null;
+  for (const tekst of teksten) {
+    const parsed = parseXfdfDocument(tekst);
+    if (parsed.error) { fout ??= parsed.error; continue; }
+    binnen.push(...parsed.items);
+  }
+  if (binnen.length === 0 && fout) {
+    showMessage(i18next.t(fout));
     return;
   }
 
   const activeDoc = getActiveDocument();
+  const samen = voegXfdfSamen(activeDoc?.annotations || [], binnen);
+  const inDocument = new Set(activeDoc?.annotations || []);
+  const gewijzigd = [];
+  const origineel = [];
+  for (const { doel, nieuw } of samen.antwoorden) {
+    if (inDocument.has(doel)) {
+      origineel.push(cloneAnnotation(doel));
+      gewijzigd.push(doel);
+    }
+    doel.replies = [...(Array.isArray(doel.replies) ? doel.replies : []), ...nieuw];
+  }
+
   let nieuweLagen = false;
   const newAnnotations = [];
-  for (const { ann, layer } of parsed.items) {
+  for (const { ann, layer, naam } of samen.nieuw) {
+    // De naam uit het bestand wordt de /NM: bij opslaan en een volgende
+    // export blijft dezelfde annotatie herkenbaar.
+    if (naam && ann.nm == null) ann.nm = naam;
     // Laag (#468): uit `opslayer` (een onbekende naam wordt een nieuwe laag),
     // zonder attribuut de standaardlaag — niet de huidige laag.
     const laag = laagUitAttribuut(activeDoc, layer);
@@ -107,17 +155,30 @@ export function importFromXFDF(xml) {
 
   if (nieuweLagen) refreshAnnotationLayers();
 
-  if (newAnnotations.length > 0) {
-    recordBulkAdd(newAnnotations);
+  if (newAnnotations.length > 0 || gewijzigd.length > 0) {
+    beginUndoTransaction();
+    try {
+      if (newAnnotations.length > 0) recordBulkAdd(newAnnotations);
+      if (gewijzigd.length > 0) recordBulkModify(gewijzigd, origineel);
+    } finally {
+      endUndoTransaction();
+    }
     if (getActiveDocument()?.viewMode === 'continuous') {
       redrawContinuous();
     } else {
       redrawAnnotations();
     }
-    updateStatusMessage(`Imported ${newAnnotations.length} annotations from XFDF`);
+  }
+  const antwoorden = samen.antwoorden.reduce((n, a) => n + a.nieuw.length, 0);
+  if (newAnnotations.length > 0 || samen.dubbel > 0) {
+    updateStatusMessage(i18next.t('xfdfImportMerged', {
+      count: newAnnotations.length, duplicates: samen.dubbel, replies: antwoorden, files: teksten.length,
+      defaultValue: 'Imported {{count}} annotations from XFDF ({{duplicates}} already present, {{replies}} new replies)',
+    }));
   } else {
     updateStatusMessage('No compatible annotations found in XFDF');
   }
+  return { added: newAnnotations.length, duplicates: samen.dubbel, replies: antwoorden };
 }
 
 /**
@@ -151,9 +212,9 @@ export function parseXfdfDocument(xml) {
       const xfdfName = el.getAttribute('name');
       if (xfdfName) {
         ann.id = xfdfName;
-        if (ann.type === 'textbox') textboxByName.set(xfdfName, ann);
+        if (ann.type === 'textbox' || ann.type === 'callout') textboxByName.set(xfdfName, ann);
       }
-      items.push({ ann, layer: el.getAttribute('opslayer') });
+      items.push({ ann, layer: el.getAttribute('opslayer'), naam: xfdfName || null });
     }
   }
   // Second pass: attach leader polylines to their parent textbox.
@@ -172,6 +233,7 @@ export function parseXfdfDocument(xml) {
     if (!Array.isArray(parent.leaders)) parent.leaders = [];
     parent.leaders.push({
       id: el.getAttribute('leaderid') || (Date.now().toString(36) + Math.random().toString(36).substr(2, 6)),
+      ...(el.getAttribute('opsanchor') && { anchorNode: el.getAttribute('opsanchor') }),
       kneeX: pts[Math.max(0, pts.length - 2)].x,
       kneeY: pts[Math.max(0, pts.length - 2)].y,
       tipX: pts[pts.length - 1].x,
@@ -251,9 +313,12 @@ function annotationToXFDF(ann, doc = getActiveDocument(), names = false) {
 
     case 'draw':
       if (!ann.path || ann.path.length < 2) return '';
-      const inkPoints = ann.path.map(p => `${p.x},${p.y}`).join(';');
+      const gestures = inkStrokes(ann).map(({ path }) => {
+        const points = path.map(p => `${p.x},${p.y}`).join(';');
+        return `<gesture>${points}</gesture>`;
+      }).join('');
       return `    <ink ${attrs} color="${colorToXFDF(ann.strokeColor || ann.color)}" width="${ann.lineWidth ?? 2}">\n` +
-             `      <inklist><gesture>${inkPoints}</gesture></inklist>\n` +
+             `      <inklist>${gestures}</inklist>\n` +
              `      <contents>${escapeXml(ann.subject || '')}</contents>\n` +
              `    </ink>\n`;
 
@@ -265,20 +330,29 @@ function annotationToXFDF(ann, doc = getActiveDocument(), names = false) {
 
     case 'textbox':
     case 'callout': {
-      let out = `    <freetext ${attrs}${randkleurAttribuut(ann)}` +
+      let callout = '';
+      if (ann.type === 'callout') {
+        const tip = calloutPunt(ann);
+        const line = calloutLeider(ann, ann._leaderVertical);
+        const coords = [tip.x, tip.y, ann.kneeX ?? line.kneeX, ann.kneeY ?? line.kneeY,
+          ann.armOriginX ?? line.armOriginX, ann.armOriginY ?? line.armOriginY];
+        callout = ` intent="FreeTextCallout" callout="${coords.join(',')}" rotation="${Number(ann.rotation) || 0}"`;
+      }
+      let out = `    <freetext ${attrs}${callout}${randkleurAttribuut(ann)}` +
              (ann.fillColor ? ` interior-color="${colorToXFDF(ann.fillColor)}"` : '') +
              ` fontsize="${ann.fontSize || 14}"${names ? '' : ` name="${escapeXml(ann.id)}"`}>\n` +
              `      <contents>${escapeXml(ann.text || '')}</contents>\n` +
              `    </freetext>\n`;
-      if (ann.type === 'textbox' && Array.isArray(ann.leaders)) {
+      if (Array.isArray(ann.leaders)) {
         for (const l of ann.leaders) {
-          // Approximate anchor at knee (renderer recomputes side on load anyway)
-          const verts = `${l.kneeX},${l.kneeY};${l.kneeX},${l.kneeY};${l.tipX},${l.tipY}`;
-          const xs = [l.kneeX, l.tipX]; const ys = [l.kneeY, l.tipY];
+          const anchor = leaderAnchor(ann, l);
+          const verts = `${anchor.x},${anchor.y};${l.kneeX},${l.kneeY};${l.tipX},${l.tipY}`;
+          const xs = [anchor.x, l.kneeX, l.tipX]; const ys = [anchor.y, l.kneeY, l.tipY];
           const r = `${Math.min(...xs)},${Math.min(...ys)},${Math.max(...xs)},${Math.max(...ys)}`;
           out += `    <polyline page="${ann.page - 1}" rect="${r}" inreplyto="${escapeXml(ann.id)}"` +
                  ` color="${colorToXFDF(colorWithoutStroke(ann))}"` +
                  ` width="${ann.lineWidth ?? 1}" head="None" tail="${l.endStyle === 'circle' ? 'Circle' : 'OpenArrow'}"` +
+                 (l.anchorNode ? ` opsanchor="${escapeXml(l.anchorNode)}"` : '') +
                  ` opstype="textboxLeader" leaderid="${escapeXml(l.id)}">\n` +
                  `      <vertices>${verts}</vertices>\n` +
                  `    </polyline>\n`;
@@ -343,9 +417,10 @@ function xfdfElementToAnnotation(el) {
   const interiorColor = vulkleurUitAttribuut(el.getAttribute('interior-color'));
   const width = parseFloat(el.getAttribute('width')) || 2;
 
-  // Parse replies
+  // Parse replies: popups, <text inreplyto> and the nested <text> replies this
+  // exporter writes under a note (replyToXFDF).
   const replies = [];
-  el.querySelectorAll('popup, text[inreplyto]').forEach(replyEl => {
+  el.querySelectorAll('popup, text').forEach(replyEl => {
     replies.push({
       id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
       author: replyEl.getAttribute('title') || 'User',
@@ -423,15 +498,24 @@ function xfdfElementToAnnotation(el) {
       return createAnnotation({ ...baseProps, type: isArrow ? 'arrow' : 'line', startX: start[0], startY: start[1], endX: end[0], endY: end[1], color, strokeColor: color, lineWidth: width, startHead: head, endHead: tail, subject: contents, replies: replies.length > 0 ? replies : undefined });
     }
     case 'ink': {
-      const gesture = el.querySelector('gesture')?.textContent || '';
-      const path = gesture.split(';').map(p => { const [x, y] = p.split(',').map(Number); return { x, y }; }).filter(p => !isNaN(p.x));
-      if (path.length < 2) return null;
-      return createAnnotation({ ...baseProps, type: 'draw', path, color, strokeColor: color, lineWidth: width, subject: contents, replies: replies.length > 0 ? replies : undefined });
+      const strokes = Array.from(el.querySelectorAll('gesture'), gesture =>
+        gesture.textContent.split(';').map(pair => {
+          const [x, y] = pair.split(',').map(Number);
+          return { x, y };
+        }).filter(p => Number.isFinite(p.x) && Number.isFinite(p.y)));
+      const ink = inkPathFromStrokes(strokes);
+      if (ink.path.length < 2) return null;
+      return createAnnotation({ ...baseProps, type: 'draw', ...ink, color, strokeColor: color, lineWidth: width, subject: contents, replies: replies.length > 0 ? replies : undefined });
     }
     case 'text':
       return createAnnotation({ ...baseProps, type: 'comment', x: rect.x, y: rect.y, width: 24, height: 24, text: contents, color, fillColor: color, icon: el.getAttribute('icon') || 'comment', replies: replies.length > 0 ? replies : undefined });
-    case 'freetext':
-      return createAnnotation({ ...baseProps, type: 'textbox', x: rect.x, y: rect.y, width: rect.w, height: rect.h, text: contents, color, strokeColor: randkleur('textbox'), fillColor: interiorColor || '#FFFFD0', fontSize: parseInt(el.getAttribute('fontsize')) || 14, textColor: '#000000', replies: replies.length > 0 ? replies : undefined });
+    case 'freetext': {
+      const coords = (el.getAttribute('callout') || '').split(',').map(Number);
+      const callout = el.getAttribute('intent') === 'FreeTextCallout' && coords.length === 6 && coords.every(Number.isFinite);
+      const [arrowX, arrowY, kneeX, kneeY, armOriginX, armOriginY] = coords;
+      return createAnnotation({ ...baseProps, type: callout ? 'callout' : 'textbox',
+        ...(callout && { arrowX, arrowY, kneeX, kneeY, armOriginX, armOriginY, rotation: Number(el.getAttribute('rotation')) || 0 }), x: rect.x, y: rect.y, width: rect.w, height: rect.h, text: contents, color, strokeColor: randkleur('textbox'), fillColor: interiorColor || '#FFFFD0', fontSize: parseInt(el.getAttribute('fontsize')) || 14, textColor: '#000000', replies: replies.length > 0 ? replies : undefined });
+    }
     case 'stamp':
       return createAnnotation({ ...baseProps, type: 'stamp', x: rect.x, y: rect.y, width: rect.w, height: rect.h, stampName: el.getAttribute('icon') || 'Draft', stampText: contents, color: color || '#ef4444', stampColor: color || '#ef4444', replies: replies.length > 0 ? replies : undefined });
     default:

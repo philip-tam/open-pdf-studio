@@ -174,7 +174,8 @@
     "imageFailed": "No se pudo insertar la imagen: {{error}}",
     "scanDocument": "Escanear documento",
     "scanFailed": "No se pudo crear una página a partir de la foto: {{error}}",
-    "scanBusy": "Creando la página…"
+    "scanBusy": "Creando la página…",
+    "insertLink": "Insertar enlace"
   },
   "bcfImportFailed": "No se pudo leer el archivo BCF.",
   "select": "Seleccionar",
@@ -241,7 +242,9 @@
     "saveBeforeDetach": "Guarde el documento antes de arrastrarlo a otra ventana.",
     "dragFileGone": "Este archivo ya no existe en el disco — la pestaña no se puede mover.",
     "openInNewWindow": "Abrir en una ventana nueva",
-    "dragNotStarted": "No se pudo arrastrar la pestaña a otra ventana. Inténtelo de nuevo o use clic derecho → Abrir en una ventana nueva."
+    "dragNotStarted": "No se pudo arrastrar la pestaña a otra ventana. Inténtelo de nuevo o use clic derecho → Abrir en una ventana nueva.",
+    "closeOtherTabs": "Cerrar las demás pestañas",
+    "closeAllTabs": "Cerrar todas las pestañas"
   },
   "dotted": "Punteado",
   "of": "de",
@@ -347,5 +350,72 @@
   "mm": "mm",
   "unableToDetect": "No se puede detectar",
   "hostedLinkMessage": "Los enlaces no se pueden abrir desde aquí. Copie la dirección para abrirla usted mismo:",
-  "dashDotDot": "Trazo-punto-punto"
+  "dashDotDot": "Trazo-punto-punto",
+  "dragToChange": "Arrastre para cambiar",
+  "fileWriteDenied": "No se pudo guardar {{path}}: Windows denegó el acceso. Puede que no tenga permiso para modificar este archivo, o que otra aplicación o la aplicación de sincronización lo tenga abierto. Ciérrelo allí y vuelva a intentarlo, o use Guardar como para guardar una copia en otro lugar.",
+  "openFile": {
+    "title": "No se pudo abrir el archivo",
+    "failed": "No se pudo abrir {{path}} al {{step}}.",
+    "step": {
+      "scope": "comprobar el acceso de la aplicación al archivo",
+      "vergrendelen": "reservar el archivo",
+      "lezen": "leer el archivo"
+    },
+    "reason": {
+      "scope": "La aplicación no pudo verificar esta ubicación. Esto puede ocurrir con algunas rutas de red (WebDAV). Sincronice la biblioteca con este equipo (por ejemplo con OneDrive), o copie el archivo a una carpeta local y ábralo desde allí.",
+      "niet-gevonden": "No se encontró el archivo. Puede que se haya movido, cambiado de nombre o eliminado, o que la ubicación de red no esté disponible.",
+      "geweigerd": "Windows denegó el acceso. Compruebe que su cuenta puede abrir este archivo; para una biblioteca de SharePoint necesita al menos permiso de lectura.",
+      "in-gebruik": "Otra aplicación o la aplicación de sincronización está usando el archivo de una forma que impide leerlo. Espere a que termine la sincronización, o cierre el archivo allí, y vuelva a intentarlo.",
+      "alleen-online": "El archivo solo está disponible en línea y no se pudo descargar. Asegúrese de que OneDrive esté en ejecución, con la sesión iniciada y conectado a la red, o haga clic derecho en el archivo en el Explorador de archivos y elija \"Mantener siempre en este dispositivo\".",
+      "netwerk": "No se pudo acceder a la ubicación de red. Compruebe la conexión y vuelva a intentarlo.",
+      "pad-te-lang": "La ruta es demasiado larga para Windows. Mueva el archivo a una carpeta con una ruta más corta.",
+      "anders": "No se pudo leer el archivo."
+    },
+    "hintWebdav": "Esta es una ruta de red (WebDAV). Abrir la biblioteca mediante una carpeta sincronizada (Sincronizar en SharePoint) suele ser más fiable.",
+    "hintLongPath": "La ruta tiene más de 260 caracteres; una ruta más corta puede ayudar.",
+    "detail": "Detalles: {{detail}}",
+    "readOnly": {
+      "title": "Abierto en modo de solo lectura",
+      "kenmerk": "{{name}} es de solo lectura: tiene el atributo de solo lectura, o usted solo tiene permiso de lectura en esta ubicación.",
+      "in-gebruik": "{{name}} está abierto en otra aplicación o se está sincronizando, así que Open PDF Studio no puede reservarlo.",
+      "geweigerd": "No se puede reservar {{name}}: Windows lo denegó.",
+      "mislukt": "No se pudo reservar {{name}}.",
+      "saveAs": "Se ha abierto en modo de solo lectura. Puede hacer cambios; use Guardar como para guardarlos en otro archivo."
+    }
+  },
+  "formFieldMissingGlyphsSave": "El PDF no se ha guardado: el campo de formulario \"{{field}}\" contiene caracteres que su fuente incrustada no tiene: {{chars}}. Cambie ese texto y vuelva a guardar.",
+  "mergeFailed": "Error al combinar: {{error}}",
+  "mergeDocumentProtected": "Este documento está protegido y su contenido sigue cifrado, así que no se pueden combinar páginas en él. Guárdelo primero sin protección, o ábralo en la aplicación de escritorio.",
+  "protectedPdfNotAdded": "{{file}} está protegido y no se pudo desbloquear, así que sus páginas no se añadieron.",
+  "xfdfImportMerged": "{{count}} anotaciones importadas de XFDF ({{duplicates}} ya existían, {{replies}} respuestas nuevas)",
+  "measureNoScale": "No hay escala definida: esta medición no es el tamaño real. Defina la escala con Dibujo > Calibrar.",
+  "account": {
+    "title": "Cuenta OpenAEC",
+    "signIn": "Iniciar sesión",
+    "signOut": "Cerrar sesión",
+    "later": "Más tarde",
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "signInTitle": "Inicie sesión con su cuenta OpenAEC",
+    "signInSubtitle": "Una sola cuenta para todas las herramientas OpenAEC y la SuperCloud",
+    "signInText": "La sesión se inicia en su navegador. Después tendrá la sesión iniciada en todas las herramientas OpenAEC de este equipo.",
+    "noAccount": "¿Aún no tiene cuenta?",
+    "createAccount": "Crear una",
+    "waitingTitle": "Continúe en su navegador",
+    "waitingText": "Inicie sesión y permita el acceso a las herramientas OpenAEC. Volverá aquí automáticamente.",
+    "signedInAs": "Sesión iniciada como {{name}}",
+    "signedInText": "Tiene la sesión iniciada en todas las herramientas OpenAEC de este equipo.",
+    "environments": "Sus entornos",
+    "noEnvironments": "Todavía no es miembro de ningún entorno en la SuperCloud.",
+    "openCloud": "Abrir la SuperCloud",
+    "errorCancelled": "Se canceló el inicio de sesión.",
+    "errorTimeout": "El inicio de sesión tardó demasiado. Vuelva a intentarlo.",
+    "errorPort": "No es posible iniciar sesión ahora: otra herramienta OpenAEC ya está iniciando sesión. Termine eso primero.",
+    "errorDenied": "No concedió acceso a las herramientas OpenAEC.",
+    "errorOffline": "No hay conexión con la nube de OpenAEC. Compruebe su conexión a internet.",
+    "errorStore": "Inició sesión, pero la aplicación no puede guardarla en el almacén de credenciales de su equipo.",
+    "errorGeneric": "No se pudo iniciar sesión. Vuelva a intentarlo.",
+    "statusSignedIn": "Sesión iniciada: {{name}}",
+    "statusSignedOut": "Sin sesión iniciada"
+  }
 }

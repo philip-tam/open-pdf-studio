@@ -418,7 +418,7 @@ TOOLS: Dict[str, Dict[str, Any]] = {
         "title": "Find repeated symbols",
         "read_only": False,
         "destructive": False,
-        "params": {"action": "action", "document_id": "documentId", "template_page": "templatePage", "rect": "rect", "pages": "pages", "threshold": "threshold", "rotations": "rotations", "scales": "scales", "query_id": "queryId", "id": "id", "ids": "ids", "category": "category"},
+        "params": {"action": "action", "document_id": "documentId", "template_page": "templatePage", "rect": "rect", "pages": "pages", "threshold": "threshold", "rotations": "rotations", "scales": "scales", "exclude_regions": "excludeRegions", "within_region": "withinRegion", "min_score": "minScore", "detect_regions": "detectRegions", "query_id": "queryId", "id": "id", "ids": "ids", "category": "category"},
         "required": ("action", "documentId"),
     },
     "app_workbook_bindings": {
@@ -538,7 +538,7 @@ TOOLS: Dict[str, Dict[str, Any]] = {
         "title": "Get quantity take-off",
         "read_only": True,
         "destructive": False,
-        "params": {"name": "name", "schedule_id": "scheduleId"},
+        "params": {"area_unit": "areaUnit", "name": "name", "schedule_id": "scheduleId"},
         "required": (),
     },
     "app_place_schedule": {
@@ -547,6 +547,22 @@ TOOLS: Dict[str, Dict[str, Any]] = {
         "read_only": False,
         "destructive": False,
         "params": {"config": "config", "name": "name", "page": "page", "schedule_id": "scheduleId", "template_id": "templateId", "x": "x", "y": "y"},
+        "required": (),
+    },
+    "app_update_schedule": {
+        "method": "update_schedule",
+        "title": "Update quantity schedule",
+        "read_only": False,
+        "destructive": True,
+        "params": {"config": "config", "name": "name", "new_name": "newName", "schedule_id": "scheduleId"},
+        "required": (),
+    },
+    "app_delete_schedule": {
+        "method": "delete_schedule",
+        "title": "Delete quantity schedule",
+        "read_only": False,
+        "destructive": True,
+        "params": {"name": "name", "schedule_id": "scheduleId"},
         "required": (),
     },
     "app_structural_layout": {
@@ -698,7 +714,7 @@ TOOLS: Dict[str, Dict[str, Any]] = {
         "title": "Draw floor plan",
         "read_only": False,
         "destructive": True,
-        "params": {"action": "action", "add_points": "addPoints", "chain_of": "chainOf", "end": "end", "inside_side": "insideSide", "insulation": "insulation", "join_end": "joinEnd", "join_start": "joinStart", "layers": "layers", "material": "material", "max_opening_mm": "maxOpeningMm", "min_pier_mm": "minPierMm", "names": "names", "offset_mm": "offsetMm", "openings": "openings", "page": "page", "place": "place", "refresh": "refresh", "remove_points": "removePoints", "seeds": "seeds", "show_unit": "showUnit", "side": "side", "start": "start", "thickness_mm": "thicknessMm", "tolerance": "tolerance", "total_offset_mm": "totalOffsetMm", "wall_id": "wallId", "wall_ids": "wallIds"},
+        "params": {"action": "action", "add_points": "addPoints", "along_mm": "alongMm", "chain_of": "chainOf", "end": "end", "hosted": "hosted", "inside_side": "insideSide", "insulation": "insulation", "join_end": "joinEnd", "join_start": "joinStart", "kind": "kind", "layers": "layers", "material": "material", "max_opening_mm": "maxOpeningMm", "min_pier_mm": "minPierMm", "names": "names", "offset_mm": "offsetMm", "opening": "opening", "openings": "openings", "page": "page", "place": "place", "point": "point", "refresh": "refresh", "remove_points": "removePoints", "seeds": "seeds", "show_unit": "showUnit", "side": "side", "start": "start", "symbol_style": "symbolStyle", "thickness_mm": "thicknessMm", "tolerance": "tolerance", "total_offset_mm": "totalOffsetMm", "wall_id": "wallId", "wall_ids": "wallIds", "width_mm": "widthMm"},
         "required": ("action",),
     },
     "app_facade_element": {
@@ -857,7 +873,10 @@ class ToolMethods:
         png_base64, width, height, scope, bounds: { x, y, width, height } (the
         captured area in CSS px), devicePixelRatio }. 'window' and 'element' use
         a native capture of the web view and are available on Windows only for
-        now; on other platforms they return an error.
+        now; on other platforms they return an error. Inline results also
+        include an MCP image content item (image/png); the first text item
+        retains the complete legacy JSON including png_base64. This tool has no
+        path parameter; use app_capture_region for file export.
 
         Args:
             scope (one of "document", "window", "element"; default "document"):
@@ -886,7 +905,15 @@ class ToolMethods:
         Returns { page, rect, width, height, dpi, limited, mime } plus
         image_base64, or with `path` the image is written to that file and {
         path, bytes } is returned instead of the base64. Nothing is put on the
-        clipboard.
+        clipboard. Inline results also include an MCP image content item with
+        the actual PNG/JPEG MIME type; the first text item retains the complete
+        legacy JSON. With path, the result stays file metadata only. Export
+        requires an already granted filesystem path and OS write permission;
+        TEMP, Pictures and Documents are not automatically granted. Select a
+        destination through Home > Screenshot > Save, reuse an already granted
+        export location, or omit path. A forbidden-path error lists current
+        allowed and denied path patterns; window permissions and denied paths
+        still apply.
 
         Args:
             dpi (number; default 150, min 10, max 2400): Resolution in pixels
@@ -894,8 +921,10 @@ class ToolMethods:
             format (one of "png", "jpeg"; default "png")
             height (number): Height in app points.
             page (integer; min 1): Page number (default: the current page).
-            path (string): Absolute file path to write the image to, instead of
-                returning it as base64.
+            path (string): Absolute file path in an already granted filesystem
+                location. Writes the image instead of returning inline image
+                content. No automatic access to TEMP, Pictures or Documents; omit
+                path to receive an image without writing a file.
             quality (integer; default 90, min 1, max 100): JPEG quality.
             width (number): Width in app points.
             x (number): Left edge in app points.
@@ -1096,7 +1125,8 @@ class ToolMethods:
         mergedFiles, pagesInserted, pagesBefore, pagesAfter, filePath };
         mergedFiles counts the files that really went in. A file that stays out
         makes ok false: a preview PDF of the CAD import is refused (reason
-        preview-pdf), a file without pages is refused (no-pages), an unreadable
+        preview-pdf), a file without pages is refused (no-pages), a protected
+        file that could not be unlocked is refused (protected), an unreadable
         file fails. Then error names the files, refused [{ file, reason }] and
         failed [{ file, error }] list them, and mergedFiles and pagesAfter show
         what did go in.
@@ -1403,7 +1433,7 @@ class ToolMethods:
         """
         return self._call_tool("app_agent_task_result", _pack({"error": error, "id": id, "result": result}))
 
-    def create_annotation(self, type: Literal["line", "arrow", "wall", "box", "mask", "redaction", "viewport", "circle", "highlight", "cloud", "polygon", "polyline", "cloudPolyline", "spline", "draw", "filledArea", "textbox", "callout", "comment", "stamp", "signature", "image", "parametricSymbol", "measureDistance", "measureArea", "measurePerimeter", "scaleRegion", "count"], props: Dict[str, Any], *, layer: Optional[str] = None, page: Optional[int] = None) -> Any:
+    def create_annotation(self, type: Literal["line", "arrow", "wall", "box", "mask", "redaction", "viewport", "circle", "highlight", "textHighlight", "link", "cloud", "polygon", "polyline", "cloudPolyline", "spline", "draw", "filledArea", "textbox", "callout", "comment", "stamp", "signature", "image", "parametricSymbol", "measureDistance", "measureArea", "measurePerimeter", "scaleRegion", "count"], props: Dict[str, Any], *, layer: Optional[str] = None, page: Optional[int] = None) -> Any:
         """Create annotation.
 
         Create an annotation on the LIVE app's active document WITHOUT synthetic
@@ -1412,26 +1442,69 @@ class ToolMethods:
         `props` (page coordinates at 100% zoom): line/arrow/measureDistance need
         startX/startY/endX/endY;
         box/circle/highlight/cloud/textbox/callout/scaleRegion need
-        x/y/width/height; polygon takes its corners as points:[{x,y},...] (>=
-        3), or x/y/width/height (+ optional sides, default 6) for a regular
-        polygon in that box; polyline/filledArea/measureArea/measurePerimeter
-        need points:[{x,y},...]; spline needs controlPoints; draw needs path;
-        comment needs x/y. Optional style props (color, strokeColor, fillColor,
-        lineWidth, opacity, text, fontSize, scaleString, units, leaderStartX/Y,
-        leaderEndX/Y, dimShowUnit (measureDistance: false shows the number
-        only), dimLineOvershootMm / dimExtGapMm / dimExtOvershootMm
-        (measureDistance: overshoot of the dimension line, gap and overshoot of
-        the extension lines, in paper mm), measureShowLabel (measureArea: false
-        hides its own label), ...) override the tool defaults. measure*
-        annotations get measureText computed from the document scale
-        automatically. Returns the new annotation id.
+        x/y/width/height (highlight is an area highlight; optional rotation in
+        degrees turns it about its centre); textHighlight is a real text
+        highlight and needs quads:[[ul,ur,ll,lr],...], one quad per piece of
+        text with {x,y} corners in the order upper left, upper right, lower
+        left, lower right, turned along angled text (the same object as a text
+        highlight made by selecting text; default color #FFFF00, opacity 0.3;
+        its box comes from the quads, a passed x/y/width/height is ignored;
+        invalid quads give an error and create nothing); polygon takes its
+        corners as points:[{x,y},...] (>= 3), or x/y/width/height (+ optional
+        sides, default 6) for a regular polygon in that box;
+        polyline/filledArea/measureArea/measurePerimeter need
+        points:[{x,y},...]; polyline and polygon (given as points) also take
+        optional curves: one entry per segment (segment i runs from point i to
+        point i+1; a polygon has one more, back to the first point), null for a
+        straight segment or {c1x,c1y,c2x,c2y} for a cubic Bezier curve, with the
+        first control point relative to the start point of the segment and the
+        second relative to its end point (app_get_annotation returns the same
+        field; a shape without curves has none; the measure tools do not take
+        curves); measurePerimeter follows the supplied open point sequence by
+        default; on creation, optional closed:true (boolean, >= 3 points)
+        appends the first point if needed and includes the closing edge in the
+        measurement; already repeated endpoints are not duplicated, and
+        closed:false or omission leaves the supplied sequence unchanged; spline
+        needs controlPoints; draw needs path; comment needs x/y; link makes the
+        same hyperlink as the Link tool and needs a target, either uri (web or
+        e-mail address: http, https, mailto, tel or ftp) or page (target page in
+        this document, 1-based; then the annotation itself goes on the top-level
+        page) with optional view "XYZ" (default, top of the page), "Fit" or
+        {type:"XYZ",left,top,zoom} (left/top in PDF points), plus
+        x/y/width/height for the click box or quads:[[ul,ur,ll,lr],...] for one
+        box per text line (written as /QuadPoints), optional border "none"
+        (default) | "solid" | "underline" with color and lineWidth; a link to a
+        page follows that page when pages are moved, inserted or deleted, and
+        becomes broken when its target page is deleted. Optional style props
+        (color, strokeColor, fillColor, lineWidth, opacity, text, fontSize,
+        scaleString, units, leaderStartX/Y, leaderEndX/Y, dimShowUnit
+        (measureDistance: false shows the number only), dimLineOvershootMm /
+        dimExtGapMm / dimExtOvershootMm (measureDistance: overshoot of the
+        dimension line, gap and overshoot of the extension lines, in paper mm),
+        measureShowLabel (measureArea: false hides its own label), ...) override
+        the tool defaults. measure* annotations get measureText computed from
+        the document scale automatically; the app does every unit conversion.
+        measureArea: `units` (or `measureAreaUnit`) sets the unit its area is
+        reported in: ac (acres, 1 ac = 43,560 ft2), ha (hectares, 1 ha = 10,000
+        m2), m2, ft2, yd2, ... ("acres", "sq ft" and the superscript forms are
+        understood, a length unit such as ft means ft2, "auto" follows the scale
+        again). measureText then reads e.g. "2.296 ac" and the result carries
+        `area: {value, unit}` with the number in that unit; measureValue /
+        measureUnit stay in the square of the scale unit, as the lengths, edge
+        lengths and perimeter do. Without `units` the area is in the square of
+        the scale unit (mm2 is shown as m2). An unknown unit, or an area unit on
+        a sheet without a real-world scale, is an error and nothing is created.
+        measureDistance / measurePerimeter are reported in the unit of the
+        scale; a different `units` is an error instead of being ignored.
+        scaleRegion `units` is mm, cm, m, in or ft. Returns the new annotation
+        id.
 
         Args:
             type (one of "line", "arrow", "wall", "box", "mask", "redaction",
-                "viewport", "circle", "highlight", "cloud", "polygon", "polyline",
-                "cloudPolyline", "spline", "draw", "filledArea", "textbox",
-                "callout", "comment", "stamp", "signature", "image",
-                "parametricSymbol", "measureDistance", "measureArea",
+                "viewport", "circle", "highlight", "textHighlight", "link", "cloud",
+                "polygon", "polyline", "cloudPolyline", "spline", "draw",
+                "filledArea", "textbox", "callout", "comment", "stamp", "signature",
+                "image", "parametricSymbol", "measureDistance", "measureArea",
                 "measurePerimeter", "scaleRegion", "count", required)
             props (object, required): Geometry + style properties for the
                 annotation.
@@ -1450,8 +1523,10 @@ class ToolMethods:
         """List annotations.
 
         List the active document's annotations as compact JSON (id, type, page,
-        core geometry, colors, text/measureText, and the markup layer when it is
-        not the default layer). Optionally filter to one page or one layer.
+        core geometry, colors, text/measureText, for a measureArea `area:
+        {value, unit}` with the area as a number in the unit it is shown in
+        (acres, hectares, m2, ft2, ...), and the markup layer when it is not the
+        default layer). Optionally filter to one page or one layer.
 
         Args:
             layer (string): Only annotations on this markup layer, by id or
@@ -1466,9 +1541,12 @@ class ToolMethods:
         """Get annotation.
 
         Return the full JSON-safe property set of one annotation by id
-        (functions/DOM refs stripped). A grid line also reports `gridAlignment`:
-        per end its group, whether it is locked, the number of linked ends and
-        whether it can be locked.
+        (functions/DOM refs stripped). A measureArea also reports `area: {value,
+        unit}`: its area as a number in the unit it is shown in
+        (`measureAreaUnit`: ac, ha, m2, ft2, ...; otherwise the square of the
+        scale unit), computed by the app. A grid line also reports
+        `gridAlignment`: per end its group, whether it is locked, the number of
+        linked ends and whether it can be locked.
 
         Args:
             id (string, required)
@@ -1483,10 +1561,21 @@ class ToolMethods:
         Merge `props` onto an existing annotation (geometry, color, lineWidth,
         text, ...). Records a modify-undo step, recomputes measureText when
         measurement geometry changed, and redraws. `id` and `type` are
-        immutable. `layer` moves the annotation to another markup layer; `props`
-        may then be empty. Grid line (parametricSymbol `stramien`): `alignStart`
-        / `alignEnd` true couples that end with the aligned ends of the other
-        grid lines (dragging one end then moves them all), false unlocks it.
+        immutable. polyline / polygon: `curves` (one entry per segment, null or
+        {c1x,c1y,c2x,c2y}, see app_create_annotation) sets the Bezier segments,
+        in the coordinates of `points`; `curves: null` makes every segment
+        straight, and new `points` without `curves` also give straight segments.
+        measureArea: `units` (or `measureAreaUnit`) changes the unit its area is
+        reported in (ac, ha, m2, ft2, yd2, ...; `auto` follows the scale again),
+        the app converts and the result carries `area: {value, unit}`; an
+        unknown unit, or an area unit on a sheet without a real-world scale, is
+        an error and changes nothing. measureDistance / measurePerimeter keep
+        the unit of the scale: a different `units` is an error. scaleRegion
+        `units` is mm, cm, m, in or ft. `layer` moves the annotation to another
+        markup layer; `props` may then be empty. Grid line (parametricSymbol
+        `stramien`): `alignStart` / `alignEnd` true couples that end with the
+        aligned ends of the other grid lines (dragging one end then moves them
+        all), false unlocks it.
 
         Args:
             id (string, required)
@@ -1722,15 +1811,27 @@ class ToolMethods:
         """
         return self._call_tool("app_recognize_form", _pack({"action": action, "documentId": document_id, "pages": pages, "ocr": ocr, "lang": lang, "revision": revision, "sourceId": source_id, "outputPath": output_path, "candidates": candidates}))
 
-    def search_symbols(self, action: Literal["search", "accept", "navigate"], document_id: str, *, template_page: Optional[int] = None, rect: Optional[Dict[str, Any]] = None, pages: Optional[List[int]] = None, threshold: Optional[float] = None, rotations: Optional[List[Literal[0, 90, 180, 270]]] = None, scales: Optional[List[float]] = None, query_id: Optional[str] = None, id: Optional[str] = None, ids: Optional[List[str]] = None, category: Optional[Dict[str, Any]] = None) -> Any:
+    def search_symbols(self, action: Literal["search", "accept", "navigate"], document_id: str, *, template_page: Optional[int] = None, rect: Optional[Dict[str, Any]] = None, pages: Optional[List[int]] = None, threshold: Optional[float] = None, rotations: Optional[List[Literal[0, 90, 180, 270]]] = None, scales: Optional[List[float]] = None, exclude_regions: Optional[List[Dict[str, Any]]] = None, within_region: Optional[Dict[str, Any]] = None, min_score: Optional[float] = None, detect_regions: Optional[bool] = None, query_id: Optional[str] = None, id: Optional[str] = None, ids: Optional[List[str]] = None, category: Optional[Dict[str, Any]] = None) -> Any:
         """Find repeated symbols.
 
         Search page artwork for a selected symbol rectangle in current page-view
-        coordinates at scale 1. Review candidates before accept, which creates
-        undoable standard count annotations without duplicating same-category
-        counts at the same location. Search bounded to 20 pages, 1200 pixels per
-        edge and 1000 results. Similarity is not certainty. Results expire after
-        20 minutes or source changes. navigate reveals a result.
+        coordinates at scale 1. Those are points with the origin top left of the
+        page as shown, rotation included; match bounds, excludeRegions and
+        withinRegion use them too. Candidates whose centre lies inside an
+        excludeRegions rectangle or outside withinRegion are dropped and counted
+        in summary.excluded; a region without page applies to every searched
+        page. Nothing else is dropped. Every match has review, and reviewReasons
+        when true: belowMinScore (score under the optional minScore), legend or
+        titleBlock (centre inside a legend or title block found in the page
+        text, listed in detectedRegions; a text-layer heuristic that finds
+        nothing on scans, off with detectRegions false). A legend shows each
+        symbol once and title block text can resemble one, so summary.safe, the
+        matches without a review flag, is the count to start from. Review
+        candidates before accept, which creates undoable standard count
+        annotations without duplicating same-category counts at the same
+        location. Search bounded to 20 pages, 1200 pixels per edge and 1000
+        results. Similarity is not certainty. Results expire after 20 minutes or
+        source changes. navigate reveals a result.
 
         Args:
             action (one of "search", "accept", "navigate", required)
@@ -1741,6 +1842,10 @@ class ToolMethods:
             threshold (number; min 0.5, max 1)
             rotations (array)
             scales (array)
+            exclude_regions (array) [MCP: excludeRegions]
+            within_region (object) [MCP: withinRegion]
+            min_score (number; min 0.5, max 1) [MCP: minScore]
+            detect_regions (boolean) [MCP: detectRegions]
             query_id (string) [MCP: queryId]
             id (string)
             ids (array)
@@ -1748,7 +1853,7 @@ class ToolMethods:
 
         MCP tool ``app_search_symbols`` (changes state).
         """
-        return self._call_tool("app_search_symbols", _pack({"action": action, "documentId": document_id, "templatePage": template_page, "rect": rect, "pages": pages, "threshold": threshold, "rotations": rotations, "scales": scales, "queryId": query_id, "id": id, "ids": ids, "category": category}))
+        return self._call_tool("app_search_symbols", _pack({"action": action, "documentId": document_id, "templatePage": template_page, "rect": rect, "pages": pages, "threshold": threshold, "rotations": rotations, "scales": scales, "excludeRegions": exclude_regions, "withinRegion": within_region, "minScore": min_score, "detectRegions": detect_regions, "queryId": query_id, "id": id, "ids": ids, "category": category}))
 
     def workbook_bindings(self, action: Literal["list", "bind", "preview", "refresh", "inspectWorkbook", "export", "remove"], *, id: Optional[str] = None, name: Optional[str] = None, document_id: Optional[str] = None, schedule_id: Optional[str] = None, workbook_path: Optional[str] = None, sheet: Optional[str] = None, path: Optional[str] = None, mappings: Optional[List[Dict[str, Any]]] = None) -> Any:
         """Refresh spreadsheet quantities.
@@ -2093,47 +2198,93 @@ class ToolMethods:
 
         Set the active document's measurement scale calibration (pixels per unit
         + unit, e.g. ~2.835 px/mm for 1:1 at 72 dpi) and recalculate every
-        measurement annotation.
+        measurement annotation. The unit is a LENGTH unit (mm, cm, dm, m, km,
+        in, ft, yd, pt, px); anything else is an error. Acres and hectares are
+        area units: set them per measureArea with `units` in
+        app_create_annotation / app_update_annotation, or per schedule column.
 
         Args:
             pixels_per_unit (number, required) [MCP: pixelsPerUnit]
-            unit (string, required): Unit name, e.g. mm, cm, m, in, ft.
+            unit (string, required): Length unit: mm, cm, dm, m, km, in, ft, yd,
+                pt or px. An area unit (ac, ha) or an unknown unit is rejected.
 
         MCP tool ``app_set_measure_scale`` (modifies or discards state).
         """
         return self._call_tool("app_set_measure_scale", _pack({"pixelsPerUnit": pixels_per_unit, "unit": unit}))
 
-    def get_takeoff(self, *, name: Optional[str] = None, schedule_id: Optional[str] = None) -> Any:
+    def get_takeoff(self, *, area_unit: Optional[str] = None, name: Optional[str] = None, schedule_id: Optional[str] = None) -> Any:
         """Get quantity take-off.
 
         Return take-off totals for the user's named schedules (Staten): per
         schedule the element count, the numeric column grand totals (e.g. area
         m2, length m, count), and per-group subtotals. Optionally target one
-        schedule by id or name; otherwise all schedules are returned.
+        schedule by id or name; otherwise all schedules are returned. `areaUnit`
+        reports every area column in that unit (ac, ha, m2, ft2, ...), converted
+        by the app without changing the schedule; each column states its unit.
         Image/thumbnail columns are reported as counts, never as data-URLs.
+        Schedules are definitions shared by the whole app, not part of one
+        document: the totals are always computed from the annotations of the
+        ACTIVE document (named in `document`), so the same schedule gives other
+        numbers on another tab.
 
         Args:
+            area_unit (string) [MCP: areaUnit]: Report the area columns in this
+                unit: ac (acres), ha (hectares), m2, ft2, yd2, ... An unknown unit
+                is an error.
             name (string): Target one schedule by its display name.
             schedule_id (string) [MCP: scheduleId]: Target one schedule by its
                 id.
 
         MCP tool ``app_get_takeoff`` (read-only).
         """
-        return self._call_tool("app_get_takeoff", _pack({"name": name, "scheduleId": schedule_id}))
+        return self._call_tool("app_get_takeoff", _pack({"areaUnit": area_unit, "name": name, "scheduleId": schedule_id}))
 
     def place_schedule(self, *, config: Optional[Dict[str, Any]] = None, name: Optional[str] = None, page: Optional[float] = None, schedule_id: Optional[str] = None, template_id: Optional[str] = None, x: Optional[float] = None, y: Optional[float] = None) -> Any:
         """Place quantity schedule.
 
-        Build a quantities schedule (Staat) from the annotations in the open
+        Build a quantities schedule (Staat) from the annotations in the active
         document and place it on the page as a table annotation. Without
         scheduleId a new schedule is created from a template (default 'area');
-        `config` then overrides its categories/fields/sort. The table contents
-        are computed by the app from the live annotations - the caller supplies
-        no cell values.
+        `config` is merged over the template (or over the existing schedule).
+        The config is checked BEFORE anything is created: with an unknown
+        category, field or filter operator, or a result without columns, no
+        schedule is left behind and the error lists the valid values. A column
+        converts its rows to one unit: `config.format.<field>.unit`, e.g.
+        {"format": {"area": {"unit": "ac"}}} totals the areas in acres (ha, m2,
+        ft2, ... work the same way). The table contents are computed by the app
+        from the live annotations - the caller supplies no cell values.
+        Schedules are definitions shared by the whole app (kept in the user's
+        preferences), not part of one document: the numbers always come from the
+        document that is active at that moment (named in `document`), and a
+        placed table is a snapshot inside the document it was placed in. Rename
+        or edit a schedule with app_update_schedule, remove it with
+        app_delete_schedule.
 
         Args:
-            config (object): Schedule config: categories, fields, filters, sort,
-                itemize, format. Overrides the template.
+            config (object): Schedule config; every key is optional and replaces
+                that key of the template (or of the existing schedule), the other
+                keys are kept. categories: which elements, any of area, line-based,
+                count, reinforcement, text-annotation, text-built-in, symbol, image,
+                other. fields: the column keys, in order. Every category has
+                category, type, page, label, location, locationSource, layer, color,
+                ifcCategory, count; area adds area, length (the perimeter), dakhoek,
+                realArea; line-based adds length, barCount, barDiameter, barLength,
+                totalBarLength; count adds countCat; text-annotation adds text,
+                fontSize, fontFamily; text-built-in adds text, fontSize; symbol adds
+                thumbnail, symbolId; image adds thumbnail, imageName, width, height;
+                reinforcement adds rebarMark, rebarDiameter, rebarShape, rebarGrade,
+                rebarCount, rebarLength, rebarTotalLength, rebarMassPerM, rebarMass.
+                filters: [{ field, op, value }] with op one of =, !=, >, >=, <, <=,
+                has, none (has/none take no value); all filters must hold; = and !=
+                compare the text exactly (case-sensitive). sort: [{ field, dir:
+                asc|desc, group, header, footer }]; the first level with group:true
+                groups the rows and gives each group a subtotal. itemize: false
+                leaves out the row per element and keeps the subtotals. format: {
+                <field>: { heading, decimals, align: left|right, total, unit } }.
+                The `layer` field holds the name of the markup layer as
+                app_list_layers reports it. Example - lengths of everything on the
+                layer 'Walls', grouped by type:
+                {"categories":["line-based"],"fields":["type","label","layer","length"],"filters":[{"field":"layer","op":"=","value":"Walls"}],"sort":[{"field":"type","dir":"asc","group":true}]}.
             name (string): Display name for the schedule.
             page (number): Page to place the table on (default: current page).
             schedule_id (string) [MCP: scheduleId]: Reuse an existing schedule
@@ -2148,6 +2299,54 @@ class ToolMethods:
         MCP tool ``app_place_schedule`` (changes state).
         """
         return self._call_tool("app_place_schedule", _pack({"config": config, "name": name, "page": page, "scheduleId": schedule_id, "templateId": template_id, "x": x, "y": y}))
+
+    def update_schedule(self, *, config: Optional[Dict[str, Any]] = None, name: Optional[str] = None, new_name: Optional[str] = None, schedule_id: Optional[str] = None) -> Any:
+        """Update quantity schedule.
+
+        Rename a quantities schedule (Staat) and/or change its config, without
+        placing a table. Target it by scheduleId or by name (app_get_takeoff
+        lists both). `config` is merged over the schedule's current config and
+        checked first, exactly as in app_place_schedule (see there for the keys
+        and an example); on an error nothing changes. Schedules are shared by
+        the whole app. Tables that were already placed are snapshots and keep
+        their contents: place the schedule again for an up-to-date table.
+
+        Args:
+            config (object): Config keys to replace: categories, fields,
+                filters, sort, itemize, format. See app_place_schedule.
+            name (string): The schedule to change, by its display name (when
+                scheduleId is not given).
+            new_name (string) [MCP: newName]: New display name.
+            schedule_id (string) [MCP: scheduleId]: The schedule to change, by
+                its id.
+
+        MCP tool ``app_update_schedule`` (modifies or discards state).
+        """
+        return self._call_tool("app_update_schedule", _pack({"config": config, "name": name, "newName": new_name, "scheduleId": schedule_id}))
+
+    def delete_schedule(self, *, name: Optional[str] = None, schedule_id: Optional[str] = None) -> Any:
+        """Delete quantity schedule.
+
+        Delete a quantities schedule (Staat) together with the tables that were
+        placed from it in the active document. Target it by scheduleId or by
+        name (app_get_takeoff lists both); a name that several schedules share
+        is refused with their ids. The tables and the schedule go in ONE undo
+        step: app_undo brings both back. Without placed tables the document does
+        not change and there is no undo step; the answer always carries the
+        removed definition (`schedule`) so it can be recreated. Schedules are
+        shared by the whole app, so the schedule disappears for every document;
+        tables placed from it in other open documents stay where they are
+        (counted in tablesInOtherDocuments).
+
+        Args:
+            name (string): The schedule to delete, by its display name (when
+                scheduleId is not given).
+            schedule_id (string) [MCP: scheduleId]: The schedule to delete, by
+                its id.
+
+        MCP tool ``app_delete_schedule`` (modifies or discards state).
+        """
+        return self._call_tool("app_delete_schedule", _pack({"name": name, "scheduleId": schedule_id}))
 
     def structural_layout(self, origin: Dict[str, Any], bays_x: Any, bays_y: Any, *, beams: Optional[Any] = None, columns: Optional[Any] = None, dry_run: Optional[bool] = None, floors: Optional[Any] = None, grid_bubble_mm: Optional[float] = None, grid_extension_mm: Optional[float] = None, label_style_x: Optional[Literal["letters", "numbers"]] = None, label_style_y: Optional[Literal["letters", "numbers"]] = None, labels_y_from_bottom: Optional[bool] = None, level_markers: Optional[bool] = None, page: Optional[float] = None, scale: Optional[str] = None, schedule: Optional[Any] = None, set_measure_scale: Optional[bool] = None, tags: Optional[bool] = None, text_height_mm: Optional[float] = None) -> Any:
         """Set out structural layout.
@@ -2469,7 +2668,7 @@ class ToolMethods:
         """
         return self._call_tool("app_export_ifcx", _pack({"annotations": annotations, "maxPathsPerPage": max_paths_per_page, "pages": pages, "path": path, "raster": raster, "text": text}))
 
-    def print_to_pdf(self, path: str, *, auto_rotate: Optional[bool] = None, center: Optional[bool] = None, content: Optional[Literal["document", "document-and-markups"]] = None, orientation: Optional[Literal["auto", "portrait", "landscape"]] = None, pages: Optional[str] = None, paper: Optional[Literal["page", "A0", "A1", "A2", "A3", "A4", "A5", "A0L", "A1L", "A2L", "A3L", "Letter", "Legal", "Tabloid"]] = None, scaling: Optional[Literal["fit", "shrink", "actual", "custom-scale"]] = None, zoom: Optional[float] = None) -> Any:
+    def print_to_pdf(self, path: str, *, auto_rotate: Optional[bool] = None, center: Optional[bool] = None, content: Optional[Literal["document", "document-and-markups"]] = None, orientation: Optional[Literal["auto", "portrait", "landscape"]] = None, pages: Optional[str] = None, paper: Optional[Literal["page", "A0", "A1", "A2", "A3", "A4", "A5", "A0L", "A1L", "A2L", "A3L", "Letter", "Legal", "Tabloid", "ARCH A", "ARCH B", "ARCH C", "ARCH D", "ARCH E", "ARCH E1", "ANSI C", "ANSI D", "ANSI E"]] = None, scaling: Optional[Literal["fit", "shrink", "actual", "custom-scale"]] = None, zoom: Optional[float] = None) -> Any:
         """Print to PDF file.
 
         Print the current document to a PDF file, without opening the print
@@ -2496,9 +2695,11 @@ class ToolMethods:
                 does. Left out: what the next print would already get.
             pages (string): "all" (default), "current" or a range like "1-3,5".
             paper (one of "page", "A0", "A1", "A2", "A3", "A4", "A5", "A0L",
-                "A1L", "A2L", "A3L", "Letter", "Legal", "Tabloid"): Sheet size.
-                "page" = every page on a sheet of its own size. Left out: the paper
-                the Page Setup of this document asks for, otherwise "page".
+                "A1L", "A2L", "A3L", "Letter", "Legal", "Tabloid", "ARCH A", "ARCH
+                B", "ARCH C", "ARCH D", "ARCH E", "ARCH E1", "ANSI C", "ANSI D",
+                "ANSI E"): Sheet size. "page" = every page on a sheet of its own
+                size. Left out: the paper the Page Setup of this document asks for,
+                otherwise "page".
             scaling (one of "fit", "shrink", "actual", "custom-scale"): fit =
                 fit on the sheet, shrink = only shrink when the page does not fit,
                 actual = real size, custom-scale = the percentage in zoom.
@@ -2509,7 +2710,7 @@ class ToolMethods:
         """
         return self._call_tool("app_print_to_pdf", _pack({"autoRotate": auto_rotate, "center": center, "content": content, "orientation": orientation, "pages": pages, "paper": paper, "path": path, "scaling": scaling, "zoom": zoom}))
 
-    def print(self, printer: str, *, auto_rotate: Optional[bool] = None, center: Optional[bool] = None, content: Optional[Literal["document", "document-and-markups"]] = None, copies: Optional[float] = None, orientation: Optional[Literal["auto", "portrait", "landscape"]] = None, pages: Optional[str] = None, paper: Optional[Literal["printer", "A0", "A1", "A2", "A3", "A4", "A5", "A0L", "A1L", "A2L", "A3L", "Letter", "Legal", "Tabloid"]] = None, scaling: Optional[Literal["fit", "shrink", "actual", "custom-scale"]] = None, zoom: Optional[float] = None) -> Any:
+    def print(self, printer: str, *, auto_rotate: Optional[bool] = None, center: Optional[bool] = None, content: Optional[Literal["document", "document-and-markups"]] = None, copies: Optional[float] = None, orientation: Optional[Literal["auto", "portrait", "landscape"]] = None, pages: Optional[str] = None, paper: Optional[Literal["printer", "A0", "A1", "A2", "A3", "A4", "A5", "A0L", "A1L", "A2L", "A3L", "Letter", "Legal", "Tabloid", "ARCH A", "ARCH B", "ARCH C", "ARCH D", "ARCH E", "ARCH E1", "ANSI C", "ANSI D", "ANSI E"]] = None, scaling: Optional[Literal["fit", "shrink", "actual", "custom-scale"]] = None, zoom: Optional[float] = None) -> Any:
         """Print to printer.
 
         Print the current document to a printer, without opening the print
@@ -2532,16 +2733,17 @@ class ToolMethods:
             content (one of "document", "document-and-markups"): "document"
                 leaves the annotation layer out; watermarks and text edits stay,
                 they are document content.
-            copies (number): Number of copies, 1 to 999 (default: what the print
-                dialog remembered).
+            copies (number): Number of copies, 1 to 999 (default 1).
             orientation (one of "auto", "portrait", "landscape"): Orientation of
                 the sheet; "auto" follows the page, as Auto-rotate in the dialog
                 does. Left out: what the next print would already get.
             pages (string): "all" (default), "current" or a range like "1-3,5".
             paper (one of "printer", "A0", "A1", "A2", "A3", "A4", "A5", "A0L",
-                "A1L", "A2L", "A3L", "Letter", "Legal", "Tabloid"): Sheet size.
-                "printer" = the paper that is in the printer. Left out: the paper
-                the Page Setup of this document asks for, otherwise "printer".
+                "A1L", "A2L", "A3L", "Letter", "Legal", "Tabloid", "ARCH A", "ARCH
+                B", "ARCH C", "ARCH D", "ARCH E", "ARCH E1", "ANSI C", "ANSI D",
+                "ANSI E"): Sheet size. "printer" = the paper that is in the printer.
+                Left out: the paper the Page Setup of this document asks for,
+                otherwise "printer".
             scaling (one of "fit", "shrink", "actual", "custom-scale"): fit =
                 fit on the sheet, shrink = only shrink when the page does not fit,
                 actual = real size, custom-scale = the percentage in zoom.
@@ -2673,25 +2875,55 @@ class ToolMethods:
         """
         return self._call_tool("app_titleblock", _pack({"fields": fields, "page": page}))
 
-    def floorplan(self, action: Literal["inspect", "wall", "rooms", "dimensions"], *, add_points: Optional[List[Any]] = None, chain_of: Optional[str] = None, end: Optional[Dict[str, Any]] = None, inside_side: Optional[Literal["left", "right"]] = None, insulation: Optional[str] = None, join_end: Optional[bool] = None, join_start: Optional[bool] = None, layers: Optional[List[Any]] = None, material: Optional[str] = None, max_opening_mm: Optional[float] = None, min_pier_mm: Optional[float] = None, names: Optional[List[Any]] = None, offset_mm: Optional[float] = None, openings: Optional[List[Any]] = None, page: Optional[float] = None, place: Optional[bool] = None, refresh: Optional[bool] = None, remove_points: Optional[List[Any]] = None, seeds: Optional[List[Any]] = None, show_unit: Optional[bool] = None, side: Optional[Literal["left", "right"]] = None, start: Optional[Dict[str, Any]] = None, thickness_mm: Optional[float] = None, tolerance: Optional[float] = None, total_offset_mm: Optional[float] = None, wall_id: Optional[str] = None, wall_ids: Optional[List[Any]] = None) -> Any:
+    def floorplan(self, action: Literal["inspect", "wall", "opening", "rooms", "dimensions"], *, add_points: Optional[List[Any]] = None, along_mm: Optional[float] = None, chain_of: Optional[str] = None, end: Optional[Dict[str, Any]] = None, hosted: Optional[bool] = None, inside_side: Optional[Literal["left", "right"]] = None, insulation: Optional[str] = None, join_end: Optional[bool] = None, join_start: Optional[bool] = None, kind: Optional[Literal["door", "window"]] = None, layers: Optional[List[Any]] = None, material: Optional[str] = None, max_opening_mm: Optional[float] = None, min_pier_mm: Optional[float] = None, names: Optional[List[Any]] = None, offset_mm: Optional[float] = None, opening: Optional[Dict[str, Any]] = None, openings: Optional[List[Any]] = None, page: Optional[float] = None, place: Optional[bool] = None, point: Optional[Dict[str, Any]] = None, refresh: Optional[bool] = None, remove_points: Optional[List[Any]] = None, seeds: Optional[List[Any]] = None, show_unit: Optional[bool] = None, side: Optional[Literal["left", "right"]] = None, start: Optional[Dict[str, Any]] = None, symbol_style: Optional[Literal["us", "nen"]] = None, thickness_mm: Optional[float] = None, tolerance: Optional[float] = None, total_offset_mm: Optional[float] = None, wall_id: Optional[str] = None, wall_ids: Optional[List[Any]] = None, width_mm: Optional[float] = None) -> Any:
         """Draw floor plan.
 
         Draw a building floor plan with the parts related to each other, instead
-        of loose shapes stacked on top of one another. Four actions. "wall"
-        draws ONE wall run with its openings: the wall is split at every door
-        and window, so the opening really interrupts the wall (the hatch stops
-        at the reveal) and the frame symbol sits in the gap at the wall's own
-        thickness and angle; it returns the wall segment ids in order. Doors and
-        windows are drawn as real frames: timber stiles (67 x 114 mm by default)
-        with a rebate, double glazing or a 40 mm door leaf with its swing. With
-        layers the run is a layered (cavity) wall: start/end are its outside
-        face, every drawn layer gets its own wall segments cut to its own
-        opening (the outer leaf overlaps the frame, the insulation closes
-        against it, the inner leaf keeps a reveal with clearance), the frame
-        stands in the cavity behind the outer leaf, and runs whose outside faces
-        meet in a corner are mitred layer by layer. "rooms" derives the enclosed
-        rooms from the walls on a page - net area (inside the wall faces),
-        perimeter and a label point that always falls inside the room - and
+        of loose shapes stacked on top of one another. Five actions. "wall"
+        draws ONE wall run with its openings. A single wall stays ONE annotation
+        that hosts its doors and windows: the wall shows a gap with a jamb line
+        at each side (outline and hatch both stop there), the frame symbol sits
+        in the gap at the wall's own thickness and angle, sliding a frame moves
+        it along its wall only and the gap follows, moving, stretching or
+        rotating the wall carries its frames along (each keeps its distance from
+        the wall's start, shifted back if the wall becomes too short), deleting
+        a frame closes the wall and deleting the wall deletes its frames, each
+        in one undo step, and all of it survives save and reopen; wallIds then
+        holds that one wall and segments lists the solid piers. With
+        hosted:false the wall is split at every door and window as in older
+        files (one wall annotation per solid piece, loose frame symbols; wallIds
+        lists the pieces in order). "opening" puts a door or window into an
+        EXISTING wall, hosted the same way: point at the wall with wallId or
+        with point (a point on the wall), give kind, widthMm and alongMm
+        (centre, from the wall's start) or let the point decide the place
+        (shifted so the opening fits; a door then swings toward the side of the
+        wall the point is on); an opening that would overlap another opening in
+        the same wall, or that does not fit, is refused with a reason (overlap,
+        outside, layered, wall, scale) and nothing changes. Doors and windows
+        are drawn as real frames: timber stiles (67 x 114 mm by default) with a
+        rebate, double glazing or a 40 mm door leaf with its swing. On a sheet
+        measured in feet or inches (the measurement scale at that point is in ft
+        or in, or the unit system preference is Imperial) the defaults follow US
+        plan conventions instead: a wall is 6 inch thick with two face lines and
+        no hatch, a door is 36 inch and a window 48 inch wide, and they get the
+        US plan symbol (symbolStyle us) - for a door a leaf of 1-3/4 inch hinged
+        at the jamb on the wall face, drawn open 90 degrees, with its swing arc
+        back to the other jamb and no frame stiles; for a window the two wall
+        faces carried across the opening, a jamb line at each end and one glass
+        line on the wall centre. The symbol style is decided where the opening
+        is placed and stored on the frame, so it stays the same when the frame
+        slides along the wall and when the file is reopened; a width, thickness,
+        material or symbolStyle you pass always wins, and sizes stay in
+        millimetres (36 inch = 914.4). With layers the run is a layered (cavity)
+        wall: start/end are its outside face, every drawn layer gets its own
+        wall segments cut to its own opening (the outer leaf overlaps the frame,
+        the insulation closes against it, the inner leaf keeps a reveal with
+        clearance), the frame stands in the cavity behind the outer leaf, and
+        runs whose outside faces meet in a corner are mitred layer by layer.
+        "rooms" derives the enclosed rooms from the walls on a page - net area
+        (inside the wall faces), perimeter and a label point that always falls
+        inside the room (areaM2, and on a sheet measured in feet or inches also
+        areaSqFt; the room tag there shows whole square feet, e.g. 264 SF) - and
         reports wall ends that leave the contour open instead of silently
         filling half an area; a door opening does not break the enclosure. With
         place:true it puts each room on the sheet as a quiet room area (thin
@@ -2727,23 +2959,32 @@ class ToolMethods:
         dimension follows, the new segments copy the style of their neighbour,
         and a point on a wall face is anchored to that wall. A single dimension
         extended this way becomes a chain. "inspect" reads back what is on the
-        page: walls with their length and thickness, openings with width, sill
-        and height, the rooms it finds, open contour ends and how many anchored
-        dimensions there are. Coordinates are page points at 100% zoom; sizes
-        are real millimetres, so the page needs a measurement scale
+        page: walls with their length and thickness (and openingIds when they
+        host openings), openings with width, sill and height, whether they are
+        hosted by a wall and where along it (alongMm) and symbolStyle us for the
+        US plan symbol, the rooms it finds (with areaSqFt on a sheet measured in
+        feet or inches), open contour ends and how many anchored dimensions
+        there are. Coordinates are page points at 100% zoom; sizes are real
+        millimetres, so the page needs a measurement scale
         (app_set_measure_scale) first. Everything one call creates or changes
         goes into a single undo step.
 
         Args:
-            action (one of "inspect", "wall", "rooms", "dimensions", required):
-                What to do.
+            action (one of "inspect", "wall", "opening", "rooms", "dimensions",
+                required): What to do.
             add_points (array) [MCP: addPoints]: dimensions with chainOf: points
                 {x, y} in page points to add as extension lines, between or outside
                 the existing ones.
+            along_mm (number) [MCP: alongMm]: opening: centre of the opening,
+                measured from the start of the wall along it, in mm. Must fit inside
+                the wall.
             chain_of (string) [MCP: chainOf]: dimensions: the id of a dimension
                 (measureDistance) whose chain you want to extend or shorten, with
                 addPoints and/or removePoints.
             end (object): wall: end of the run as {x, y} in page points.
+            hosted (boolean): wall (single wall, not layers): true (default) =
+                one wall annotation that hosts its openings; false = split the wall
+                at every opening, as in older files.
             inside_side (one of "left", "right") [MCP: insideSide]: wall with
                 layers: which side of start->end is inside (default right; a
                 clockwise outline has the inside on the right).
@@ -2761,6 +3002,7 @@ class ToolMethods:
                 it or inside it) forms a T, where the same material flows into it
                 and another material butts against its face with a seam. Later:
                 app_update_annotation props noJoinStart / noJoinEnd.
+            kind (one of "door", "window"): opening: door (default) or window.
             layers (array): wall: build-up of a layered (cavity) wall, from
                 outside to inside, each {thicknessMm, material, insulation};
                 material none is an air cavity (not drawn). The run's start/end are
@@ -2769,7 +3011,9 @@ class ToolMethods:
                 frame and layerOpeningsMm, corners = layers mitred at start/end.
             material (string): wall: hatch material id, e.g.
                 nen47-metselwerk-baksteen, nen47-metselwerk-kunststeen,
-                nen47-beton-gewapend, isolatie, none.
+                nen47-beton-gewapend, isolatie, none (default
+                nen47-metselwerk-baksteen; on a sheet measured in feet or inches
+                none).
             max_opening_mm (number) [MCP: maxOpeningMm]: rooms/inspect: widest
                 gap between two aligned wall ends that still counts as an opening
                 rather than a hole in the contour (default 3000).
@@ -2780,26 +3024,37 @@ class ToolMethods:
             offset_mm (number) [MCP: offsetMm]: dimensions: distance from the
                 wall face to the chain, in mm (default 500 at 1:50; larger at
                 smaller scales, so the text fits).
+            opening (object): opening: the same fields as one entry of openings
+                (kind, widthMm, alongMm, sillMm, heightMm, swing, openSide, openTo,
+                windowType, showSwing and the frame fields), as an alternative to
+                the loose kind/widthMm/alongMm.
             openings (array): wall: the doors and windows in this run. Each:
                 kind (door|window), widthMm (frame size, outside dimensions; in a
-                single wall this is also the opening), alongMm (centre, measured
-                from start along the wall), sillMm, heightMm, swing (left|right: the
-                hinge side seen from the side the door opens away from), openSide
-                (left|right of the wall direction) or openTo ({x, y}: a point in the
-                room the door opens into; for a window its inside), windowType
-                (fixed|turn|pivot|tilt), showSwing (window: true also draws the
-                opening direction of a turn sash as a dashed quarter circle; default
-                false, because in a plan it reads as a door). Frame, all optional:
-                stileWidthMm (default 67), frameDepthMm (default 114, never deeper
-                than the wall), framePositionMm (outside face of the wall to outside
-                face of the frame; default: behind the outer leaf in a layered wall,
-                centred in a single wall), overlapMm (outer leaf over the frame;
-                default 20 in a layered wall), clearanceMm (reveal of the inner
-                leaf; default 10 in a layered wall), leafThicknessMm (door leaf,
-                default 40).
+                single wall this is also the opening; default 900 for a door and
+                1200 for a window, on a sheet measured in feet or inches 914.4 = 36
+                inch and 1219.2 = 48 inch), symbolStyle (us|nen; default us on a
+                sheet measured in feet or inches in a single wall, otherwise nen),
+                alongMm (centre, measured from start along the wall), sillMm,
+                heightMm, swing (left|right: the hinge side seen from the side the
+                door opens away from), openSide (left|right of the wall direction)
+                or openTo ({x, y}: a point in the room the door opens into; for a
+                window its inside), windowType (fixed|turn|pivot|tilt), showSwing
+                (window: true also draws the opening direction of a turn sash as a
+                dashed quarter circle; default false, because in a plan it reads as
+                a door). Frame, all optional: stileWidthMm (default 67),
+                frameDepthMm (default 114, never deeper than the wall),
+                framePositionMm (outside face of the wall to outside face of the
+                frame; default: behind the outer leaf in a layered wall, centred in
+                a single wall), overlapMm (outer leaf over the frame; default 20 in
+                a layered wall), clearanceMm (reveal of the inner leaf; default 10
+                in a layered wall), leafThicknessMm (door leaf, default 40).
             page (number): 1-based page (default: the current page).
             place (boolean): rooms: also put the rooms on the sheet instead of
                 only reporting them.
+            point (object): opening: a point {x, y} in page points on the wall.
+                Without wallId it selects the wall under it; without alongMm it sets
+                the place along the wall (shifted so the opening fits) and, without
+                openSide/openTo, the side a door swings to.
             refresh (boolean): rooms/dimensions: recompute what is already on
                 the sheet from the walls as they are now.
             remove_points (array) [MCP: removePoints]: dimensions with chainOf:
@@ -2816,21 +3071,36 @@ class ToolMethods:
                 drawn clockwise on the sheet, left is outside.
             start (object): wall: start of the run as {x, y} in page points (the
                 wall centre line; with layers the outside face of the wall).
+            symbol_style (one of "us", "nen") [MCP: symbolStyle]: opening: us =
+                the US plan symbol (door: leaf and swing arc; window: wall faces,
+                jambs and a centre glass line), nen = the frame with timber stiles.
+                Default: us where the sheet is measured in feet or inches, otherwise
+                nen.
             thickness_mm (number) [MCP: thicknessMm]: wall: real wall thickness
-                in mm (default 100).
+                in mm (default 100; on a sheet measured in feet or inches 152.4 = 6
+                inch).
             tolerance (number): dimensions with removePoints: how close (page
-                points) a point must be to an extension line (default 6).
+                points) a point must be to an extension line (default 6). opening
+                with point: how far outside the wall band the point may lie (default
+                2).
             total_offset_mm (number) [MCP: totalOffsetMm]: dimensions: distance
                 from the wall face to the overall dimension, in mm (default offsetMm
                 plus one line of text, at least 350).
             wall_id (string) [MCP: wallId]: dimensions: a single wall annotation
-                to dimension.
-            wall_ids (array) [MCP: wallIds]: dimensions: the wall segments of
-                one run, in order along the run (as returned by action "wall").
+                to dimension. opening: the wall that gets the opening.
+            wall_ids (array) [MCP: wallIds]: dimensions: the wall or wall
+                segments of one run, in order along the run (as returned by action
+                "wall"). A wall that hosts openings gets the jambs of each opening
+                as chain points (pier, opening, pier), and those points follow the
+                opening on refresh.
+            width_mm (number) [MCP: widthMm]: opening: frame size in mm, also
+                the width of the gap (default 900 for a door, 1200 for a window; on
+                a sheet measured in feet or inches 914.4 = 36 inch and 1219.2 = 48
+                inch).
 
         MCP tool ``app_floorplan`` (modifies or discards state).
         """
-        return self._call_tool("app_floorplan", _pack({"action": action, "addPoints": add_points, "chainOf": chain_of, "end": end, "insideSide": inside_side, "insulation": insulation, "joinEnd": join_end, "joinStart": join_start, "layers": layers, "material": material, "maxOpeningMm": max_opening_mm, "minPierMm": min_pier_mm, "names": names, "offsetMm": offset_mm, "openings": openings, "page": page, "place": place, "refresh": refresh, "removePoints": remove_points, "seeds": seeds, "showUnit": show_unit, "side": side, "start": start, "thicknessMm": thickness_mm, "tolerance": tolerance, "totalOffsetMm": total_offset_mm, "wallId": wall_id, "wallIds": wall_ids}))
+        return self._call_tool("app_floorplan", _pack({"action": action, "addPoints": add_points, "alongMm": along_mm, "chainOf": chain_of, "end": end, "hosted": hosted, "insideSide": inside_side, "insulation": insulation, "joinEnd": join_end, "joinStart": join_start, "kind": kind, "layers": layers, "material": material, "maxOpeningMm": max_opening_mm, "minPierMm": min_pier_mm, "names": names, "offsetMm": offset_mm, "opening": opening, "openings": openings, "page": page, "place": place, "point": point, "refresh": refresh, "removePoints": remove_points, "seeds": seeds, "showUnit": show_unit, "side": side, "start": start, "symbolStyle": symbol_style, "thicknessMm": thickness_mm, "tolerance": tolerance, "totalOffsetMm": total_offset_mm, "wallId": wall_id, "wallIds": wall_ids, "widthMm": width_mm}))
 
     def facade_element(self, action: Literal["create", "get", "addMullion", "removeMullion", "moveMullion", "setMullionType", "setPanel", "divide"], *, along_mm: Optional[float] = None, at_mm: Optional[float] = None, by_mm: Optional[float] = None, end: Optional[Dict[str, Any]] = None, field: Optional[float] = None, field_indexes: Optional[List[float]] = None, field_widths_mm: Optional[List[float]] = None, fields: Optional[float] = None, frame_type: Optional[str] = None, from_mm: Optional[float] = None, id: Optional[str] = None, inside_side: Optional[Literal["right", "left"]] = None, length_mm: Optional[float] = None, mullion: Optional[float] = None, mullion_type: Optional[str] = None, offset_mm: Optional[float] = None, page: Optional[float] = None, panel: Optional[Union[str, Dict[str, Any]]] = None, panels: Optional[List[Any]] = None, preset: Optional[Literal["curtainWall", "windowFrame"]] = None, start: Optional[Dict[str, Any]] = None, to_mm: Optional[float] = None, wall_id: Optional[str] = None) -> Any:
         """Draw facade element.

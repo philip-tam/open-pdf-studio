@@ -74,7 +74,14 @@
     "clearPage": "Pagina wissen",
     "redaction": "Redactie",
     "note": "Notitie",
-    "distance": "Afstand"
+    "distance": "Afstand",
+    "link": "Link",
+    "linkTitle": "Hyperlink invoegen: selecteer eerst tekst, of sleep een vak op de pagina",
+    "fontSize": "Grootte",
+    "fontSizeHint": "Lettergrootte van een tekstvak of callout: selecteer er een, of kies het gereedschap Tekstvak of Callout",
+    "linkMore": "Meer linkopties",
+    "batchLinks": "Links in bulk...",
+    "batchLinksTitle": "Veel links tegelijk maken: zoek tekeningnummers of andere termen op alle pagina's en link ze naar hun pagina"
   },
   "drawing": {
     "rebarSeriesTitle": "Wapeningsstaven-reeks tekenen (reekslijn met staafposities en label N ⌀ D)",
@@ -220,7 +227,44 @@
     "collectionExplode": "Ontleden",
     "stretchDragging": "Uitrekken: sleep — de hoekpunten in het venster volgen de cursor",
     "selectAll": "Alles selecteren",
-    "filletRadiusInvalid": "Afronden: typ een straal groter dan 0, bijv. 10"
+    "filletRadiusInvalid": "Afronden: typ een straal groter dan 0, bijv. 10",
+    "cloudAttachNote": "Notitie koppelen",
+    "wallThickness": "Dikte",
+    "wallThicknessTip": "Dikte van de volgende wand. Een blad in voet of inch biedt Amerikaanse maten, een metrisch blad millimeters.",
+    "wallLocationLine": "Locatielijn",
+    "wallLocationLineTip": "De lijn die de klikken volgen, gezien langs de tekenrichting. Bij Linkervlak zijn de geklikte punten het linkervlak van de wand en ligt het wandlichaam rechts.",
+    "wallLocationCenter": "Hartlijn",
+    "wallLocationLeft": "Linkervlak",
+    "wallLocationRight": "Rechtervlak",
+    "coordOrigin": "Nulpunt",
+    "wallDoor": "Deur in wand",
+    "wallWindow": "Raam in wand",
+    "wallOpeningHint": "Breedte {{width}}: klik op een bestaande wand. Andere breedte: typ haar (bijv. {{example}}, kaal getal = mm) + Enter",
+    "wallOpeningHintImperial": "Breedte {{width}}: klik op een bestaande wand. Andere breedte: typ haar (bijv. {{example}}, kaal getal = inches) + Enter",
+    "wallOpeningTyped": "Breedte: {{width}}",
+    "wallOpeningPointerDoor": "Breedte {{width}}: klik op een wand; de deur draait naar de kant waar je klikt",
+    "wallOpeningPointerWindow": "Breedte {{width}}: klik op een wand",
+    "wallOpeningBadWidth": "Geen breedte: {{text}}. Typ bijv. {{example}} en druk op Enter",
+    "wallOpeningNoWall": "Hier ligt geen wand. Klik op een wand, of teken er eerst een: gereedschap {{wallTool}} op het tabblad {{tab}}",
+    "wallOpeningNoWalls": "Deze pagina heeft nog geen wanden. Teken er eerst een: gereedschap {{wallTool}} op het tabblad {{tab}}",
+    "wallOpeningOverlap": "Niet geplaatst: de opening zou een andere opening in deze wand overlappen",
+    "wallOpeningNoFit": "Niet geplaatst: een opening van {{width}} past niet in deze wand",
+    "wallOpeningNoFitNoScale": "Niet geplaatst: {{width}} past niet in deze wand. Geen schaal ingesteld: gebruik {{calibrate}} op het tabblad {{tab}}",
+    "wallOpeningLayered": "Niet geplaatst: deze wand is een laag van een gelaagde wand",
+    "wallOpeningNoScale": "Deze pagina heeft geen meetschaal. Stel haar eerst in: {{calibrate}} op het tabblad {{tab}}",
+    "originHint": "Nulpunt: klik op het punt dat (0, 0) wordt",
+    "countGroupRename": "De actieve groep deze naam geven",
+    "countGroupSize": "Grootte",
+    "countGroupDelete": "Groep verwijderen",
+    "countGroupDeleteConfirm": "De groep \"{{name}}\" en haar {{count}} markeringen verwijderen?",
+    "countGroupDeleteLocked": "De groep \"{{name}}\" heeft vergrendelde markeringen en is niet verwijderd.",
+    "countNew": "Nieuwe telling",
+    "countNewTip": "Nieuwe telling: begint een nieuwe groep met een eigen kleur; de nummering begint weer bij 1. Eerdere tellingen houden hun nummers en kleur. Tijdens het tellen: Enter",
+    "countNewName": "Telling",
+    "countNewStarted": "Nieuwe telling: {{name}}",
+    "countDefaultDoors": "Deuren",
+    "countDefaultWindows": "Ramen",
+    "countDefaultSockets": "Stopcontacten"
   },
   "measure": {
     "viewportTitle": "Viewport-schaal instellen",
@@ -376,7 +420,33 @@
     "legendOld": "Alleen in oud",
     "pair": "Paar",
     "confidence": "Betrouwbaarheid",
-    "alignManual": "handmatig"
+    "alignManual": "handmatig",
+    "colourOverlay": "Kleuren",
+    "overlayExport": {
+      "button": "Overlay opslaan als PDF",
+      "hint": "Een nieuwe PDF van de overlay zoals die hier is ingesteld",
+      "needOverlay": "Kies Overlay of Scheidingslijn om de overlay op te slaan",
+      "current": "Huidige pagina…",
+      "all": "Alle vergeleken pagina's ({{count}})…",
+      "saved": "Overlay opgeslagen",
+      "savedImages": "Overlay opgeslagen als paginabeelden",
+      "failed": "De overlay kon niet worden opgeslagen",
+      "fileSuffix": "overlay"
+    },
+    "colourOverlayHint": "Toon beide tekeningen over elkaar, elk in een eigen kleur",
+    "precision": "Precisie",
+    "precisionHint": "Lager: alleen grotere verschillen tellen mee. Hoger: ook kleine verschillen en lijnranden tellen mee.",
+    "precisionLevel": {
+      "lowest": "Laagst",
+      "low": "Laag",
+      "normal": "Normaal",
+      "high": "Hoog",
+      "highest": "Hoogst"
+    },
+    "selectAll": "Alles selecteren",
+    "selectGroup": "Alles van deze soort selecteren",
+    "selectHint": "Ctrl+klik voegt een wijziging toe of haalt hem weg, Shift+klik selecteert een reeks, Ctrl+A selecteert alles",
+    "cloudsButton": "Wolken plaatsen"
   },
   "organize": {
     "compressLabel": "Comprimeren",
@@ -475,7 +545,9 @@
     "sameSize": "Zelfde grootte",
     "flipVertically": "Verticaal spiegelen",
     "spaceHorizontally": "Horizontaal verdelen",
-    "distributeCenter": "Midden verdelen"
+    "distributeCenter": "Midden verdelen",
+    "fitBoxToText": "Kader passend maken",
+    "fitBoxToTextTip": "Maakt het kader van de geselecteerde tekstvakken en aanhaalvakken passend om de tekst"
   },
   "elementVisibility": {
     "tint": "Kleur",
@@ -492,7 +564,9 @@
     "empty": "Geen annotaties in dit document.",
     "colCount": "Aantal",
     "colVisible": "Zicht",
-    "clearTint": "Kleur wissen"
+    "clearTint": "Kleur wissen",
+    "pdfContent": "PDF-inhoud",
+    "contentEnabled": "Weergavefilters inschakelen"
   },
   "tabs": {
     "organize": "PDF bewerken & samenvoegen",
@@ -560,7 +634,8 @@
     "screenshotOptions": "Schermafbeelding opties",
     "region": "Gebied",
     "crop": "Bijsnijden",
-    "ifcExport": "Opslaan als IFC-report (.ifcreport)"
+    "ifcExport": "Opslaan als IFC-report (.ifcreport)",
+    "rotatePages": "Pagina draaien"
   },
   "theme": {
     "blue": "Blauw",
@@ -617,14 +692,14 @@
     "categories": {
       "nl-ifc-bouw": "NL IFC Bouw",
       "nl-bouwplaats": "NL Bouwplaats",
-      "nen1414-tn": "NL NEN 1414 — Noodverlichting",
-      "nen1414-tr": "NL NEN 1414 — Rook/Warmteafvoer",
+      "nen1414-tn": "NL NEN 1414 — Vluchtwegen",
+      "nen1414-tr": "NL NEN 1414 — Eerste hulp en redding",
       "nen1414-tb": "NL NEN 1414 — Brandbeveiliging",
       "nl-elektra": "NL Elektra",
       "nl-sanitair": "NL Sanitair",
       "gdt-bewerking": "GD&T en bewerking",
-      "nen1414-tv": "NL NEN 1414 — Ventilatie",
-      "nen1414-tw": "NL NEN 1414 — Water/Sprinkler",
+      "nen1414-tv": "NL NEN 1414 — Verbodstekens",
+      "nen1414-tw": "NL NEN 1414 — Waarschuwingen",
       "nen1414-td": "NL NEN 1414 — Deuren",
       "nen1414-tbk": "NL NEN 1414 — Blussystemen",
       "nl-keuken": "NL Keuken"
@@ -716,12 +791,13 @@
     "navigationPanel": "Navigatiepaneel (F9)",
     "accessibilityCheckTitle": "Controleren op ontbrekende alternatieve tekst en content zonder tags",
     "propertiesPanel": "Eigenschappenpaneel (F12)",
-    "splitTitle": "De weergave splitsen in twee panelen met hetzelfde document",
+    "splitTitle": "De weergave splitsen in twee panelen: hetzelfde document tweemaal, of een ander geopend document uit het menu",
     "continuousTitle": "Doorlopend (binnenkort beschikbaar)",
     "closePalette": "Gereedschapspalet sluiten",
     "book": "Boek",
     "continuous": "Doorlopend",
-    "tagsPanelTitle": "De structuurtags van het document tonen"
+    "tagsPanelTitle": "De structuurtags van het document tonen",
+    "drawingToolbar": "Tekenwerkbalk"
   },
   "proofread": {
     "button": "Proefleesmodus",
@@ -824,7 +900,11 @@
     "endArrow": "Eindpijl",
     "blendLabel": "Mengen:",
     "open": "Open",
-    "strokeOpacity": "Lijndekking"
+    "strokeOpacity": "Lijndekking",
+    "noFill": "Geen vulling",
+    "noBorder": "Geen rand",
+    "fontSizeLabel": "Grootte:",
+    "fontSizeHint": "Lettergrootte in punten ({{mm}} mm op papier)"
   },
   "workspace": {
     "manage": "Werkruimten opslaan of beheren...",
@@ -886,7 +966,9 @@
     "fileAssociation": "Bestandskoppeling",
     "about": "Over",
     "checkForUpdates": "Controleren op updates",
-    "extensionsTitle": "Extensies beheren"
+    "extensionsTitle": "Extensies beheren",
+    "virusWarningTitle": "Geeft je virusscanner een waarschuwing? Lees wat je kunt doen en meld het ons",
+    "virusWarning": "Virusscanner"
   },
   "image": {
     "brightness": "Helderheid",

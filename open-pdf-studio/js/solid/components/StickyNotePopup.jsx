@@ -1,5 +1,6 @@
 import { For, Show, onMount, onCleanup, createSignal, createEffect, untrack } from 'solid-js';
-import { getOpenPopups, closeStickyPopup, updatePopupText, updatePopupPosition } from '../stores/stickyNotePopupStore.js';
+import { notitieVan } from '../../pdf/loader/annotatie-opmerking.js';
+import { getOpenPopups, closeStickyPopup, updatePopupText, updatePopupPosition, pruneStickyPopups } from '../stores/stickyNotePopupStore.js';
 import { showAnnotationMenu } from '../stores/contextMenuStore.js';
 import { storeShowProperties, updateAnnotProp } from '../stores/propertiesStore.js';
 import { state, getActiveDocument } from '../../core/state.js';
@@ -351,7 +352,7 @@ function StickyNotePopup(props) {
         class="sticky-popup-textarea"
         dir="auto"
         style={{ background: bgColor() }}
-        value={ann()?.text || ''}
+        value={notitieVan(ann())}
         onInput={handleInput}
         onKeyDown={handleKeyDown}
       />
@@ -401,6 +402,12 @@ function StickyNotePopup(props) {
 }
 
 export default function StickyNotePopupHost() {
+  createEffect(() => {
+    // Also check newly opened editors, including after undo/redo.
+    if (getOpenPopups().length === 0) return;
+    const annotations = [...(getActiveDocument()?.annotations || [])];
+    untrack(() => pruneStickyPopups(annotations));
+  });
   return (
     <For each={getOpenPopups()}>
       {(entry) => <StickyNotePopup entry={entry} />}

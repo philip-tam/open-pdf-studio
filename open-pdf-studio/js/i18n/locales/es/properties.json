@@ -9,7 +9,9 @@
     "measureTitle": "Longitud real",
     "measureQuestion": "¿Cuál es la longitud real de esta distancia?",
     "measuredOnPaper": "Medida en papel",
-    "computedScale": "Escala calculada"
+    "computedScale": "Escala calculada",
+    "width": "Ancho ({{unit}})",
+    "height": "Alto ({{unit}})"
   },
   "measurements": {
     "scale": "Escala",
@@ -46,7 +48,9 @@
     "statusSetBy": "Establecido por {{author}} el {{date}}",
     "layer": "Capa",
     "layerMarkupGroup": "Capas de marcas",
-    "layerDocumentGroup": "Capas del documento"
+    "layerDocumentGroup": "Capas del documento",
+    "statusHistory": "Historial de revisión:",
+    "statusHistoryStep": "{{status}} by {{author}} on {{date}}"
   },
   "colorNone": "Ninguno",
   "moreColors": "Más colores...",
@@ -161,10 +165,10 @@
       "wand-metselwerk": "Muro de fábrica (pares de líneas)"
     },
     "rotation": "Rotación",
-    "boxShape": "Shape",
-    "boxShapeRect": "Rectangle (sharp corners)",
-    "boxShapeRounded": "Rectangle (rounded corners)",
-    "boxShapeEllipse": "Ellipse / circle",
+    "boxShape": "Forma",
+    "boxShapeRect": "Rectángulo (esquinas rectas)",
+    "boxShapeRounded": "Rectángulo (esquinas redondeadas)",
+    "boxShapeEllipse": "Elipse / círculo",
     "iconPaperclip": "Clip",
     "iconPushPin": "Chincheta",
     "iconGraph": "Gráfico",
@@ -177,7 +181,12 @@
     "leaderArrow": "Line with arrow",
     "leaderLineDot": "Solid line with dot",
     "leaderDotted": "Dotted line",
-    "leaderDottedDot": "Dotted line with dot"
+    "leaderDottedDot": "Dotted line with dot",
+    "borderEffect": "Efecto de borde",
+    "borderEffectNone": "Ninguno",
+    "borderEffectCloud": "Nube",
+    "cloudArcSize": "Tamaño del arco",
+    "lineworkColor": "Color de las líneas"
   },
   "stylePresets": {
     "label": "Estilo de línea",
@@ -190,7 +199,9 @@
     "manageTitle": "Gestionar estilos de línea",
     "copyStyle": "Copiar estilo",
     "pasteStyle": "Pegar estilo",
-    "defaultName": "Estilo de línea"
+    "defaultName": "Estilo de línea",
+    "stylePainter": "Pincel de estilo",
+    "stylePainterHint": "Pase sobre las anotaciones para aplicar el estilo copiado. Esc o clic derecho detiene el pincel."
   },
   "content": {
     "title": "Contenido",
@@ -227,7 +238,13 @@
     "underline": "Subrayado",
     "strikethrough": "Tachado",
     "fontNotEmbedded": "{{font}} no se incrusta en el PDF. Los lectores que no tienen esta fuente muestran {{fallback}}.",
-    "fontReplaced": "{{font}} no se puede incrustar en el PDF. El texto se guarda en {{fallback}}."
+    "fontReplaced": "{{font}} no se puede incrustar en el PDF. El texto se guarda en {{fallback}}.",
+    "fontEmbedReason": {
+      "licence": "Su licencia no permite incrustarla.",
+      "collection": "Forma parte de una colección de fuentes (.ttc), que no se puede incrustar.",
+      "bitmap-only": "Su licencia solo permite incrustarla como mapa de bits.",
+      "no-outlines": "No tiene contornos que se puedan incrustar."
+    }
   },
   "paragraph": {
     "title": "Párrafo",
@@ -237,10 +254,10 @@
     "alignRight": "Alinear a la derecha",
     "lineSpacing": "Interlineado",
     "rotation": "Rotación",
-    "verticalAlignment": "Vertical alignment",
-    "alignTop": "Align top",
-    "alignMiddle": "Centre vertically",
-    "alignBottom": "Align bottom"
+    "verticalAlignment": "Alineación vertical",
+    "alignTop": "Alinear arriba",
+    "alignMiddle": "Centrar verticalmente",
+    "alignBottom": "Alinear abajo"
   },
   "replies": {
     "title": "Respuestas",
@@ -267,7 +284,8 @@
     "onPage": "En la página",
     "selectHint": "Seleccione una anotación para editar sus propiedades",
     "noFileOpen": "Ningún archivo abierto",
-    "onPageCount": "{{count}} (página {{page}})"
+    "onPageCount": "{{count}} (página {{page}})",
+    "keywords": "Palabras clave"
   },
   "image": {
     "title": "Imagen",
@@ -329,7 +347,8 @@
     "redaction": "Redacción",
     "scaleBar": "Barra de escala",
     "parametricSymbol": "Símbolo paramétrico",
-    "fileAttachment": "Archivo adjunto"
+    "fileAttachment": "Archivo adjunto",
+    "link": "Enlace"
   },
   "leftPanel": {
     "togglePanel": "Alternar panel",
@@ -450,7 +469,9 @@
     "layersSetDefaultTitle": "Guardar la visibilidad actual de las capas como estado predeterminado del documento. Se escribe en el archivo la próxima vez que guarde.",
     "layersDefaultPending": "Será el predeterminado al guardar",
     "layerLocked": "Capa bloqueada: no se puede activar ni desactivar",
-    "layerRadioGroup": "Grupo de opciones: al activar esta capa se desactivan las demás capas del grupo"
+    "layerRadioGroup": "Grupo de opciones: al activar esta capa se desactivan las demás capas del grupo",
+    "stamps": "Sellos",
+    "thumbnailColumns": "Columnas de miniaturas"
   },
   "scaleBar": {
     "title": "Barra de escala",
@@ -488,7 +509,12 @@
     "depthNone": "Ninguna",
     "depthTooltip": "Altura de muro, espesor de forjado, etc., en la unidad de la medición. Longitud × profundidad da una superficie; área × profundidad, un volumen.",
     "surface": "Superficie",
-    "volume": "Volumen"
+    "volume": "Volumen",
+    "areaUnit": "Unidad de área",
+    "areaUnitAuto": "Según la escala",
+    "areaUnitTooltip": "Unidad en la que se muestra el área, como acres o hectáreas. Las longitudes y las longitudes de borde conservan la unidad de la escala.",
+    "noScaleHint": "Este documento todavía no tiene escala: el valor no es el tamaño real.",
+    "noScaleCalibrate": "Definir escala (Calibrar)…"
   },
   "schedules": {
     "title": "Listados",
@@ -511,7 +537,18 @@
     },
     "preview": "Vista previa",
     "exportCsv": "Exportar CSV",
-    "workbookBindings": "Vínculos con hojas de cálculo"
+    "workbookBindings": "Vínculos con hojas de cálculo",
+    "importTags": "Importar etiquetas desde CSV",
+    "importTagsTitle": "Importar etiquetas",
+    "importTagsDone": "Etiquetas actualizadas en {{count}} marcados.",
+    "importTagsNone": "No cambió ninguna etiqueta: el archivo coincide con el dibujo.",
+    "importTagsNotFound": "{{count}} filas hacen referencia a marcados que ya no están en este documento.",
+    "importTagsLocked": "{{count}} marcados están bloqueados y no se modificaron.",
+    "importTagsUnknownCount": "Categorías de recuento desconocidas (no aplicadas): {{names}}",
+    "importTagsNoId": "Este archivo no tiene columna de ID. Exporte primero el listado como CSV, edítelo e importe ese archivo.",
+    "importTagsNoColumns": "El archivo no tiene ninguna columna de etiqueta que este listado pueda recuperar (Etiqueta, Categoría IFC, Ubicación, Categoría de recuento).",
+    "importTagsEmpty": "El archivo está vacío.",
+    "importTagsRead": "No se pudo leer el archivo."
   },
   "wizard": {
     "title": "Asistente de listados",
@@ -584,7 +621,29 @@
   "wall": {
     "joinAtStart": "Unir en el inicio",
     "joinAtEnd": "Unir en el final",
-    "joinHint": "Desactivado: este extremo del muro nunca se corta a inglete, ni se une en T ni se recorta contra otro muro; conserva un extremo recto donde se ha dibujado."
+    "joinHint": "Desactivado: este extremo del muro nunca se corta a inglete, ni se une en T ni se recorta contra otro muro; conserva un extremo recto donde se ha dibujado.",
+    "title": "Muro",
+    "thickness": "Espesor (mm)",
+    "thicknessPreset": "Espesor estándar",
+    "thicknessCustom": "Personalizado",
+    "kinds": {
+      "partition": "tabique",
+      "cmu": "bloque de concreto (CMU)"
+    },
+    "material": "Material",
+    "insulationMaterial": "Material aislante",
+    "materials": {
+      "nen47-metselwerk-baksteen": "Mampostería de ladrillo",
+      "nen47-metselwerk-kunststeen": "Ladrillo silicocalcáreo",
+      "nen47-beton-prefab": "Concreto prefabricado",
+      "nen47-beton-gewapend": "Concreto (reforzado)",
+      "isolatie": "Aislamiento",
+      "none": "Sin sombreado"
+    },
+    "insulation": {
+      "steenwol": "Lana de roca",
+      "glaswol": "Lana de vidrio"
+    }
   },
   "tekeninstellingen": {
     "title": "Configuración de dibujo",
@@ -614,7 +673,7 @@
     "properties": "Propiedades",
     "placeOnPdf": "Colocar en el PDF",
     "exportCsv": "Exportar CSV",
-    "csvFileName": "quantities.csv",
+    "csvFileName": "cantidades.csv",
     "close": "Cerrar",
     "tabFields": "Campos",
     "tabFilter": "Filtro",
@@ -705,7 +764,8 @@
       "rebarLength": "Longitud de barra",
       "rebarTotalLength": "Longitud total",
       "rebarMassPerM": "Masa por metro",
-      "rebarMass": "Masa"
+      "rebarMass": "Masa",
+      "layer": "Capa"
     },
     "type": {
       "line": "Línea",
@@ -745,7 +805,9 @@
       "scheduleTable": "Tabla de cantidades",
       "builtinText": "Texto",
       "rebarPosition": "Barra de armadura"
-    }
+    },
+    "configImportFailed": "No se pudo importar la configuración de cantidades. Elija un archivo de configuración válido y compatible.",
+    "configExportFailed": "No se pudo exportar la configuración de cantidades."
   },
   "parametricSymbol": {
     "defaultTitle": "Símbolo paramétrico",
@@ -882,7 +944,9 @@
     "errorFileTooLarge": "El archivo es demasiado grande para un conjunto de herramientas.",
     "errorFileInvalid": "Este archivo no es un conjunto de herramientas válido.",
     "errorFileNewer": "Este conjunto de herramientas se creó con una versión más reciente de Open PDF Studio. Actualice la aplicación para importarlo.",
-    "damagedStatus": "No se pudieron leer los conjuntos de herramientas guardados. El archivo dañado se conservó como «{{name}}»."
+    "damagedStatus": "No se pudieron leer los conjuntos de herramientas guardados. El archivo dañado se conservó como «{{name}}».",
+    "errorXfdfInvalid": "Este archivo no es un archivo XFDF legible.",
+    "errorXfdfNoTools": "El archivo XFDF no contiene marcados que puedan convertirse en herramientas (líneas, flechas, rectángulos, elipses, polígonos, polilíneas, nubes o mediciones)."
   },
   "styleTypeNames": {
     "filledArea": {
@@ -964,10 +1028,119 @@
     "total": "En este grupo",
     "pieces": "{{count}} uds.",
     "color": "Color del grupo",
-    "name": "Nombre del grupo"
+    "name": "Nombre del grupo",
+    "size": "Tamaño del marcador"
   },
   "sectionOrder": {
     "reset": "Restablecer el orden de las secciones",
     "dragHint": "Haga clic para contraer o expandir. Arrastre para mover la sección (o Alt+Arriba/Abajo)."
+  },
+  "betonbalk": {
+    "title": "Viga de concreto",
+    "profile": "Sección (an×al)",
+    "custom": "Personalizada…",
+    "width": "Ancho (mm)",
+    "height": "Alto (mm)",
+    "lineStyle": "Estilo de línea",
+    "lineSolid": "Continua",
+    "lineDashed": "Discontinua (por encima del plano de vista)",
+    "showCentreline": "Mostrar eje",
+    "showTag": "Mostrar etiqueta",
+    "tagText": "Texto de la etiqueta"
+  },
+  "systeemraster": {
+    "title": "Sistema",
+    "systemType": "Tipo de sistema",
+    "manageTypes": "Administrar tipos…",
+    "stripWidthType": "Ancho de franja (mm): tipo",
+    "cellXType": "Tamaño de celda X (mm): tipo",
+    "cellYType": "Tamaño de celda Y (mm): tipo",
+    "tileWidth": "Ancho de placa (mm)",
+    "tileHeight": "Alto de placa (mm)",
+    "unconfirmed": "sin confirmar",
+    "addOpening": "Añadir abertura",
+    "edgeProfile": "Perfil de borde",
+    "edgeProfileType": "Perfil de borde: tipo",
+    "edgeProfileSegment": "Perfil de borde (este segmento)",
+    "edgeFromType": "(del tipo: {{value}})",
+    "edge": {
+      "geen": "Ninguno",
+      "hoeklijn": "Ángulo perimetral",
+      "schaduwvoeg": "Junta de sombra"
+    },
+    "gridAngle": "Ángulo de la retícula (°)",
+    "centreGrid": "Centrar retícula",
+    "equalizeX": "Igualar X (piezas de borde izquierda = derecha)",
+    "equalizeY": "Igualar Y (piezas de borde arriba = abajo)",
+    "edgeCondition": "Condición de borde",
+    "edgeShowCut": "Mostrar placas cortadas",
+    "edgeEnforceMin": "Exigir tamaño mínimo de borde",
+    "minEdge": "Tamaño mínimo de borde (mm)",
+    "partPanel": "Parte: panel ({{ix}},{{iy}})",
+    "partEdge": "Parte: segmento de borde {{n}}",
+    "partStrip": "Parte: franja #{{n}}",
+    "partOpening": "Parte: abertura",
+    "partLine": "Parte: línea de retícula {{direction}} #{{n}}",
+    "vertical": "vertical",
+    "horizontal": "horizontal",
+    "panelType": "Tipo de panel",
+    "componentOption": "Componente: {{name}}",
+    "otherComponent": "Otro componente…",
+    "size": "Tamaño",
+    "deleteToTile": "(Suprimir = volver a placa)",
+    "length": "Longitud",
+    "strip": "Franja",
+    "stripWidth": "Ancho: {{mm}} mm",
+    "stripFitting": "(franja de ajuste)",
+    "stripLength": "Longitud: {{mm}} mm",
+    "stripPosition": "Posición: {{mm}} mm desde el borde",
+    "openingSize": "Tamaño de la abertura (mm)",
+    "widthLetter": "W",
+    "heightLetter": "H",
+    "openingPosition": "Posición (mm, desde arriba a la izquierda)",
+    "regime": "Tipo de refuerzo",
+    "regimeSmall": "Pequeña (perforación simple)",
+    "regimeTrimmer": "Perfil de refuerzo",
+    "regimeHeavy": "Línea de borde reforzada",
+    "deleteRemovesOpening": "Suprimir elimina la abertura",
+    "gridLine": "Línea de retícula",
+    "lineDirection": "Dirección: {{value}}",
+    "lineIndex": "Índice: {{n}}",
+    "linePosition": "Posición: {{mm}} mm desde el origen",
+    "edgePieces": "Piezas de borde",
+    "edgeUnconfirmed": "sin confirmar (al tipo le falta un tamaño)",
+    "edgeLeft": "Izquierda: {{value}}",
+    "edgeRight": "Derecha: {{value}}",
+    "edgeTop": "Arriba: {{value}}",
+    "edgeBottom": "Abajo: {{value}}",
+    "fullTile": "— (placa completa)"
+  },
+  "linePatterns": {
+    "fence-circle": "Valla (círculo)",
+    "fence-square": "Valla (cuadrado)",
+    "gas": "Gas",
+    "hot-water": "Agua caliente",
+    "zigzag": "Zigzag",
+    "insulation": "Aislamiento",
+    "double": "Doble",
+    "tracks": "Vías",
+    "road": "Carretera"
+  },
+  "toolSetsBulk": {
+    "exportAll": "Export all tool sets to one file...",
+    "nothingToExport": "There are no tool sets to export.",
+    "exportedStatus": "Tool sets exported: {{count}}",
+    "nothingImported": "No tool sets were imported.",
+    "conflictMessage": "Of the {{total}} tool sets, {{count}} already exist under the same name:",
+    "conflictMore": "and {{count}} more",
+    "conflictSkip": "Keep the existing tool sets (these are not imported)",
+    "conflictOverwrite": "Replace the existing tool sets",
+    "conflictKeepBoth": "Keep both (the imported ones get a new name)",
+    "importedSummary": "Tool sets imported: {{count}} (tools: {{items}})",
+    "replacedSummary": "Existing tool sets replaced: {{count}}",
+    "keptSummary": "Already existed and kept as they were: {{count}}",
+    "skippedItemsSummary": "Tools of a type this version does not know, skipped: {{count}}",
+    "notAddedSummary": "Not added: {{names}}",
+    "failedFiles": "Files that could not be imported:"
   }
 }

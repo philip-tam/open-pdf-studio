@@ -1,3 +1,4 @@
+import { Show, For } from 'solid-js';
 import RibbonGroup from './RibbonGroup.jsx';
 import AdaptiveGroups from './AdaptiveGroups.jsx';
 import RibbonButton from './RibbonButton.jsx';
@@ -9,6 +10,7 @@ import { singlePageIcon, continuousIcon, bookViewIcon, facingPagesIcon, navigati
 import { isFullscreen } from '../../stores/ribbonStore.js';
 import { toggleFullscreen } from '../../../ui/chrome/fullscreen.js';
 import { toggleSymbolPalette } from '../SymbolPalette.jsx';
+import { paletteVisible, toggleToolPalette } from '../ToolPalette.jsx';
 import { symbolPaletteVisible } from '../../stores/symbolStore.js';
 import { toggleKeystrokeOverlay, keystrokeOverlayVisible } from '../KeystrokeOverlay.jsx';
 import { setViewMode } from '../../../pdf/renderer.js';
@@ -28,12 +30,13 @@ import { setReaderTracking } from '../../../pdf/reader-mode-view.js';
 import { compareActive, compareFocused, exitCompare } from '../../../compare/compare-store.js';
 import { status as readAloudStatus } from '../../stores/readAloudStore.js';
 import { activeTab as leftPanelTab } from '../../stores/leftPanelStore.js';
-import { splitsWeergave, hefSplitsingOp, zetSplitSync } from '../../../pdf/split-view/split-view.js';
+import { splitsWeergave, hefSplitsingOp, zetSplitSync, openDocumentInSplit } from '../../../pdf/split-view/split-view.js';
 import { sneltoetsVoor } from '../../stores/keybindingStore.js';
 import { titleWithShortcut } from '../../../core/keybindings/labels.js';
 
 export default function ViewTab() {
   const { t } = useTranslation('ribbon');
+  const { t: tCommon } = useTranslation('common');
 
   // Weergave draaien (#200): alleen het beeld draait, het document niet.
   // Geen bewerking, dus ook bij een alleen-lezen (PDF/A-)document beschikbaar
@@ -44,6 +47,13 @@ export default function ViewTab() {
   // Gesplitste weergave (#715): per document, staat op doc.splitView.
   const splitView = () => state.documents[state.activeDocumentIndex]?.splitView || null;
   const splitDisabled = () => noPdf() || compareFocused();
+  // De andere geopende documenten, voor "Open in Split View" in het menu.
+  const andereDocumenten = () => {
+    const actief = state.documents[state.activeDocumentIndex];
+    return state.documents
+      .map((d, index) => ({ index, id: d?.id, naam: d?.fileName || '' }))
+      .filter((d) => d.index !== state.activeDocumentIndex && d.naam && d.id !== actief?.id);
+  };
   const splitVerticalIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16"/><line x1="12" y1="4" x2="12" y2="20"/></svg>`;
   const splitSyncIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="8" height="14"/><rect x="14" y="5" width="8" height="14"/><path d="M6 9v6M18 9v6M4.5 13.5L6 15l1.5-1.5M16.5 13.5L18 15l1.5-1.5"/></svg>`;
 
@@ -112,6 +122,19 @@ export default function ViewTab() {
               <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" width="14" height="14"><rect x="3" y="4" width="18" height="16"/></svg>
               {t('view.unsplit')}
             </button>
+            {/* Een ander geopend document in het tweede paneel (#893, #1316):
+                stond alleen in het menu van een tabblad. */}
+            <Show when={andereDocumenten().length > 0}>
+              <div class="ribbon-split-btn-menu-sep" role="separator"></div>
+              <For each={andereDocumenten()}>{(d) => (
+                <button class="ribbon-split-btn-menu-item split-menu-document"
+                  title={`${tCommon('tabs.openInSplitView')}: ${d.naam}`}
+                  onClick={() => openDocumentInSplit(d.index)}>
+                  <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" width="14" height="14"><rect x="2" y="5" width="8" height="14"/><rect x="14" y="5" width="8" height="14"/></svg>
+                  {`${tCommon('tabs.openInSplitView')}: ${d.naam}`}
+                </button>
+              )}</For>
+            </Show>
           </SplitButton>
           <RibbonButton id="split-view-sync" title={t('view.splitSyncTitle')} icon={splitSyncIcon} label={t('view.splitSync')}
             disabled={splitDisabled() || !splitView()}
@@ -168,11 +191,8 @@ export default function ViewTab() {
             disabled={noPdf()} active={elementVisibilityPanelVisible()} onClick={toggleElementVisibilityPanel} />
           <RibbonButton id="ribbon-annotation-layers" title={t('annotationLayers.buttonTitle')} icon={annotationLayersIcon} label={t('annotationLayers.buttonLabel')}
             disabled={noPdf()} active={annotationLayersPanelVisible()} onClick={toggleAnnotationLayersPanel} />
-          {/* The symbol library IS the tool palette for the user — single
-              button, named accordingly. The old generic Tool Palette button
-              and the plugin extension-palette buttons were removed from this
-              tab on request (the palettes themselves still exist and can be
-              re-exposed later if needed). */}
+          <RibbonButton id="ribbon-drawing-toolbar" title={t('view.drawingToolbar')} icon={toolPaletteIcon} label={t('view.drawingToolbar')}
+            active={paletteVisible()} pressed={paletteVisible()} onClick={toggleToolPalette} />
           <RibbonButton id="ribbon-symbol-palette" title={t('view.toolPalette')} icon={toolPaletteIcon} label={t('view.toolPaletteLabel')}
             active={symbolPaletteVisible()} onClick={toggleSymbolPalette} />
           {/* Werkruimten en interfacegrootte (#932). */}

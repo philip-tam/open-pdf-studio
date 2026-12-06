@@ -3,12 +3,18 @@ export interface Preferences {
   theme: string;
   uiScale: number;
 
-  // Weergavemodus waarmee een document opent: 'continuous' (doorlopend,
-  // de standaard voor nieuwe installaties) of 'single' (één pagina).
-  defaultViewMode: 'continuous' | 'single';
-  defaultViewModeV2: boolean;
+  // Pagina-indeling waarmee een document opent (#1289): 'single' (één
+  // pagina, de standaard), 'continuous' (doorlopend), 'facing' (twee
+  // pagina's naast elkaar, per spread) of 'book' (twee pagina's naast
+  // elkaar, doorlopend). Zie js/core/standaard-weergave.js.
+  defaultViewMode: 'single' | 'continuous' | 'facing' | 'book';
+  // Eenmalige overgang naar enkele pagina als standaard is gedaan.
+  viewModeDefaultSingle: boolean;
+  // Zoom waarmee een document opent: paginavullend, breedtevullend of een vast getal.
+  initialZoom: 'page' | 'width' | number;
   // Voorkeurs-OCR-engine (`<extensie-id>:<id>`), null = ingebouwd (#970).
   ocrEngine?: string | null;
+  ocrLanguage: string;
   // Extensiecatalogus (#969): eigen catalogus-links naast de standaard, en
   // per extensie-id waar hij vandaan komt (js/plugins/extension-catalog.js).
   extensionCatalogs?: string[];
@@ -53,6 +59,7 @@ export interface Preferences {
   moveInferenceParallel: boolean;
   keepToolActive: boolean;
   lineContinue: boolean;
+  wallLocationLine: 'center' | 'left' | 'right';
   ribbonCollapsed: boolean;
 
   // Appearance
@@ -69,7 +76,16 @@ export interface Preferences {
   textboxBorderStyle: string;
   textboxOpacity: number;
   textboxFontSize: number;
+  textboxAutoFit: boolean;
   textboxFontFamily?: string;
+  textboxTextColor?: string;
+  textboxFontBold?: boolean;
+  textboxFontItalic?: boolean;
+  textboxFontUnderline?: boolean;
+  textboxFontStrikethrough?: boolean;
+  textboxTextAlign?: string;
+  textboxTextVAlign?: string;
+  textboxLineSpacing?: number;
 
   // Callout defaults
   calloutFillColor: string;
@@ -80,6 +96,14 @@ export interface Preferences {
   calloutOpacity: number;
   calloutFontSize: number;
   calloutFontFamily?: string;
+  calloutTextColor?: string;
+  calloutFontBold?: boolean;
+  calloutFontItalic?: boolean;
+  calloutFontUnderline?: boolean;
+  calloutFontStrikethrough?: boolean;
+  calloutTextAlign?: string;
+  calloutTextVAlign?: string;
+  calloutLineSpacing?: number;
 
   // Rectangle defaults
   rectFillColor: string;
@@ -142,6 +166,7 @@ export interface Preferences {
   cloudFillNone: boolean;
   cloudStrokeColor: string;
   cloudLineWidth: number;
+  cloudArcSize: number;
   cloudBorderStyle: string;
   cloudOpacity: number;
 
@@ -149,6 +174,7 @@ export interface Preferences {
   cloudPolylineStrokeColor: string;
   cloudPolylineLineWidth: number;
   cloudPolylineOpacity: number;
+  cloudAttachNote: boolean;
 
   // Comment/Note defaults
   commentColor: string;
@@ -185,6 +211,9 @@ export interface Preferences {
   measureDigitGrouping: boolean;
   scaleCheckOkPercent: number;
   scaleCheckWarnPercent: number;
+  imperialLengthFormat: 'decimal' | 'feetInch';
+  imperialFractionPrecision: number;
+  scaleUnitSystem: 'metric' | 'imperial' | 'both';
 
   // Measure Distance defaults
   measureDistStrokeColor: string;
@@ -209,6 +238,7 @@ export interface Preferences {
   measureAreaDimUnit: string;
   measureAreaDimPrecision: number;
   measureAreaShowEdgeLengths: boolean;
+  measureAreaDisplayUnit: string;
 
   // Measure Perimeter defaults
   measurePerimStrokeColor: string;
@@ -225,12 +255,26 @@ export interface Preferences {
   // Behavior
   autoSelectAfterCreate: boolean;
   confirmBeforeDelete: boolean;
+  cornerHandlesKeepRatio: boolean;
+  showReadOnlyNotice: boolean;
   wheelZoomWithoutCtrl: boolean;
+  wheelAutoZoom: boolean;
+  reverseWheelZoom: boolean;
   middleDoubleClickFit: boolean;
+  /** Slepen met de rechtermuisknop: alleen het snelmenu, of het blad verschuiven (#1241). */
+  rightButtonDrag: 'menu' | 'pan';
+  handClickZoom: boolean;
   ribbonWheelSwitchesTabs: boolean;
+  smoothScrolling: boolean;
+
+  // Stempelkiezer: ingebouwde stempels verbergen als er eigen stempels zijn (#998)
+  hideBuiltInStamps: boolean;
 
   // Startup
+  startupTool: 'select' | 'hand';
   restoreLastSession: boolean;
+  // Een document heropent met de pagina, zoom en weergave van het sluiten (#1245)
+  reopenAtLastView: boolean;
   dontAskDefaultPdf: boolean;
 
   // Zoeken: doorzoek de PDF-tekst en/of de tekst in annotaties
@@ -246,7 +290,7 @@ export interface Preferences {
   screenshotCustomDpi: number;
   screenshotFormat: 'png' | 'jpeg';
   screenshotJpegQuality: number;
-  screenshotDefaultAction: 'copy' | 'save';
+  screenshotDefaultAction: 'copy' | 'paste' | 'save';
 
   // AI-koppeling: lokale MCP-server voor AI-assistenten (Claude Desktop e.d.)
   mcpEnabled: boolean;
@@ -271,6 +315,7 @@ export interface Preferences {
   zoomDpi: number;
   pageSharpen: number;
   paperSizeUnit: string;
+  unitsDefaultMetric: boolean;
   // Keyboard shortcuts changed by the user (#714): command id -> combinations.
   keyboardShortcuts: Record<string, string[]>;
 
@@ -279,6 +324,8 @@ export interface Preferences {
   leftPanelTab: string;
   leftPanelWidth: number | null;
   propertiesPanelCollapsed: boolean;
+  propertiesPanelWidth: number | null;
+  symbolPaletteWidth: number | null;
   workspaces: Array<{ naam: string; layout: Record<string, unknown> }>;
   activeWorkspace: string;
   propertiesPanelVisible: boolean;
@@ -296,6 +343,16 @@ export interface Preferences {
   symbolPaletteFloatX: number;
   symbolPaletteFloatY: number;
   customSymbolGroups: Array<{ id: string; name: string; symbols: Array<{ id: string; name: string; svg: string }> }>;
+  /** Sleutels van niet-opgeslagen werk dat al eens is aangeboden en uitgesteld. */
+  recoveryPostponed: string[];
+  /** Eigen reviewstatussen van markeringen (#1076). */
+  markupStatuses: Array<{ name: string; color: string; closed?: boolean }>;
+  /** Statussets met een naam (#1076, review/status-sets.js). */
+  markupStatusSets: Array<{ name: string; statuses: Array<{ name: string; color: string; closed?: boolean }> }>;
+  /** De naam van de actieve statusset; leeg = alleen de vaste statussen. */
+  activeMarkupStatusSet: string;
+  /** Toon de status als gekleurde badge op de markering (#1076). */
+  showStatusBadges: boolean;
   disabledSymbolGroups: string[];
   parametricSymbolDefaults: Record<string, Record<string, string | number | boolean>>;
 
@@ -339,10 +396,12 @@ export interface Preferences {
 
 export interface PrintSettings {
   printer: string;
-  copies: number;
   collate: boolean;
-  range: 'all' | 'current' | 'custom';
-  customPages: string;
+  // No longer stored (#1360): the dialog starts at one copy and all pages.
+  // An older preferences file may still carry them; they are ignored.
+  copies?: number;
+  range?: 'all' | 'current' | 'custom';
+  customPages?: string;
   subset: 'all' | 'odd' | 'even';
   reverseOrder: boolean;
   scaling: 'fit' | 'actual' | 'shrink' | 'custom-scale';

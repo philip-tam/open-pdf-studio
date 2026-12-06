@@ -11,6 +11,7 @@ import { startStretchTool } from '../../../tools/tools/stretch-tool.js';
 import { startEnlargeTool } from '../../../tools/tools/enlarge-tool.js';
 import { startFilletTool, startChamferTool } from '../../../tools/tools/corner-tools.js';
 import { startSpotCoordTool } from '../../../tools/tools/spot-coord-tool.js';
+import { startWallOpeningTool } from '../../../tools/tools/wall-opening-tool.js';
 import { tryStartGMove } from '../../../tools/g-move-mode.js';
 import { updateStatusMessage } from '../../../ui/chrome/status-bar.js';
 import i18next from '../../../i18n/config.js';
@@ -20,7 +21,7 @@ import { isPdfAReadOnly } from '../../../pdf/loader.js';
 import { clearSelection, selectAllOnPage } from '../../../core/stores/selection-helpers.js';
 import { toggleFindBar } from '../../../search/find-bar.js';
 import { contextualTabsVisible } from '../../stores/ribbonStore.js';
-import { copyAnnotation, copyAnnotations, pasteAnnotations, pasteAnnotationsInPlace, duplicateAnnotation } from '../../../annotations/clipboard.js';
+import { copyAnnotation, copyAnnotations, pasteFromClipboard, pasteAnnotationsInPlace, duplicateAnnotation } from '../../../annotations/clipboard.js';
 import { flipHorizontal, flipVertical, rotateAnnotation } from '../../../annotations/z-order.js';
 import { cloneAnnotation } from '../../../annotations/factory.js';
 import { recordBulkModify } from '../../../core/undo-manager.js';
@@ -29,7 +30,7 @@ import { explodeSelection, joinSelection, createCollection, explodeCollection } 
 import {
   handIcon, selectCommentsIcon, findIcon,
   lineIcon, arrowIcon, drawIcon, eraserIcon, rectIcon, polylineIcon, textboxIcon, noteIcon, ellipseIcon, circleIcon, countIcon,
-  calloutIcon, cloudIcon,
+  calloutIcon, cloudIcon, cloudPolylineIcon,
   measureDistanceIcon, measureAngleIcon, measurePerimeterIcon, measureAreaIcon,
   alignLeftIcon, alignTopIcon, alignBottomIcon,
   flipHIcon, flipVIcon, rotateCwIcon,
@@ -40,13 +41,22 @@ import { createFullPageScaleRegion, invalidateScaleRegionCache } from '../../../
 import { redrawAnnotations, redrawContinuous } from '../../../annotations/rendering.js';
 import { openDialog } from '../../../bridge.js';
 import CountGroupRibbonControls from './CountGroupRibbonControls.jsx';
+import WallRibbonControls from './WallRibbonControls.jsx';
+import { startNewCount } from '../../stores/countStore.js';
+
+// Nieuwe telling (#1004): het telpictogram met een plusteken.
+const countNewIcon = `<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-linecap="round" stroke-width="2"><path d="M3 6v12M7 6v12M11 6v12M1 15.5L14 9"/><path d="M18.5 12v8M14.5 16h8"/></svg>`;
 
 // Schaalcontrole (#629): een maatlijn met een vinkje.
 const scaleCheckIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9h12M3 6v6M15 6v6"/><path d="M12 18l3 3 6-7" stroke-width="2"/></svg>`;
 
 // Generic placeholder icons for buttons without a dedicated icon
-const placeholderIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="0" stroke-dasharray="3 2"/><path d="M9 9 L15 15 M15 9 L9 15" stroke-width="1"/></svg>`;
+const placeholderIcon = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="0" stroke-dasharray="3 2"/><path d="M9 9 L15 15 M15 9 L9 15" stroke-width="1"/></svg>`;
 const wallIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h18v8H3zM3 14l6-6M7 16l8-8M13 16l8-8M19 16l2-2"/></svg>`;
+// Door and window hosted by a wall (#1229): the wall with a gap, the door leaf
+// with its swing, the window as a frame with glass.
+const wallDoorIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 18h5M19 18h3M7 18V6M7 6a12 12 0 0 1 12 12"/></svg>`;
+const wallWindowIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12h4M18 12h4M6 9h12v6H6zM6 12h12"/></svg>`;
 const arcIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20 Q 12 4 20 20"/></svg>`;
 const splineIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17 C 7 2, 13 2, 12 12 S 17 22 21 7"/></svg>`;
 const splineArrowIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19 C 8 9, 14 7, 19 9"/><path d="M14 6 L 20 9 L 16 13.5"/></svg>`;
@@ -105,12 +115,6 @@ function copySelected() {
   else copyAnnotation(sel[0]);
 }
 
-function pasteFromClipboard() {
-  // pasteAnnotations() valt voor een enkelvoudig klembord zelf terug op
-  // pasteAnnotation() — beide aanroepen plakte elke kopie dubbel.
-  pasteAnnotations();
-}
-
 function cutSelected() {
   const sel = getActiveDocument()?.selectedAnnotations || [];
   if (sel.length === 0) return;
@@ -150,21 +154,25 @@ function rotateSelected() {
   recordBulkModify(anns, originals);
 }
 
-// Eén snap-vinkje in de lintgroep 'Snap'. Schakelt de bijbehorende
-// voorkeur en bewaart ze meteen (net als de voorkeuren-dialog).
+// Pictogrammen van de snapmodi: de lijn of vorm in de lijnkleur, de
+// snapmarkering erop zoals die bij het tekenen verschijnt.
+const snapMasterIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h4v9a2 2 0 0 0 4 0V3h4v9a6 6 0 0 1-12 0z"/><path d="M6 7h4M14 7h4"/><path d="M4 19l-1.5 1.5M12 21.5v2M20 19l1.5 1.5" stroke-width="1.2"/></svg>`;
+const snapEndpointIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21L14 10"/><rect x="13" y="4" width="7" height="7" stroke-width="1.8"/></svg>`;
+const snapMidpointIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20L8.5 15.2M15.5 10L22 5"/><path d="M12 7.5l4.5 8h-9z" stroke-width="1.8"/></svg>`;
+const snapVertexIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l6-9M15 12l6 9"/><path d="M12 5l4 4-4 4-4-4z" stroke-width="1.8"/></svg>`;
+const snapStartPointIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14L21 3"/><circle cx="7" cy="17" r="3.6" stroke-width="1.8"/><circle cx="7" cy="17" r="0.9" fill="currentColor" stroke="none"/></svg>`;
+const snapCenterIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" stroke-dasharray="3 2.4" stroke-width="1.2"/><circle cx="12" cy="12" r="3.4" stroke-width="1.8"/><path d="M12 6.5v11M6.5 12h11" stroke-width="1"/></svg>`;
+
+// Eén snapmodus in de lintgroep 'Snap': een aan/uit-knop die de
+// bijbehorende voorkeur schakelt en meteen bewaart (net als de
+// voorkeuren-dialog). Zonder de hoofdschakelaar staat de knop uit.
 function SnapOption(props) {
   const on = () => state.preferences[props.prefKey] !== false && state.preferences.enableObjectSnap === true;
-  const set = (checked) => { state.preferences[props.prefKey] = checked; savePreferences(); };
+  const toggle = () => { state.preferences[props.prefKey] = !on(); savePreferences(); };
   return (
-    <label class="ribbon-checkbox-option" title={props.label}>
-      <input
-        type="checkbox"
-        checked={on()}
-        disabled={state.preferences.enableObjectSnap !== true}
-        onChange={(e) => set(e.currentTarget.checked)}
-      />
-      <span>{props.label}</span>
-    </label>
+    <RibbonButton size="small" id={props.id} title={props.label} label={props.label} icon={props.icon}
+      extraClass="snap-knop" active={on()} pressed={on() ? 'true' : 'false'}
+      disabled={state.preferences.enableObjectSnap !== true} onClick={toggle} />
   );
 }
 
@@ -245,6 +253,10 @@ export function DrawingGroups() {
               state.toolOverrides = null;
               setTool('wall');
             }} />
+          <RibbonButton size="small" id="dr-wall-door" title={t('drawing.wallDoor')} icon={wallDoorIcon}
+            disabled={ro()} active={state.currentTool === 'wallDoor'} onClick={() => startWallOpeningTool('door')} />
+          <RibbonButton size="small" id="dr-wall-window" title={t('drawing.wallWindow')} icon={wallWindowIcon}
+            disabled={ro()} active={state.currentTool === 'wallWindow'} onClick={() => startWallOpeningTool('window')} />
           <RibbonButton size="small" id="dr-arrow" title={t('comment.arrow')} icon={arrowIcon}
             disabled={ro()} active={state.currentTool === 'arrow'} onClick={() => setTool('arrow')} />
           <RibbonButton size="small" id="dr-spline-arrow" title={t('comment.splineArrowTitle')} icon={splineArrowIcon}
@@ -287,20 +299,16 @@ export function DrawingGroups() {
             Zelfde voorkeuren als het Voorkeuren-dialog, zodat het engine-
             gedeelte (snap-engine.js) ze bij elke muisbeweging leest. */}
         <RibbonGroup label={t('drawing.snapGroup')}>
+          <RibbonButton id="dr-snap-master" title={t('drawing.snapObjectSnapTip')} label={t('drawing.snapObjectSnap')}
+            icon={snapMasterIcon} extraClass="snap-knop" active={state.preferences.enableObjectSnap === true}
+            pressed={state.preferences.enableObjectSnap === true ? 'true' : 'false'}
+            onClick={() => { state.preferences.enableObjectSnap = state.preferences.enableObjectSnap !== true; savePreferences(); }} />
           <div class="ribbon-snap-options">
-            <label class="ribbon-checkbox-option snap-master" title={t('drawing.snapObjectSnapTip')}>
-              <input
-                type="checkbox"
-                checked={state.preferences.enableObjectSnap === true}
-                onChange={(e) => { state.preferences.enableObjectSnap = e.currentTarget.checked; savePreferences(); }}
-              />
-              <span>{t('drawing.snapObjectSnap')}</span>
-            </label>
-            <SnapOption prefKey="snapToEndpoints" label={t('drawing.snapEndpoint')} />
-            <SnapOption prefKey="snapToMidpoints" label={t('drawing.snapMidpoint')} />
-            <SnapOption prefKey="snapToVertices" label={t('drawing.snapVertex')} />
-            <SnapOption prefKey="snapToStartPoints" label={t('drawing.snapStartPoint')} />
-            <SnapOption prefKey="snapToCenters" label={t('drawing.snapCenter')} />
+            <SnapOption id="dr-snap-endpoint" prefKey="snapToEndpoints" label={t('drawing.snapEndpoint')} icon={snapEndpointIcon} />
+            <SnapOption id="dr-snap-midpoint" prefKey="snapToMidpoints" label={t('drawing.snapMidpoint')} icon={snapMidpointIcon} />
+            <SnapOption id="dr-snap-vertex" prefKey="snapToVertices" label={t('drawing.snapVertex')} icon={snapVertexIcon} />
+            <SnapOption id="dr-snap-startpoint" prefKey="snapToStartPoints" label={t('drawing.snapStartPoint')} icon={snapStartPointIcon} />
+            <SnapOption id="dr-snap-center" prefKey="snapToCenters" label={t('drawing.snapCenter')} icon={snapCenterIcon} />
           </div>
         </RibbonGroup>
 
@@ -339,15 +347,39 @@ export function DrawingGroups() {
               <span class="ribbon-slider-value">
                 {(state.preferences.wipeoutBrushRadiusMm ?? 6).toFixed(1)} mm
               </span>
+              </label>
+          </RibbonGroup>
+        </Show>
+
+        {/* WAND-OPTIES — alleen bij het wandgereedschap (#1230): de dikte van
+            de volgende wand (Amerikaanse maten op een blad in voet of inch,
+            metrische op een metrisch blad) en de locatielijn die de klikken
+            volgen: hartlijn, linkervlak of rechtervlak. */}
+        <Show when={state.currentTool === 'wall'}>
+          <RibbonGroup label={tProperties('quantities.type.wall')}>
+            <WallRibbonControls />
+          </RibbonGroup>
+        </Show>
+
+        <Show when={state.currentTool === 'cloud' || state.currentTool === 'cloudPolyline'}>
+          <RibbonGroup label={t('comment.cloud')}>
+            <label class="ribbon-checkbox-option">
+              <input type="checkbox" checked={state.preferences.cloudAttachNote === true}
+                onChange={(e) => { state.preferences.cloudAttachNote = e.currentTarget.checked; savePreferences(); }} />
+              <span>{t('drawing.cloudAttachNote')}</span>
             </label>
           </RibbonGroup>
         </Show>
 
         {/* TELGROEP — alleen bij het telgereedschap (#935): de groep waar
             nieuwe markeringen in komen, met het totaal per groep, de kleur
-            van de hele groep en een nieuwe groep aanmaken. */}
+            van de hele groep en een nieuwe groep aanmaken. Nieuwe telling
+            (#1004) begint met één klik een volgende groep (eigen naam en
+            kleur, nummering weer vanaf 1); Enter doet hetzelfde. */}
         <Show when={state.currentTool === 'count'}>
           <RibbonGroup label={t('drawing.countGroup')}>
+            <RibbonButton id="dr-count-new" title={t('drawing.countNewTip')} icon={countNewIcon}
+              label={t('drawing.countNew')} disabled={ro()} onClick={() => startNewCount()} />
             <CountGroupRibbonControls />
           </RibbonGroup>
         </Show>
@@ -456,6 +488,11 @@ export function DrawingGroups() {
               disabled={ro()} active={state.currentTool === 'diameter'} onClick={() => setTool('diameter')} />
           </RibbonButtonStack>
           <RibbonButtonStack>
+            {/* Nulpunt van de coördinaatlabels van dit blad */}
+            <RibbonButton size="small" id="dr-coord-origin" title={t('drawing.coordOrigin')} icon={spotCoordIcon} label={t('drawing.coordOrigin')}
+              disabled={ro()} active={state.currentTool === 'coordOrigin'} onClick={() => openDialog('coord-origin', {})} />
+          </RibbonButtonStack>
+          <RibbonButtonStack>
             <RibbonButton size="small" id="dr-leader" title={t('comment.callout')} icon={calloutIcon} label={t('drawing.leader')}
               disabled={ro()} active={state.currentTool === 'callout'} onClick={() => setTool('callout')} />
             <RibbonButton size="small" id="dr-label" title={t('drawing.label')} icon={labelIcon} label={t('drawing.label')}
@@ -467,6 +504,8 @@ export function DrawingGroups() {
           <RibbonButtonStack>
             <RibbonButton size="small" id="dr-cloud" title={t('comment.cloud')} icon={cloudIcon} label={t('comment.cloud')}
               disabled={ro()} active={state.currentTool === 'cloud'} onClick={() => setTool('cloud')} />
+            <RibbonButton size="small" id="dr-cloud-polyline" title={t('comment.cloudPolyline')} icon={cloudPolylineIcon} label={t('comment.cloudPolyline')}
+              disabled={ro()} active={state.currentTool === 'cloudPolyline'} onClick={() => setTool('cloudPolyline')} />
             <RibbonButton size="small" id="dr-measure" title={t('measure.measurePerimeter')} icon={measurePerimeterIcon} label={t('drawing.measure')}
               disabled={ro()} active={state.currentTool === 'measurePerimeter'} onClick={() => setTool('measurePerimeter')} />
           </RibbonButtonStack>
@@ -551,7 +590,7 @@ export function DrawingGroups() {
         {/* CLIPBOARD */}
         <RibbonGroup label={t('drawing.clipboard')}>
           <RibbonButton id="dr-paste" title={t('drawing.paste')} icon={pasteIcon} label={t('drawing.paste')}
-            disabled={ro()} onClick={pasteFromClipboard} />
+            disabled={ro()} onClick={() => pasteFromClipboard()} />
           <RibbonButton id="dr-paste-in-place" title={t('drawing.pasteInPlace')} icon={pasteInPlaceIcon} label={t('drawing.pasteInPlace')}
             disabled={ro()} onClick={() => pasteAnnotationsInPlace()} />
           {/* Knippen / Kopiëren / Verwijderen — icon-only (issue #278);

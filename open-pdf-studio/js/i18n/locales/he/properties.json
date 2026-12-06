@@ -9,7 +9,9 @@
     "measureTitle": "אורך אמיתי",
     "measureQuestion": "מהו האורך האמיתי של מרחק זה?",
     "measuredOnPaper": "נמדד על הנייר",
-    "computedScale": "קנה מידה מחושב"
+    "computedScale": "קנה מידה מחושב",
+    "width": "Width ({{unit}})",
+    "height": "Height ({{unit}})"
   },
   "measurements": {
     "scale": "קנה מידה",
@@ -46,7 +48,9 @@
     "statusSetBy": "הוגדר על ידי {{author}} בתאריך {{date}}",
     "layer": "שכבה",
     "layerMarkupGroup": "שכבות סימון",
-    "layerDocumentGroup": "שכבות המסמך"
+    "layerDocumentGroup": "שכבות המסמך",
+    "statusHistory": "Review history:",
+    "statusHistoryStep": "{{status}} by {{author}} on {{date}}"
   },
   "colorNone": "ללא",
   "moreColors": "צבעים נוספים...",
@@ -73,6 +77,10 @@
     "lineWidth": "עובי קו",
     "borderWidth": "עובי גבול",
     "borderStyle": "סגנון גבול",
+    "borderEffect": "Border effect",
+    "borderEffectNone": "None",
+    "borderEffectCloud": "Cloud",
+    "cloudArcSize": "Arc size",
     "cross": "איקס",
     "crossHint": "משרטט איקס בתוך המלבן, העיגול או האליפסה (למשל פתח)",
     "lineContinue": "המשך (קווים משורשרים)",
@@ -180,6 +188,8 @@
     "leaderDottedDot": "Dotted line with dot"
   },
   "stylePresets": {
+    "stylePainter": "מברשת סגנון",
+    "stylePainterHint": "העבר את המצביע מעל ההערות כדי להחיל את הסגנון שהועתק. Esc או לחיצה ימנית מפסיקים את המברשת.",
     "label": "סגנון קו",
     "applyPlaceholder": "החלת סגנון…",
     "noPresets": "אין סגנונות שמורים",
@@ -259,6 +269,7 @@
     "title": "כותרת",
     "author": "מחבר",
     "subject": "נושא",
+    "keywords": "מילות מפתח",
     "creator": "יוצר",
     "producer": "מפיק",
     "pdfVersion": "גרסת PDF",
@@ -329,7 +340,8 @@
     "redaction": "השחרה",
     "scaleBar": "סרגל קנה מידה",
     "parametricSymbol": "סמל פרמטרי",
-    "fileAttachment": "קובץ מצורף"
+    "fileAttachment": "קובץ מצורף",
+    "link": "Link"
   },
   "leftPanel": {
     "togglePanel": "החלפת לוח",
@@ -446,11 +458,13 @@
     "portfolio": "תיק PDF",
     "recognizeForm": "זיהוי שדות טופס",
     "toolSets": "ערכות כלים",
+    "stamps": "חותמות",
     "layersSetDefault": "הגדר כברירת מחדל",
     "layersSetDefaultTitle": "שמירת הנראות הנוכחית של השכבות כמצב ברירת המחדל של המסמך. היא נכתבת לקובץ בשמירה הבאה.",
     "layersDefaultPending": "תהפוך לברירת מחדל בשמירה",
     "layerLocked": "שכבה נעולה: לא ניתן להפעיל או לכבות אותה",
-    "layerRadioGroup": "קבוצת בחירה: הפעלת שכבה זו מכבה את שאר השכבות בקבוצה"
+    "layerRadioGroup": "קבוצת בחירה: הפעלת שכבה זו מכבה את שאר השכבות בקבוצה",
+    "thumbnailColumns": "עמודות תמונות ממוזערות"
   },
   "scaleBar": {
     "title": "סרגל קנה מידה",
@@ -467,6 +481,9 @@
     "scaleAuto": "קנה המידה של המסמך",
     "scaleTooltip": "עקיפת קנה המידה עבור הערה זו (יחידות לנקודה). השאר ריק כדי להשתמש בקנה המידה של המסמך/האזור.",
     "unit": "יחידה",
+    "areaUnit": "Area unit",
+    "areaUnitAuto": "Follows scale",
+    "areaUnitTooltip": "Unit in which the area is shown, such as acres or hectares. Lengths and edge lengths keep the unit of the scale.",
     "precision": "דיוק (ספרות עשרוניות)",
     "dimType": "סוג",
     "dimTypeCustom": "מותאם אישית",
@@ -488,7 +505,9 @@
     "depthNone": "ללא",
     "depthTooltip": "גובה קיר, עובי תקרה וכדומה, ביחידת המדידה. אורך × עומק נותן שטח פנים, שטח × עומק נותן נפח.",
     "surface": "שטח פנים",
-    "volume": "נפח"
+    "volume": "נפח",
+    "noScaleHint": "This document has no scale yet: the value is not the real size.",
+    "noScaleCalibrate": "Set scale (Calibrate)…"
   },
   "schedules": {
     "title": "טבלאות כמויות",
@@ -511,7 +530,18 @@
     },
     "preview": "תצוגה מקדימה",
     "exportCsv": "ייצוא CSV",
-    "workbookBindings": "קישורי גיליון אלקטרוני"
+    "workbookBindings": "קישורי גיליון אלקטרוני",
+    "importTags": "Import tags from CSV",
+    "importTagsTitle": "Import tags",
+    "importTagsDone": "Tags updated on {{count}} markups.",
+    "importTagsNone": "No tags changed: the file matches the drawing.",
+    "importTagsNotFound": "{{count}} rows refer to markups that are no longer in this document.",
+    "importTagsLocked": "{{count}} markups are locked and were not changed.",
+    "importTagsUnknownCount": "Unknown count categories (not applied): {{names}}",
+    "importTagsNoId": "This file has no ID column. Export the schedule as CSV first, edit it and import that file.",
+    "importTagsNoColumns": "The file has no tag column this schedule can take back (Label, IFC category, Location, Count category).",
+    "importTagsEmpty": "The file is empty.",
+    "importTagsRead": "The file could not be read."
   },
   "wizard": {
     "title": "אשף טבלאות",
@@ -584,7 +614,109 @@
   "wall": {
     "joinAtStart": "חיבור בהתחלה",
     "joinAtEnd": "חיבור בסוף",
-    "joinHint": "כבוי: קצה זה של הקיר לעולם אינו מחובר בחיבור אלכסוני, בצורת T או בגיזום מול קיר אחר; הוא נשאר עם קצה ישר במקום שבו שורטט."
+    "joinHint": "כבוי: קצה זה של הקיר לעולם אינו מחובר בחיבור אלכסוני, בצורת T או בגיזום מול קיר אחר; הוא נשאר עם קצה ישר במקום שבו שורטט.",
+    "title": "Wall",
+    "thickness": "Thickness (mm)",
+    "thicknessPreset": "Standard thickness",
+    "thicknessCustom": "Custom",
+    "kinds": {
+      "partition": "partition",
+      "cmu": "CMU"
+    },
+    "material": "Material",
+    "insulationMaterial": "Insulation material",
+    "materials": {
+      "nen47-metselwerk-baksteen": "Brickwork",
+      "nen47-metselwerk-kunststeen": "Sand-lime brick",
+      "nen47-beton-prefab": "Precast concrete",
+      "nen47-beton-gewapend": "Concrete (reinforced)",
+      "isolatie": "Insulation",
+      "none": "No hatch"
+    },
+    "insulation": {
+      "steenwol": "Stone wool",
+      "glaswol": "Glass wool"
+    }
+  },
+  "betonbalk": {
+    "title": "Concrete beam",
+    "profile": "Profile (w×h)",
+    "custom": "Custom…",
+    "width": "Width (mm)",
+    "height": "Height (mm)",
+    "lineStyle": "Line style",
+    "lineSolid": "Solid",
+    "lineDashed": "Dashed (above the view plane)",
+    "showCentreline": "Show centreline",
+    "showTag": "Show tag",
+    "tagText": "Tag text"
+  },
+  "systeemraster": {
+    "title": "System",
+    "systemType": "System type",
+    "manageTypes": "Manage types…",
+    "stripWidthType": "Strip width (mm) — type",
+    "cellXType": "Cell size X (mm) — type",
+    "cellYType": "Cell size Y (mm) — type",
+    "tileWidth": "Tile width (mm)",
+    "tileHeight": "Tile height (mm)",
+    "unconfirmed": "unconfirmed",
+    "addOpening": "Add opening",
+    "edgeProfile": "Edge profile",
+    "edgeProfileType": "Edge profile — type",
+    "edgeProfileSegment": "Edge profile (this segment)",
+    "edgeFromType": "(from type: {{value}})",
+    "edge": {
+      "geen": "None",
+      "hoeklijn": "Angle trim",
+      "schaduwvoeg": "Shadow gap"
+    },
+    "gridAngle": "Grid angle (°)",
+    "centreGrid": "Centre grid",
+    "equalizeX": "Equalize X (edge pieces left = right)",
+    "equalizeY": "Equalize Y (edge pieces top = bottom)",
+    "edgeCondition": "Edge condition",
+    "edgeShowCut": "Show cut tiles",
+    "edgeEnforceMin": "Enforce minimum edge size",
+    "minEdge": "Minimum edge size (mm)",
+    "partPanel": "Part: panel ({{ix}},{{iy}})",
+    "partEdge": "Part: edge segment {{n}}",
+    "partStrip": "Part: strip #{{n}}",
+    "partOpening": "Part: opening",
+    "partLine": "Part: grid line {{direction}} #{{n}}",
+    "vertical": "vertical",
+    "horizontal": "horizontal",
+    "panelType": "Panel type",
+    "componentOption": "Component: {{name}}",
+    "otherComponent": "Other component…",
+    "size": "Size",
+    "deleteToTile": "(Delete = back to tile)",
+    "length": "Length",
+    "strip": "Strip",
+    "stripWidth": "Width: {{mm}} mm",
+    "stripFitting": "(fitting strip)",
+    "stripLength": "Length: {{mm}} mm",
+    "stripPosition": "Position: {{mm}} mm from the edge",
+    "openingSize": "Opening size (mm)",
+    "widthLetter": "W",
+    "heightLetter": "H",
+    "openingPosition": "Position (mm, from top left)",
+    "regime": "Regime",
+    "regimeSmall": "Small (plain hole)",
+    "regimeTrimmer": "Trimmer bar",
+    "regimeHeavy": "Reinforced edge line",
+    "deleteRemovesOpening": "Delete removes the opening",
+    "gridLine": "Grid line",
+    "lineDirection": "Direction: {{value}}",
+    "lineIndex": "Index: {{n}}",
+    "linePosition": "Position: {{mm}} mm from the origin",
+    "edgePieces": "Edge pieces",
+    "edgeUnconfirmed": "unconfirmed (the type is missing a size)",
+    "edgeLeft": "Left: {{value}}",
+    "edgeRight": "Right: {{value}}",
+    "edgeTop": "Top: {{value}}",
+    "edgeBottom": "Bottom: {{value}}",
+    "fullTile": "— (full tile)"
   },
   "tekeninstellingen": {
     "title": "הגדרות שרטוט",
@@ -697,6 +829,7 @@
       "height": "גובה",
       "location": "מיקום",
       "locationSource": "מקור המיקום",
+      "layer": "שכבה",
       "rebarMark": "מספר מוט",
       "rebarDiameter": "Ø",
       "rebarShape": "צורת כיפוף",
@@ -745,7 +878,9 @@
       "scheduleTable": "טבלת כמויות",
       "builtinText": "טקסט",
       "rebarPosition": "מוט זיון"
-    }
+    },
+    "configImportFailed": "לא ניתן לייבא את הגדרות הכמויות. יש לבחור קובץ תצורה תקין ונתמך.",
+    "configExportFailed": "לא ניתן לייצא את הגדרות הכמויות."
   },
   "parametricSymbol": {
     "defaultTitle": "סמל פרמטרי",
@@ -882,7 +1017,9 @@
     "errorFileTooLarge": "הקובץ גדול מדי עבור ערכת כלים.",
     "errorFileInvalid": "קובץ זה אינו ערכת כלים תקינה.",
     "errorFileNewer": "ערכת כלים זו נוצרה בגרסה חדשה יותר של Open PDF Studio. עדכנו את היישום כדי לייבא אותה.",
-    "damagedStatus": "לא ניתן היה לקרוא את ערכות הכלים השמורות. הקובץ הפגום נשמר בשם \"{{name}}\"."
+    "damagedStatus": "לא ניתן היה לקרוא את ערכות הכלים השמורות. הקובץ הפגום נשמר בשם \"{{name}}\".",
+    "errorXfdfInvalid": "This file is not a readable XFDF file.",
+    "errorXfdfNoTools": "The XFDF file holds no markups that can become tools (lines, arrows, rectangles, ellipses, polygons, polylines, clouds or measurements)."
   },
   "styleTypeNames": {
     "filledArea": {
@@ -964,10 +1101,39 @@
     "total": "In this group",
     "pieces": "{{count}} pcs",
     "color": "Group color",
-    "name": "Group name"
+    "name": "Group name",
+    "size": "Marker size"
   },
   "sectionOrder": {
     "reset": "Reset section order",
     "dragHint": "Click to collapse or expand. Drag to move the section (or Alt+Up/Down)."
+  },
+  "linePatterns": {
+    "fence-circle": "גדר (עיגול)",
+    "fence-square": "גדר (ריבוע)",
+    "gas": "גז",
+    "hot-water": "מים חמים",
+    "zigzag": "זיגזג",
+    "insulation": "בידוד",
+    "double": "כפול",
+    "tracks": "מסילות",
+    "road": "כביש"
+  },
+  "toolSetsBulk": {
+    "exportAll": "Export all tool sets to one file...",
+    "nothingToExport": "There are no tool sets to export.",
+    "exportedStatus": "Tool sets exported: {{count}}",
+    "nothingImported": "No tool sets were imported.",
+    "conflictMessage": "Of the {{total}} tool sets, {{count}} already exist under the same name:",
+    "conflictMore": "and {{count}} more",
+    "conflictSkip": "Keep the existing tool sets (these are not imported)",
+    "conflictOverwrite": "Replace the existing tool sets",
+    "conflictKeepBoth": "Keep both (the imported ones get a new name)",
+    "importedSummary": "Tool sets imported: {{count}} (tools: {{items}})",
+    "replacedSummary": "Existing tool sets replaced: {{count}}",
+    "keptSummary": "Already existed and kept as they were: {{count}}",
+    "skippedItemsSummary": "Tools of a type this version does not know, skipped: {{count}}",
+    "notAddedSummary": "Not added: {{names}}",
+    "failedFiles": "Files that could not be imported:"
   }
 }

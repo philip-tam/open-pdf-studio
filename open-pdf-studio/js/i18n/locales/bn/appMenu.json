@@ -4,6 +4,8 @@
   "open": "খুলুন",
   "save": "সংরক্ষণ",
   "saveAs": "এভাবে সংরক্ষণ করুন...",
+  "saveSuperCloud": "Save in the SuperCloud",
+  "comingSoon": "Coming soon",
   "print": "মুদ্রণ",
   "import": "আমদানি",
   "export": "রপ্তানি",
@@ -12,6 +14,7 @@
   "preferences": "পছন্দসমূহ",
   "about": "সম্পর্কে",
   "exit": "প্রস্থান",
+  "closeAll": "সব বন্ধ করুন",
   "aboutPanel": {
     "title": "সম্পর্কে",
     "appName": "PT PDF Studio",
@@ -37,7 +40,23 @@
     "loading": "নোট লোড হচ্ছে...",
     "error": "রিলিজ নোট লোড করা যায়নি",
     "empty": "কোনো নতুন রিলিজ নোট নেই",
-    "noDutchFallback": "এই রিলিজের জন্য এখনও ডাচ নোট নেই — ইংরেজি দেখানো হচ্ছে।"
+    "noDutchFallback": "এই রিলিজের জন্য এখনও ডাচ নোট নেই — ইংরেজি দেখানো হচ্ছে।",
+    "noNotes": "No release notes were published for this version.",
+    "needsConnection": "Release notes need an internet connection.",
+    "olderNeedConnection": "Older release notes need an internet connection.",
+    "showOlder": "Show older versions",
+    "loadingOlder": "Loading older versions...",
+    "showFullNotes": "Show the full notes",
+    "newBadge": "New",
+    "notInstalled": "Not installed yet",
+    "statReleaseOne": "1 release",
+    "statReleases": "{{n}} releases",
+    "statItemOne": "1 improvement or fix",
+    "statItems": "{{n}} improvements and fixes",
+    "statAddedOne": "1 new or improved",
+    "statAdded": "{{n}} new or improved",
+    "statFixOne": "1 fix",
+    "statFixes": "{{n}} fixes"
   },
   "openPanel": {
     "title": "খুলুন",
@@ -252,5 +271,7 @@
   "sheetLinks": "ক্রস-শিট লিংক",
   "approvalRouting": "অনুমোদন রাউটিং",
   "sharedReview": "যৌথ পর্যালোচনা",
-  "pdfa": "PDF/A..."
+  "pdfa": "PDF/A...",
+  "exportProfile": "Export profile...",
+  "importProfile": "Import profile..."
 }

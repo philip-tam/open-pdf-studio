@@ -30,7 +30,8 @@
     "formRadio": "Form Radio Button",
     "screenshot": "Screenshot",
     "pageLabelPick": "Pick Text for Page Label",
-    "proofread": "Proofreading"
+    "proofread": "Proofreading",
+    "count": "Count"
   },
   "toolLabel": "Tool:",
   "annotationsLabel": "Annotations:",
@@ -42,6 +43,7 @@
   "page": "Page",
   "zoomOut": "Zoom Out",
   "zoomIn": "Zoom In",
+  "dropHereToDock": "Drop here to dock",
   "noDocumentsOpen": "No documents open",
   "closeTab": "Close",
   "openPdfFile": "Open PDF file",
@@ -164,5 +166,18 @@
   "sharedReviewTitle": "Annotations are shared through {{folder}}. Click to open the shared review.",
   "sharedReviewError": "Shared review: folder unavailable",
   "pdfaReadOnly": "This document complies with the {{label}} standard and has been opened read-only to prevent modification.",
-  "pdfaValidate": "Validate"
+  "pdfaValidate": "Validate",
+  "countGroupTip": "Active count group: the next marker goes into this group",
+  "pageScale": {
+    "label": "Scale:",
+    "notSet": "Not set",
+    "document": "{{scale}} (document)",
+    "calibrated": "Calibrated",
+    "titlePage": "Page {{page}} has its own scale {{scale}}. Choose a scale to change it, or Clear Page Scale to use the document scale.",
+    "titleDocument": "Page {{page}} has no scale of its own: the document scale {{scale}} applies. Choose a scale to set one for this page.",
+    "titleNone": "Page {{page}} has no scale. Choose a scale to set one for this page.",
+    "selectionHint": "Applies to the {{count}} selected pages",
+    "clear": "Clear Page Scale",
+    "calibrate": "Scale Calibration..."
+  }
 }

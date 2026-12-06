@@ -9,7 +9,9 @@
     "measureTitle": "Chiều dài thực",
     "measureQuestion": "Chiều dài thực của khoảng cách này là bao nhiêu?",
     "measuredOnPaper": "Đo trên giấy",
-    "computedScale": "Tỷ lệ tính được"
+    "computedScale": "Tỷ lệ tính được",
+    "width": "Width ({{unit}})",
+    "height": "Height ({{unit}})"
   },
   "measurements": {
     "scale": "Tỷ lệ",
@@ -46,7 +48,9 @@
     "statusSetBy": "Đặt bởi {{author}} lúc {{date}}",
     "layer": "Lớp",
     "layerMarkupGroup": "Lớp đánh dấu",
-    "layerDocumentGroup": "Lớp của tài liệu"
+    "layerDocumentGroup": "Lớp của tài liệu",
+    "statusHistory": "Review history:",
+    "statusHistoryStep": "{{status}} by {{author}} on {{date}}"
   },
   "colorNone": "Không có",
   "moreColors": "Thêm Màu...",
@@ -73,6 +77,10 @@
     "lineWidth": "Độ rộng Nét",
     "borderWidth": "Độ rộng Viền",
     "borderStyle": "Kiểu viền",
+    "borderEffect": "Border effect",
+    "borderEffectNone": "None",
+    "borderEffectCloud": "Cloud",
+    "cloudArcSize": "Arc size",
     "cross": "Dấu chéo",
     "crossHint": "Vẽ dấu chéo bên trong hình chữ nhật, hình tròn hoặc elip (vd. một lỗ mở)",
     "lineContinue": "Liên tục (đường nối tiếp)",
@@ -180,6 +188,8 @@
     "leaderDottedDot": "Dotted line with dot"
   },
   "stylePresets": {
+    "stylePainter": "Cọ định dạng",
+    "stylePainterHint": "Di chuyển con trỏ qua các chú thích để áp dụng kiểu đã sao chép. Esc hoặc nhấp chuột phải để dừng.",
     "label": "Kiểu đường",
     "applyPlaceholder": "Áp dụng kiểu…",
     "noPresets": "Không có kiểu đã lưu",
@@ -259,6 +269,7 @@
     "title": "Tiêu đề",
     "author": "Tác giả",
     "subject": "Chủ đề",
+    "keywords": "Từ khóa",
     "creator": "Trình tạo",
     "producer": "Nhà sản xuất",
     "pdfVersion": "Phiên bản PDF",
@@ -329,7 +340,8 @@
     "redaction": "Che thông tin",
     "scaleBar": "Thước tỷ lệ",
     "parametricSymbol": "Ký hiệu tham số",
-    "fileAttachment": "Tệp đính kèm"
+    "fileAttachment": "Tệp đính kèm",
+    "link": "Link"
   },
   "leftPanel": {
     "togglePanel": "Bật/Tắt Bảng",
@@ -446,11 +458,13 @@
     "portfolio": "Danh mục PDF",
     "recognizeForm": "Nhận dạng trường biểu mẫu",
     "toolSets": "Bộ công cụ",
+    "stamps": "Con dấu",
     "layersSetDefault": "Đặt làm mặc định",
     "layersSetDefaultTitle": "Lưu trạng thái hiển thị hiện tại của các lớp làm trạng thái mặc định của tài liệu. Trạng thái này được ghi vào tệp ở lần lưu tiếp theo.",
     "layersDefaultPending": "Sẽ thành mặc định khi lưu",
     "layerLocked": "Lớp bị khóa: không thể bật hoặc tắt",
-    "layerRadioGroup": "Nhóm lựa chọn: bật lớp này sẽ tắt các lớp khác trong nhóm"
+    "layerRadioGroup": "Nhóm lựa chọn: bật lớp này sẽ tắt các lớp khác trong nhóm",
+    "thumbnailColumns": "Cột hình thu nhỏ"
   },
   "scaleBar": {
     "title": "Thước tỷ lệ",
@@ -467,6 +481,9 @@
     "scaleAuto": "Tỷ lệ tài liệu",
     "scaleTooltip": "Ghi đè tỷ lệ cho chú thích này (đơn vị trên mỗi điểm). Để trống để dùng tỷ lệ của tài liệu/vùng.",
     "unit": "Đơn vị",
+    "areaUnit": "Area unit",
+    "areaUnitAuto": "Follows scale",
+    "areaUnitTooltip": "Unit in which the area is shown, such as acres or hectares. Lengths and edge lengths keep the unit of the scale.",
     "precision": "Độ chính xác (số thập phân)",
     "dimType": "Kiểu",
     "dimTypeCustom": "Tùy chỉnh",
@@ -488,7 +505,9 @@
     "depthNone": "Không có",
     "depthTooltip": "Chiều cao tường, độ dày sàn, v.v., theo đơn vị của phép đo. Chiều dài × chiều sâu cho diện tích bề mặt, diện tích × chiều sâu cho thể tích.",
     "surface": "Bề mặt",
-    "volume": "Thể tích"
+    "volume": "Thể tích",
+    "noScaleHint": "This document has no scale yet: the value is not the real size.",
+    "noScaleCalibrate": "Set scale (Calibrate)…"
   },
   "schedules": {
     "title": "Bảng thống kê",
@@ -511,7 +530,18 @@
     },
     "preview": "Xem trước",
     "exportCsv": "Xuất CSV",
-    "workbookBindings": "Liên kết bảng tính"
+    "workbookBindings": "Liên kết bảng tính",
+    "importTags": "Import tags from CSV",
+    "importTagsTitle": "Import tags",
+    "importTagsDone": "Tags updated on {{count}} markups.",
+    "importTagsNone": "No tags changed: the file matches the drawing.",
+    "importTagsNotFound": "{{count}} rows refer to markups that are no longer in this document.",
+    "importTagsLocked": "{{count}} markups are locked and were not changed.",
+    "importTagsUnknownCount": "Unknown count categories (not applied): {{names}}",
+    "importTagsNoId": "This file has no ID column. Export the schedule as CSV first, edit it and import that file.",
+    "importTagsNoColumns": "The file has no tag column this schedule can take back (Label, IFC category, Location, Count category).",
+    "importTagsEmpty": "The file is empty.",
+    "importTagsRead": "The file could not be read."
   },
   "wizard": {
     "title": "Trình hướng dẫn bảng thống kê",
@@ -584,7 +614,109 @@
   "wall": {
     "joinAtStart": "Nối ở đầu",
     "joinAtEnd": "Nối ở cuối",
-    "joinHint": "Tắt: đầu tường này không bao giờ được vát góc, nối chữ T hoặc cắt theo tường khác; nó giữ đầu bằng tại vị trí được vẽ."
+    "joinHint": "Tắt: đầu tường này không bao giờ được vát góc, nối chữ T hoặc cắt theo tường khác; nó giữ đầu bằng tại vị trí được vẽ.",
+    "title": "Wall",
+    "thickness": "Thickness (mm)",
+    "thicknessPreset": "Standard thickness",
+    "thicknessCustom": "Custom",
+    "kinds": {
+      "partition": "partition",
+      "cmu": "CMU"
+    },
+    "material": "Material",
+    "insulationMaterial": "Insulation material",
+    "materials": {
+      "nen47-metselwerk-baksteen": "Brickwork",
+      "nen47-metselwerk-kunststeen": "Sand-lime brick",
+      "nen47-beton-prefab": "Precast concrete",
+      "nen47-beton-gewapend": "Concrete (reinforced)",
+      "isolatie": "Insulation",
+      "none": "No hatch"
+    },
+    "insulation": {
+      "steenwol": "Stone wool",
+      "glaswol": "Glass wool"
+    }
+  },
+  "betonbalk": {
+    "title": "Concrete beam",
+    "profile": "Profile (w×h)",
+    "custom": "Custom…",
+    "width": "Width (mm)",
+    "height": "Height (mm)",
+    "lineStyle": "Line style",
+    "lineSolid": "Solid",
+    "lineDashed": "Dashed (above the view plane)",
+    "showCentreline": "Show centreline",
+    "showTag": "Show tag",
+    "tagText": "Tag text"
+  },
+  "systeemraster": {
+    "title": "System",
+    "systemType": "System type",
+    "manageTypes": "Manage types…",
+    "stripWidthType": "Strip width (mm) — type",
+    "cellXType": "Cell size X (mm) — type",
+    "cellYType": "Cell size Y (mm) — type",
+    "tileWidth": "Tile width (mm)",
+    "tileHeight": "Tile height (mm)",
+    "unconfirmed": "unconfirmed",
+    "addOpening": "Add opening",
+    "edgeProfile": "Edge profile",
+    "edgeProfileType": "Edge profile — type",
+    "edgeProfileSegment": "Edge profile (this segment)",
+    "edgeFromType": "(from type: {{value}})",
+    "edge": {
+      "geen": "None",
+      "hoeklijn": "Angle trim",
+      "schaduwvoeg": "Shadow gap"
+    },
+    "gridAngle": "Grid angle (°)",
+    "centreGrid": "Centre grid",
+    "equalizeX": "Equalize X (edge pieces left = right)",
+    "equalizeY": "Equalize Y (edge pieces top = bottom)",
+    "edgeCondition": "Edge condition",
+    "edgeShowCut": "Show cut tiles",
+    "edgeEnforceMin": "Enforce minimum edge size",
+    "minEdge": "Minimum edge size (mm)",
+    "partPanel": "Part: panel ({{ix}},{{iy}})",
+    "partEdge": "Part: edge segment {{n}}",
+    "partStrip": "Part: strip #{{n}}",
+    "partOpening": "Part: opening",
+    "partLine": "Part: grid line {{direction}} #{{n}}",
+    "vertical": "vertical",
+    "horizontal": "horizontal",
+    "panelType": "Panel type",
+    "componentOption": "Component: {{name}}",
+    "otherComponent": "Other component…",
+    "size": "Size",
+    "deleteToTile": "(Delete = back to tile)",
+    "length": "Length",
+    "strip": "Strip",
+    "stripWidth": "Width: {{mm}} mm",
+    "stripFitting": "(fitting strip)",
+    "stripLength": "Length: {{mm}} mm",
+    "stripPosition": "Position: {{mm}} mm from the edge",
+    "openingSize": "Opening size (mm)",
+    "widthLetter": "W",
+    "heightLetter": "H",
+    "openingPosition": "Position (mm, from top left)",
+    "regime": "Regime",
+    "regimeSmall": "Small (plain hole)",
+    "regimeTrimmer": "Trimmer bar",
+    "regimeHeavy": "Reinforced edge line",
+    "deleteRemovesOpening": "Delete removes the opening",
+    "gridLine": "Grid line",
+    "lineDirection": "Direction: {{value}}",
+    "lineIndex": "Index: {{n}}",
+    "linePosition": "Position: {{mm}} mm from the origin",
+    "edgePieces": "Edge pieces",
+    "edgeUnconfirmed": "unconfirmed (the type is missing a size)",
+    "edgeLeft": "Left: {{value}}",
+    "edgeRight": "Right: {{value}}",
+    "edgeTop": "Top: {{value}}",
+    "edgeBottom": "Bottom: {{value}}",
+    "fullTile": "— (full tile)"
   },
   "tekeninstellingen": {
     "title": "Cài đặt bản vẽ",
@@ -697,6 +829,7 @@
       "height": "Chiều cao",
       "location": "Vị trí",
       "locationSource": "Nguồn vị trí",
+      "layer": "Lớp",
       "rebarMark": "Số hiệu thanh",
       "rebarDiameter": "Ø",
       "rebarShape": "Hình dạng uốn",
@@ -745,7 +878,9 @@
       "scheduleTable": "Bảng khối lượng",
       "builtinText": "Văn bản",
       "rebarPosition": "Thanh cốt thép"
-    }
+    },
+    "configImportFailed": "Không thể nhập cài đặt khối lượng. Hãy chọn tệp cấu hình hợp lệ và được hỗ trợ.",
+    "configExportFailed": "Không thể xuất cài đặt khối lượng."
   },
   "parametricSymbol": {
     "defaultTitle": "Ký hiệu tham số",
@@ -882,7 +1017,9 @@
     "errorFileTooLarge": "Tệp quá lớn đối với một bộ công cụ.",
     "errorFileInvalid": "Tệp này không phải là bộ công cụ hợp lệ.",
     "errorFileNewer": "Bộ công cụ này được tạo bằng phiên bản Open PDF Studio mới hơn. Hãy cập nhật ứng dụng để nhập.",
-    "damagedStatus": "Không thể đọc các bộ công cụ đã lưu. Tệp bị hỏng đã được giữ lại với tên \"{{name}}\"."
+    "damagedStatus": "Không thể đọc các bộ công cụ đã lưu. Tệp bị hỏng đã được giữ lại với tên \"{{name}}\".",
+    "errorXfdfInvalid": "This file is not a readable XFDF file.",
+    "errorXfdfNoTools": "The XFDF file holds no markups that can become tools (lines, arrows, rectangles, ellipses, polygons, polylines, clouds or measurements)."
   },
   "styleTypeNames": {
     "filledArea": {
@@ -964,10 +1101,39 @@
     "total": "In this group",
     "pieces": "{{count}} pcs",
     "color": "Group color",
-    "name": "Group name"
+    "name": "Group name",
+    "size": "Marker size"
   },
   "sectionOrder": {
     "reset": "Reset section order",
     "dragHint": "Click to collapse or expand. Drag to move the section (or Alt+Up/Down)."
+  },
+  "linePatterns": {
+    "fence-circle": "Hàng rào (tròn)",
+    "fence-square": "Hàng rào (vuông)",
+    "gas": "Khí đốt",
+    "hot-water": "Nước nóng",
+    "zigzag": "Zíc zắc",
+    "insulation": "Cách nhiệt",
+    "double": "Kép",
+    "tracks": "Đường ray",
+    "road": "Đường bộ"
+  },
+  "toolSetsBulk": {
+    "exportAll": "Export all tool sets to one file...",
+    "nothingToExport": "There are no tool sets to export.",
+    "exportedStatus": "Tool sets exported: {{count}}",
+    "nothingImported": "No tool sets were imported.",
+    "conflictMessage": "Of the {{total}} tool sets, {{count}} already exist under the same name:",
+    "conflictMore": "and {{count}} more",
+    "conflictSkip": "Keep the existing tool sets (these are not imported)",
+    "conflictOverwrite": "Replace the existing tool sets",
+    "conflictKeepBoth": "Keep both (the imported ones get a new name)",
+    "importedSummary": "Tool sets imported: {{count}} (tools: {{items}})",
+    "replacedSummary": "Existing tool sets replaced: {{count}}",
+    "keptSummary": "Already existed and kept as they were: {{count}}",
+    "skippedItemsSummary": "Tools of a type this version does not know, skipped: {{count}}",
+    "notAddedSummary": "Not added: {{names}}",
+    "failedFiles": "Files that could not be imported:"
   }
 }

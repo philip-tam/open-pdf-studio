@@ -14,18 +14,10 @@
 // area fill/stroke path in rendering/measurements.js.
 import { arcControlPoint } from '../arc-points.js';
 import { ringenRichten, vlakOmhullende } from '../vlak-ringen.js';
-import { state } from '../../core/state.js';
-import { schermSchaal, paneelDocument } from '../../pdf/split-view/paneel-weergave.js';
 
-// Hatch line weight: thin by default (0.4pt — arcering is ondergeschikt
-// lijnwerk), and a TRUE HAIRLINE (1 screen pixel) when lineweight display
-// is toggled off with 'TL' — hatches follow the same rule as everything
-// else.
+// Annotation hatches keep their own family width. PDF Thin Lines only
+// changes the page underneath, not these annotation strokes.
 function _hatchLineWidth(familyWidth) {
-  const vp = window.__pdfViewport;
-  const doc = paneelDocument() || state.documents[state.activeDocumentIndex];
-  const screenScale = (vp && vp.active && doc?.filePath) ? vp.zoom : (schermSchaal(doc) || 1);
-  if (state.preferences?.thinLines) return screenScale > 0 ? 1 / screenScale : 0.5;
   return familyWidth != null ? familyWidth : 0.4;
 }
 
@@ -75,11 +67,11 @@ export const BUILTIN_HATCH_PATTERNS = [
   ]},
   { id: 'brick-running',  category: 'material', lineFamilies: [
     { angle: 0,  originX: 0, originY: 0, deltaX: 0,  deltaY: 10 },
-    { angle: 90, originX: 0, originY: 0, deltaX: 20, deltaY: 20, dashPattern: [10, -10] },
+    { angle: 90, originX: 0, originY: 0, deltaX: 10, deltaY: 10, dashPattern: [10, -10] },
   ]},
   { id: 'brick-stack',    category: 'material', lineFamilies: [
     { angle: 0,  originX: 0, originY: 0, deltaX: 0, deltaY: 10 },
-    { angle: 90, originX: 0, originY: 0, deltaX: 0, deltaY: 20, dashPattern: [10, -10] },
+    { angle: 90, originX: 0, originY: 0, deltaX: 0, deltaY: 20 },
   ]},
   { id: 'insulation',     category: 'material', lineFamilies: [
     { angle: 60,  originX: 0, originY: 0, deltaX: 0, deltaY: 6 },
@@ -164,14 +156,17 @@ export const BUILTIN_HATCH_PATTERNS = [
     { angle: 0,  originX: 0, originY: 0, deltaX: 0,  deltaY: 10 },
     { angle: 90, originX: 0, originY: 0, deltaX: 10, deltaY: 20, dashPattern: [10, -10] },
   ]},
-  // Earth: alternating blocks of 3 short vertical / 3 short horizontal lines.
+  // Earth: square blocks of three horizontal lines and three vertical lines
+  // in a checkerboard. A block is 12 wide; its lines are 12 long and 4.5
+  // apart, so neighbouring blocks meet (#1329). Angles and offsets are for a
+  // y axis that points down.
   { id: 'grond-blokjes',  category: 'material', lineFamilies: [
-    { angle: 90, originX: 0, originY: 0, deltaX: 0, deltaY: 12, dashPattern: [4, -8] },
-    { angle: 90, originX: 2, originY: 0, deltaX: 0, deltaY: 12, dashPattern: [4, -8] },
-    { angle: 90, originX: 4, originY: 0, deltaX: 0, deltaY: 12, dashPattern: [4, -8] },
-    { angle: 0,  originX: 6, originY: 0, deltaX: 0, deltaY: 12, dashPattern: [4, -8] },
-    { angle: 0,  originX: 6, originY: 2, deltaX: 0, deltaY: 12, dashPattern: [4, -8] },
-    { angle: 0,  originX: 6, originY: 4, deltaX: 0, deltaY: 12, dashPattern: [4, -8] },
+    { angle: 0,   originX: 0,    originY: 0,     deltaX: 12, deltaY: 12, dashPattern: [12, -12] },
+    { angle: 0,   originX: 0,    originY: -4.5,  deltaX: 12, deltaY: 12, dashPattern: [12, -12] },
+    { angle: 0,   originX: 0,    originY: -9,    deltaX: 12, deltaY: 12, dashPattern: [12, -12] },
+    { angle: -90, originX: 1.5,  originY: -10.5, deltaX: 12, deltaY: 12, dashPattern: [12, -12] },
+    { angle: -90, originX: 6,    originY: -10.5, deltaX: 12, deltaY: 12, dashPattern: [12, -12] },
+    { angle: -90, originX: 10.5, originY: -10.5, deltaX: 12, deltaY: 12, dashPattern: [12, -12] },
   ]},
   // Sparse short 45-degree ticks of varying length (elevation glass).
   { id: 'glas-strepen',   category: 'material', lineFamilies: [
@@ -184,17 +179,21 @@ export const BUILTIN_HATCH_PATTERNS = [
     { angle: 0, originX: 0, originY: 1, deltaX: 0, deltaY: 6, dashPattern: [8, -4] },
     { angle: 0, originX: 6, originY: 4, deltaX: 0, deltaY: 6, dashPattern: [8, -4] },
   ]},
-  // Grass tufts: short vertical stems plus diagonal blades, staggered rows.
+  // Grass tufts: a stem and two blades from one point, on a staggered grid
+  // (16 between tufts along the diagonals). The three families share that
+  // grid, so every tuft is complete (#1329).
   { id: 'gras-pollen',    category: 'material', lineFamilies: [
-    { angle: 90,  originX: 0, originY: 0, deltaX: 12, deltaY: 6,   dashPattern: [3, -21] },
-    { angle: 45,  originX: 0, originY: 0, deltaX: 17, deltaY: 4.2, dashPattern: [3, -31] },
-    { angle: -45, originX: 0, originY: 0, deltaX: 17, deltaY: 4.2, dashPattern: [3, -31] },
+    { angle: -90,  originX: 0, originY: 0, deltaX: 11.3137, deltaY: 11.3137, dashPattern: [3, -19.6274] },
+    { angle: -45,  originX: 0, originY: 0, deltaX: 0,       deltaY: 16,      dashPattern: [3, -13] },
+    { angle: -135, originX: 0, originY: 0, deltaX: 0,       deltaY: 16,      dashPattern: [3, -13] },
   ]},
-  // Honeycomb: horizontal cell edges plus the two slanted edge directions.
+  // Honeycomb: the three edge directions of a hexagon with side 5, all on the
+  // same grid so the edges meet in closed cells (#1329). The third family
+  // starts with its gap, hence its shifted origin.
   { id: 'honingraat',     category: 'material', lineFamilies: [
-    { angle: 0,   originX: 0, originY: 0, deltaX: 7.5, deltaY: 4.33, dashPattern: [5, -10] },
-    { angle: 60,  originX: 0, originY: 0, deltaX: 0,   deltaY: 13,   dashPattern: [5, -10] },
-    { angle: -60, originX: 0, originY: 0, deltaX: 0,   deltaY: 13,   dashPattern: [5, -10] },
+    { angle: 0,    originX: 0, originY: 0,       deltaX: 7.5, deltaY: 4.33013, dashPattern: [5, -10] },
+    { angle: -120, originX: 0, originY: 0,       deltaX: 7.5, deltaY: 4.33013, dashPattern: [5, -10] },
+    { angle: -60,  originX: 5, originY: -8.6603, deltaX: 7.5, deltaY: 4.33013, dashPattern: [5, -10] },
   ]},
   // Group of 7 closely spaced verticals followed by an equal gap.
   { id: 'lijnen-groep-verticaal', category: 'material', lineFamilies: [
@@ -417,8 +416,8 @@ function drawLineFamily(ctx, family, anker, gebied, scale, baseStrokeColor) {
   ctx.fillStyle   = kleur;
   ctx.lineWidth   = _hatchLineWidth(family.strokeWidth);
 
-  // Identiek aan de oude berekening — bepaalt de lengte (en daarmee de
-  // streepfase) van gestreepte lijnen.
+  // Lengte van gestreepte lijnen; de streepfase wordt aan de familie-oorsprong
+  // verankerd, onafhankelijk van de afmetingen van het vlak.
   const halfDiag = diagonal / 2 + spacing * 2;
 
   // Ankerpunt inclusief de vaste offset van deze familie; alle posities
@@ -472,9 +471,13 @@ function drawLineFamily(ctx, family, anker, gebied, scale, baseStrokeColor) {
 
   const gestreept = !!(family.dashPattern && family.dashPattern.length > 0);
   if (gestreept) {
-    ctx.setLineDash(family.dashPattern.map(d => Math.abs(d) * scale));
+    const dash = family.dashPattern.map(d => Math.abs(d) * scale);
+    const period = dash.reduce((sum, length) => sum + length, 0) * (dash.length % 2 ? 2 : 1);
+    ctx.setLineDash(dash);
+    ctx.lineDashOffset = period > 0 ? ((-halfDiag % period) + period) % period : 0;
   } else {
     ctx.setLineDash([]);
+    ctx.lineDashOffset = 0;
   }
 
   ctx.beginPath();
@@ -483,9 +486,9 @@ function drawLineFamily(ctx, family, anker, gebied, scale, baseStrokeColor) {
     const stagger = deltaX !== 0 ? i * deltaX : 0;
     const ox = ax + perp * (-sinA) + stagger * cosA;
     const oy = ay + perp * cosA + stagger * sinA;
-    // Ononderbroken lijnen mogen tot precies het zichtbare stuk ingekort
-    // worden. Gestreepte niet: de streepfase begint bij het startpunt, dus
-    // die houden hun oorspronkelijke lengte en daarmee hun streepverdeling.
+    // Ononderbroken lijnen mogen tot het zichtbare stuk ingekort worden.
+    // Gestreepte lijnen beginnen bij -halfDiag; lineDashOffset compenseert
+    // deze afstand zodat elke streep op de familie-oorsprong aansluit.
     let van, tot;
     if (gestreept) {
       van = -halfDiag;
@@ -500,6 +503,7 @@ function drawLineFamily(ctx, family, anker, gebied, scale, baseStrokeColor) {
   }
   ctx.stroke();
   ctx.setLineDash([]);
+  ctx.lineDashOffset = 0;
 }
 
 function renderPattern(ctx, patternId, left, top, right, bottom, scale, color) {

@@ -3,9 +3,14 @@
 // default limit of 128. The 98-tool public catalog requires a limit of 512.
 #![recursion_limit = "512"]
 
-mod accounts;
+// The OpenAEC account by the standard of every OpenAEC tool (openaec-account).
+mod account;
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+mod verkenner_pad;
+mod systeem_lettertypen;
 mod pdf_beveiliging;
 mod atomic_file;
+pub mod bestand_openen;
 pub mod batch_ocr;
 pub mod batch_ocr_walk;
 pub mod beveiligde_pdf;
@@ -16,6 +21,7 @@ pub mod crashlog;
 pub mod datamap;
 pub mod draagbaar;
 mod email;
+mod installed_fonts;
 pub mod export_policy;
 pub mod extensie_catalogus;
 pub mod extensie_installatie;
@@ -27,10 +33,16 @@ pub mod mcp_koppeling;
 pub mod mcp_server;
 pub mod mcp_signaal;
 pub mod mcp_tool_meta;
+pub mod monochroom;
+pub mod beeld;
+pub mod verscherpen;
+pub mod symbool_zoeken;
 pub mod openaec_omgeving;
 // OCR (Tesseract) is desktop only; Android has no Tesseract build.
 #[cfg(not(target_os = "android"))]
 pub mod ocr;
+pub mod ocr_talen;
+pub mod ocr_talen_app;
 pub mod pdfium_renderer;
 pub mod pdfx_cmyk;
 pub mod handtekening;
@@ -40,7 +52,10 @@ pub mod laagweergave;
 pub mod instantie;
 pub mod print_formulieren;
 pub mod print_instelling;
+pub mod print_duplex;
 pub mod print_plaatsing;
+// Beslissingen van de Windows-printkern per opdracht (issue 699), puur.
+pub mod print_plan;
 // DEVMODE-hulp, de printerlijst uit de spooler en de GDI-printkern: alleen
 // Windows.
 #[cfg(target_os = "windows")]
@@ -51,9 +66,12 @@ pub mod print_lijst;
 // de sandbox-status op Linux.
 pub mod standaard_app;
 // Printen op Linux: rechtstreeks met CUPS via IPP, met lp/lpstat en het
-// printportaal als terugval (print_unix.rs). macOS houdt lp/lpstat in lib.rs.
+// printportaal als terugval (print_unix.rs). macOS houdt lp in lib.rs en
+// leest de printerlijst met lpstat (print_macos.rs).
 #[cfg(any(target_os = "linux", test))]
 pub mod cups_ipp;
+#[cfg(any(target_os = "macos", test))]
+pub mod print_macos;
 #[cfg(any(target_os = "linux", test))]
 pub mod print_unix;
 #[cfg(target_os = "windows")]
@@ -65,11 +83,22 @@ pub mod scanner;
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub mod scanner_cmd;
 pub mod shared_review;
+pub mod central_review_transport;
+pub mod central_review;
 // Miniaturen van PDF's in Windows Verkenner (#605); buiten Windows niet beschikbaar.
 pub mod verkenner_acties;
 pub mod verkenner_miniaturen;
 pub mod window_mgmt;
+mod annotation_clipboard;
 pub mod startup_diagnostics;
+mod startup_visibility;
+mod startup_window;
+// Het hoofdvenster in code, zodat het window.open() kan beantwoorden (#1331).
+#[cfg(desktop)]
+mod hoofdvenster;
+// Vensterstand onthouden tussen sessies (#1025, #1126).
+#[cfg(desktop)]
+mod venstertoestand;
 // Vensteropname voor app_screenshot_view (#583); buiten Windows een nette fout.
 pub mod webview_opname;
 pub mod worker_pool;
@@ -133,6 +162,17 @@ struct PageTypeCache(Mutex<HashMap<(String, u32), String>>);
 #[tauri::command]
 fn get_opened_file(state: tauri::State<OpenedFiles>) -> Vec<String> {
     state.0.lock().unwrap().clone()
+}
+
+/// Bestanden die een volgende start (single-instance) doorgaf. Los van de
+/// eigen startbestanden: die bepalen of de vorige sessie hersteld wordt.
+struct HandedOverFiles(Mutex<Vec<String>>);
+
+/// Geeft de doorgegeven bestanden en leegt de lijst. De frontend vraagt dit
+/// bij het opstarten, voor wat binnenkwam voordat zijn luisteraar er was.
+#[tauri::command]
+fn take_handed_over_files(state: tauri::State<HandedOverFiles>) -> Vec<String> {
+    std::mem::take(&mut *state.0.lock().unwrap())
 }
 
 /// Welk document opent een `RunEvent::Opened`-URL, als het een PDF is?
@@ -206,7 +246,7 @@ fn load_session() -> Option<String> {
     fs::read_to_string(&path).ok()
 }
 
-fn get_preferences_file_path() -> String {
+pub(crate) fn get_preferences_file_path() -> String {
     if let Some(data_dir) = datamap::lokale_datamap() {
         let app_dir = data_dir.join("OpenPDFStudio");
         if !app_dir.exists() {
@@ -229,6 +269,26 @@ fn save_preferences(data: String) -> Result<bool, String> {
 fn load_preferences() -> Option<String> {
     let path = get_preferences_file_path();
     fs::read_to_string(&path).ok()
+}
+
+/// Voorkeur "Vloeiend scrollen" (#1007) live naar elke WebView van dit proces.
+/// Alleen WebKitGTK (Linux) heeft daar een instelling voor; WebView2 en
+/// WKWebView niet, daar regelt de JS-kant het wielscrollen zelf. Geeft terug
+/// of de instelling is doorgegeven.
+#[tauri::command]
+fn zet_vloeiend_scrollen(app: tauri::AppHandle, aan: bool) -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        for venster in app.webview_windows().values() {
+            linux_runtime::zet_vloeiend_scrollen::<tauri::Wry>(venster.as_ref(), aan);
+        }
+        true
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (app, aan);
+        false
+    }
 }
 
 // Symboolcatalogi als losse bestanden naast preferences.json (#354): grote
@@ -295,12 +355,15 @@ fn get_username() -> String {
     whoami::username()
 }
 
-// Fallback commands for when plugins aren't available via global API
-
+// Font catalogue queries may touch OS caches; keep them off the UI thread.
 #[tauri::command]
-fn read_file(path: String) -> Result<Vec<u8>, String> {
-    fs::read(&path).map_err(|e| e.to_string())
+async fn list_installed_font_families() -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(installed_fonts::installed_font_families)
+        .await
+        .map_err(|error| format!("Font enumeration task failed: {error}"))?
 }
+
+// Fallback commands for when plugins aren't available via global API
 
 #[tauri::command]
 fn write_file(path: String, data: String) -> Result<bool, String> {
@@ -334,6 +397,28 @@ fn cancel_file_write(id: String) {
         lijst.retain(|_, vlag| std::sync::Arc::strong_count(vlag) > 1);
     }
     lijst.entry(id).or_default().store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+// A SAF grant names one document. Its provider controls the final write and
+// need not support a sibling, a rename, seeking, or fsync (e.g. a pipe).
+fn write_provider_document(app: &tauri::AppHandle, path: &str, data: &[u8]) -> Result<(), String> {
+    use std::io::Write;
+    use tauri_plugin_fs::{FilePath, FsExt, OpenOptions};
+
+    let uri = url::Url::parse(path).map_err(|e| e.to_string())?;
+    if uri.scheme() != "content" {
+        return Err("Expected a document provider URI".into());
+    }
+    let mut options = OpenOptions::new();
+    options.write(true).truncate(true);
+    let mut file = app.fs().open(FilePath::Url(uri), options).map_err(|e| e.to_string())?;
+    file.write_all(data).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn write_android_document(app: tauri::AppHandle, path: String, data: Vec<u8>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || write_provider_document(&app, &path, &data))
+        .await.map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -620,32 +705,84 @@ fn lock_file(path: String, state: tauri::State<LockedFiles>) -> Result<bool, Str
         return Ok(true);
     }
 
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::fs::OpenOptionsExt;
-        // FILE_SHARE_READ = 0x00000001 — allow others to read, but not write or delete
-        let file = fs::OpenOptions::new()
-            .read(true)
-            .custom_flags(0) // no special flags
-            .share_mode(0x00000001) // FILE_SHARE_READ only
-            .open(&path)
-            .map_err(|e| format!("Failed to lock file: {}", e))?;
-        locks.insert(path, file);
-    }
-
-    #[cfg(not(target_os = "windows"))]
-    {
-        // On Unix, use advisory file locking (flock)
-        let file = fs::OpenOptions::new()
-            .read(true)
-            .open(&path)
-            .map_err(|e| format!("Failed to open file: {}", e))?;
-        // Advisory lock — other well-behaved apps will respect this
-        // Note: this is best-effort on non-Windows platforms
-        locks.insert(path, file);
-    }
-
+    // On Unix this is only an open handle: best-effort, like before.
+    let file = bestand_openen::vergrendel(&path).map_err(|e| format!("Failed to lock file: {}", e))?;
+    locks.insert(path, file);
     Ok(true)
+}
+
+/// Uitkomst van het vergrendelen bij het openen van een document (#1005).
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DocumentVergrendeling {
+    #[serde(flatten)]
+    modus: bestand_openen::OpenModus,
+    /// De fout van het vergrendelen, als dat mislukte.
+    fout: Option<bestand_openen::OpenFout>,
+    pad_info: bestand_openen::PadInfo,
+}
+
+/// Lees een document om te openen (#1005): met delen voor lezen, schrijven en
+/// verwijderen, zonder de fs-scope (die een WebDAV-pad niet altijd kan
+/// canonicaliseren), en op een eigen thread, want een plaatshouder die alleen
+/// online staat wordt bij het lezen eerst opgehaald. Een fout zegt welk pad,
+/// welke stap en welke soort (bestand_openen::OpenFout).
+#[tauri::command]
+async fn read_document_file(path: String) -> Result<tauri::ipc::Response, bestand_openen::OpenFout> {
+    let pad = path.clone();
+    let data = tauri::async_runtime::spawn_blocking(move || {
+        bestand_openen::lees_document(&pad, &bestand_openen::sync_wortels_uit_omgeving())
+    })
+    .await
+    .map_err(|e| bestand_openen::OpenFout::van_io(
+        bestand_openen::OpenStap::Lezen,
+        &path,
+        &std::io::Error::other(e.to_string()),
+        false,
+        bestand_openen::classificeer_pad(&path, &[]),
+    ))??;
+    Ok(tauri::ipc::Response::new(data))
+}
+
+/// Vergrendel een zojuist gelezen document en besluit of het bewerkbaar of
+/// alleen-lezen opent (#1005). Mislukt het vergrendelen (de
+/// synchronisatie-app of een andere app heeft het bestand open om te
+/// schrijven, of het mag niet), dan opent het alleen-lezen in plaats van niet.
+#[tauri::command]
+async fn lock_document_file(path: String, state: tauri::State<'_, LockedFiles>) -> Result<DocumentVergrendeling, String> {
+    let wortels = bestand_openen::sync_wortels_uit_omgeving();
+    let pad_info = bestand_openen::classificeer_pad(&path, &wortels);
+    if state.0.lock().map_err(|e| e.to_string())?.contains_key(&path) {
+        let modus = bestand_openen::beslis_openmodus(false, bestand_openen::Vergrendeling::Gelukt);
+        return Ok(DocumentVergrendeling { modus, fout: None, pad_info });
+    }
+    let pad = path.clone();
+    let (kenmerken, poging) = tauri::async_runtime::spawn_blocking(move || {
+        let kenmerken = bestand_openen::kenmerken(&pad).unwrap_or(0);
+        // Alleen-lezen bestanden hoeven geen vergrendeling: de app schrijft er
+        // niet naar, en de synchronisatie-app blijft ze kunnen bijwerken.
+        if kenmerken & bestand_openen::FILE_ATTRIBUTE_READONLY != 0 {
+            return (kenmerken, None);
+        }
+        (kenmerken, Some(bestand_openen::vergrendel(&pad)))
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let plaatshouder = bestand_openen::is_plaatshouder(kenmerken);
+    let alleen_lezen_kenmerk = kenmerken & bestand_openen::FILE_ATTRIBUTE_READONLY != 0;
+    let (vergrendeling, fout) = match poging {
+        None => (bestand_openen::Vergrendeling::NietGeprobeerd, None),
+        Some(Ok(file)) => {
+            state.0.lock().map_err(|e| e.to_string())?.insert(path.clone(), file);
+            (bestand_openen::Vergrendeling::Gelukt, None)
+        }
+        Some(Err(e)) => {
+            let f = bestand_openen::OpenFout::van_io(bestand_openen::OpenStap::Vergrendelen, &path, &e, plaatshouder, pad_info.clone());
+            (bestand_openen::Vergrendeling::Mislukt(f.soort), Some(f))
+        }
+    };
+    let modus = bestand_openen::beslis_openmodus(alleen_lezen_kenmerk, vergrendeling);
+    Ok(DocumentVergrendeling { modus, fout, pad_info })
 }
 
 /// Unlock a previously locked file, allowing other apps to write to it.
@@ -703,65 +840,13 @@ async fn get_printers() -> Result<String, String> {
             .map_err(|e| format!("Failed to enumerate printers: {}", e))?
     }
 
-    // macOS: unchanged, `lpstat` (the CUPS client tools are always there).
+    // macOS: `lpstat`, read so that the list does not depend on the system
+    // language (print_macos.rs, #1356).
     #[cfg(target_os = "macos")]
     {
-        // Use CUPS `lpstat -p` to list printers. Output format:
-        //   printer NAME is idle. enabled since ...
-        //   printer NAME disabled since ...
-        let output = std::process::Command::new("lpstat")
-            .args(&["-p"])
-            .output()
-            .map_err(|e| format!("Failed to run lpstat (is CUPS installed?): {}", e))?;
-
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            // No printers configured isn't strictly an error; return empty list.
-            if stderr.trim().is_empty() {
-                return Ok("[]".to_string());
-            }
-            return Err(format!("lpstat error: {}", stderr));
-        }
-
-        // Get the system default printer name (if any) via `lpstat -d`.
-        let default_name = std::process::Command::new("lpstat")
-            .args(&["-d"])
-            .output()
-            .ok()
-            .and_then(|o| {
-                let s = String::from_utf8_lossy(&o.stdout).to_string();
-                // "system default destination: NAME" or "no system default destination"
-                s.lines()
-                    .find_map(|line| {
-                        line.split_once(':').and_then(|(_, v)| {
-                            let v = v.trim();
-                            if v.is_empty() || v.starts_with("no ") { None } else { Some(v.to_string()) }
-                        })
-                    })
-            })
-            .unwrap_or_default();
-
-        let stdout = String::from_utf8_lossy(&output.stdout).to_string();
-        let mut entries: Vec<String> = Vec::new();
-        for line in stdout.lines() {
-            let line = line.trim();
-            if !line.starts_with("printer ") { continue; }
-            let rest = &line["printer ".len()..];
-            let name = rest.split_whitespace().next().unwrap_or("").to_string();
-            if name.is_empty() { continue; }
-            let status_num: i32 = if rest.contains("disabled") { 0 } else { 3 }; // 3 = idle on Win32
-            let is_default = name == default_name;
-            // Match the Windows JSON shape: { Name, DriverName, PortName, Default, PrinterStatus }.
-            // CUPS has no port; an empty PortName keeps the shape the same.
-            let escaped = name.replace('\\', "\\\\").replace('"', "\\\"");
-            entries.push(format!(
-                "{{\"Name\":\"{}\",\"DriverName\":\"CUPS\",\"PortName\":\"\",\"Default\":{},\"PrinterStatus\":{}}}",
-                escaped,
-                if is_default { "true" } else { "false" },
-                status_num
-            ));
-        }
-        Ok(format!("[{}]", entries.join(",")))
+        tauri::async_runtime::spawn_blocking(print_macos::lijst_printers)
+            .await
+            .map_err(|e| format!("Failed to enumerate printers: {}", e))?
     }
 
     #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
@@ -799,6 +884,8 @@ async fn print_pdf(
     papier: Option<String>,
     plaatsing: Option<String>,
     kleur: Option<String>,
+    duplex: Option<String>,
+    vector: Option<bool>,
     devmodes: tauri::State<'_, print_instelling::PrinterDevmodes>,
 ) -> Result<bool, String> {
     // Keuzes uit de Pagina-instelling. Zonder argumenten: Auto + printerstandaard,
@@ -806,6 +893,9 @@ async fn print_pdf(
     let orientatie = print_instelling::Orientatie::uit_keuze(orientatie.as_deref());
     let papier = print_instelling::Papier::uit_keuze(papier.as_deref());
     let plaatsing = print_plaatsing::Plaatsing::uit_keuze(plaatsing.as_deref());
+    let duplex = print_duplex::Duplex::parse(duplex.as_deref())?;
+    #[cfg(not(target_os = "windows"))]
+    let _ = vector;
     #[cfg(target_os = "windows")]
     {
         // De kleurmodus zit op Windows al in de paginabeelden.
@@ -813,12 +903,14 @@ async fn print_pdf(
         // Wat de gebruiker in deze sessie in het eigenschappenvenster koos.
         let opgeslagen = devmodes.ophalen(&printer);
         tauri::async_runtime::spawn_blocking(move || {
-            print_windows::print_pdf_bestand(
+            print_windows::print_pdf_bestand_met_duplex(
                 std::path::Path::new(&path),
                 &printer,
                 orientatie,
                 papier,
                 plaatsing,
+                duplex,
+                vector.unwrap_or(false),
                 opgeslagen.as_deref(),
                 None,
             )
@@ -840,6 +932,7 @@ async fn print_pdf(
     {
         let _ = &devmodes;
         let mut opties = print_instelling::lp_opties(orientatie, papier, plaatsing);
+        duplex.append_cups(&mut opties);
         if let Some(k) = print_unix::kleur_optie(kleur.as_deref()) {
             opties.push("-o".to_string());
             opties.push(k);
@@ -866,7 +959,9 @@ async fn print_pdf(
         // The caller always passes an absolute temp path, so the filename can
         // never be mistaken for an option; `--` is not portable across lp
         // implementations and is deliberately left out.
-        for optie in print_instelling::lp_opties(orientatie, papier, plaatsing) {
+        let mut opties = print_instelling::lp_opties(orientatie, papier, plaatsing);
+        duplex.append_cups(&mut opties);
+        for optie in opties {
             cmd.arg(optie);
         }
         let output = cmd
@@ -888,7 +983,7 @@ async fn print_pdf(
 
     #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
     {
-        let _ = (&path, &printer, &orientatie, &papier, &plaatsing, &kleur, &devmodes);
+        let _ = (&path, &printer, &orientatie, &papier, &plaatsing, &kleur, &duplex, &devmodes);
         Err("Printing is not supported on this platform".to_string())
     }
 }
@@ -1095,8 +1190,30 @@ fn sanitize_temp_pdf_name(name: &str) -> String {
 /// unieke submap: de printspooler (Windows én CUPS) toont de bestandsnaam als
 /// jobnaam, dus zo heet de printjob naar het pdf-bestand in plaats van naar
 /// een timestamp.
+///
+/// The PDF travels as the raw IPC body and the name percent-encoded in the
+/// `x-opds-name` header, so a large print job is not turned into a JSON array
+/// of numbers on its way here.
 #[tauri::command]
-fn write_temp_pdf(data: Vec<u8>, name: Option<String>) -> Result<String, String> {
+fn write_temp_pdf(request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    let mut name = match request.headers().get("x-opds-name") {
+        Some(v) => Some(urlencoding::decode(v.to_str().map_err(|e| e.to_string())?)
+            .map_err(|e| e.to_string())?.into_owned()),
+        None => None,
+    };
+    let data = match request.body() {
+        tauri::ipc::InvokeBody::Raw(bytes) => std::borrow::Cow::Borrowed(bytes.as_slice()),
+        // Android cannot transport a raw IPC body.
+        tauri::ipc::InvokeBody::Json(value) => {
+            if name.is_none() {
+                name = value.get("name").and_then(|n| n.as_str()).map(str::to_string);
+            }
+            std::borrow::Cow::Owned(
+                serde_json::from_value::<Vec<u8>>(value.get("data").cloned().ok_or("Missing file data")?)
+                    .map_err(|e| e.to_string())?,
+            )
+        }
+    };
     let temp_dir = std::env::temp_dir();
     let timestamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -1118,7 +1235,7 @@ fn write_temp_pdf(data: Vec<u8>, name: Option<String>) -> Result<String, String>
         }
         None => temp_dir.join(format!("openstudio_print_{}.pdf", timestamp)),
     };
-    fs::write(&path, &data).map_err(|e| format!("Failed to write temp file: {}", e))?;
+    fs::write(&path, data.as_ref()).map_err(|e| format!("Failed to write temp file: {}", e))?;
     Ok(path.to_string_lossy().to_string())
 }
 
@@ -1414,10 +1531,21 @@ fn virtual_printer_jobs() -> Result<Vec<VpJob>, String> {
     Ok(jobs)
 }
 
+/// Is `file` the bare name of a collected job (`job_*.pdf`)? Rejects paths,
+/// Windows drive/stream syntax (`:`) and an empty stem, so a delete can only
+/// ever touch the queue's own files in the spool dir. (A `..` inside the name
+/// is harmless without a separator: "job_1__a..b.pdf" is one file name.)
+fn vp_job_naam_geldig(file: &str) -> bool {
+    let Some(stam) = file.strip_prefix("job_").and_then(|r| r.strip_suffix(".pdf")) else {
+        return false;
+    };
+    !stam.is_empty() && file.len() <= 260 && !file.contains(['/', '\\', ':', '\0'])
+}
+
 /// Delete one collected job. Basename only — no path traversal.
 #[tauri::command]
 fn virtual_printer_delete_job(file: String) -> Result<(), String> {
-    if file.contains('/') || file.contains('\\') || !file.starts_with("job_") || !file.ends_with(".pdf") {
+    if !vp_job_naam_geldig(&file) {
         return Err("invalid job file".into());
     }
     let p = vp_spool_dir()?.join(file);
@@ -1666,8 +1794,13 @@ fn reveal_in_file_manager(path: String) -> Result<bool, String> {
         // The switch and the path must travel as ONE argument; raw_arg keeps
         // the quoting intact for paths with spaces (normal .arg() quoting
         // would wrap the whole `/select,...` blob and confuse explorer).
+        // Explorer only selects the file for a path with backslashes and
+        // without the long-path prefix; with `C:/folder/file.pdf` it silently
+        // opens the default folder instead (#1117, verkenner_pad.rs).
+        let argument = verkenner_pad::select_argument(&path)
+            .ok_or_else(|| format!("Cannot show this path in Explorer: {}", path))?;
         no_window_command("explorer")
-            .raw_arg(format!("/select,\"{}\"", path))
+            .raw_arg(argument)
             .spawn()
             .map_err(|e| format!("Failed to open Explorer: {}", e))?;
         Ok(true)
@@ -2002,9 +2135,24 @@ fn read_plugin_asset(plugin_id: String, file_path: String) -> Result<tauri::ipc:
 fn allow_fs_scope(app: tauri::AppHandle, path: String) -> Result<bool, String> {
     app.fs_scope().allow_file(&path)
         .map_err(|e| format!("{}", e))?;
+    // Ook de andere schrijfwijzen (met en zonder \\?\, #1005): de scope
+    // vergelijkt tekst, en een lang pad of netwerkpad komt soms in de andere
+    // vorm terug.
+    for variant in bestand_openen::scope_varianten(&path).into_iter().skip(1) {
+        let _ = app.fs_scope().allow_file(&variant);
+        if let Some(parent) = std::path::Path::new(&variant).parent() {
+            let _ = app.fs_scope().allow_directory(parent, false);
+        }
+    }
     // Also allow the directory for related files
     if let Some(parent) = std::path::Path::new(&path).parent() {
         let _ = app.fs_scope().allow_directory(parent, false);
+    }
+    // De scope canonicaliseert het pad bij elke controle; lukt dat niet (soms
+    // op WebDAV), dan blijft het pad erbuiten. Het document zelf leest de app
+    // dan via read_document_file; hier alleen melden.
+    if !app.fs_scope().is_allowed(&path) {
+        eprintln!("[fs-scope] path stays outside the fs scope (cannot be canonicalized?): {}", path);
     }
     Ok(true)
 }
@@ -2123,6 +2271,11 @@ async fn render_pdf_page(
     rotation: Option<i32>,
     // Thin Lines view mode (#595): every vector stroke as a hairline.
     thin_lines: Option<bool>,
+    // Page sharpen (render-sharpen.js): 0 or absent = none; see verscherpen.rs.
+    sharpen: Option<f64>,
+    // Every widget's stored appearance, for a picture without the HTML form
+    // layer on top (page thumbnails). Absent = the screen look (#1101).
+    forms: Option<bool>,
     bytes_cache: tauri::State<'_, PdfBytesCache>,
     pdfium_cache: tauri::State<'_, pdfium_renderer::PdfiumDocCache>,
     pixmap_cache: tauri::State<'_, pdfium_renderer::PixmapCacheState>,
@@ -2132,25 +2285,28 @@ async fn render_pdf_page(
     let path = laagweergave::tekenpad(&path);
     let extra_rot = rotation.unwrap_or(0);
     let thin_lines = thin_lines.unwrap_or(false);
-    let cache_key = pdfium_renderer::pixmap_key(&path, page_index, scale, extra_rot, thin_lines);
+    let forms = forms.unwrap_or(false);
+    let cache_key = pdfium_renderer::pixmap_key(&path, page_index, scale, extra_rot, thin_lines, forms);
 
     // Cache fast path (unchanged)
     pixmap_cache.ensure();
-    if let Ok(guard) = pixmap_cache.0.lock() {
-        if let Some(cache) = guard.as_ref() {
-            if let Some(cached) = cache.get(&cache_key) {
-                let mut data = Vec::with_capacity(8 + cached.rgba.len());
-                data.extend_from_slice(&cached.width.to_le_bytes());
-                data.extend_from_slice(&cached.height.to_le_bytes());
-                data.extend_from_slice(&cached.rgba);
-                return Ok(tauri::ipc::Response::new(data));
-            }
-        }
+    // De vergrendeling is weer vrij vóór het verscherpen (dat wacht op een
+    // andere thread): alleen de kopie van het beeld gaat mee.
+    let uit_cache = pixmap_cache.0.lock().ok().and_then(|guard| {
+        let cached = guard.as_ref()?.get(&cache_key)?;
+        let mut data = Vec::with_capacity(8 + cached.rgba.len());
+        data.extend_from_slice(&cached.width.to_le_bytes());
+        data.extend_from_slice(&cached.height.to_le_bytes());
+        data.extend_from_slice(&cached.rgba);
+        Some(data)
+    });
+    if let Some(data) = uit_cache {
+        return Ok(verscherpen::antwoord(data, sharpen).await);
     }
 
     // Try the worker pool first
     if let Some(p) = pool.get() {
-        match p.render(&path, page_index, scale, extra_rot, thin_lines).await {
+        match p.render(&path, page_index, scale, extra_rot, thin_lines, forms).await {
             Ok((width, height, rgba)) => {
                 let rgba_arc = std::sync::Arc::new(rgba);
                 if let Ok(mut guard) = pixmap_cache.0.lock() {
@@ -2164,7 +2320,7 @@ async fn render_pdf_page(
                 data.extend_from_slice(&width.to_le_bytes());
                 data.extend_from_slice(&height.to_le_bytes());
                 data.extend_from_slice(&rgba_arc);
-                return Ok(tauri::ipc::Response::new(data));
+                return Ok(verscherpen::antwoord(data, sharpen).await);
             }
             Err(e) => {
                 // A worker can die while parsing a malformed PDF. Retrying
@@ -2200,7 +2356,12 @@ async fn render_pdf_page(
         &pdfium_cache,
     )?;
 
-    let (width, height, rgba) = pdfium_renderer::render_page_to_rgba_opts(
+    let render = if forms {
+        pdfium_renderer::render_page_to_rgba_with_forms
+    } else {
+        pdfium_renderer::render_page_to_rgba_opts
+    };
+    let (width, height, rgba) = render(
         handle.document(),
         page_index,
         scale,
@@ -2222,13 +2383,14 @@ async fn render_pdf_page(
     data.extend_from_slice(&width.to_le_bytes());
     data.extend_from_slice(&height.to_le_bytes());
     data.extend_from_slice(&rgba_arc);
-    Ok(tauri::ipc::Response::new(data))
+    Ok(verscherpen::antwoord(data, sharpen).await)
 }
 
 /// Run OCR on one page. `lang` is Tesseract's `+`-joined language spec (e.g.
-/// "chi_tra+eng"); defaults to "eng" if omitted. Tessdata is resolved from
-/// the bundled `tessdata` resource directory — see scripts/ocr-runtime.mjs
-/// and the `resources` map in tauri.conf.json.
+/// "chi_tra+eng"); defaults to "auto" if omitted. Tessdata is the user's
+/// language folder, filled from the bundled `tessdata` resource directory
+/// (see ocr_talen.rs, scripts/ocr-runtime.mjs and the `resources` map in
+/// tauri.conf.json); the bundled folder itself if that folder is unusable.
 #[cfg(not(target_os = "android"))]
 #[tauri::command]
 async fn ocr_pdf_page(
@@ -2259,15 +2421,12 @@ async fn ocr_pdf_page(
         &pdfium_cache,
     )?;
 
-    let resource_dir = app
-        .path()
-        .resource_dir()
-        .map_err(|e| format!("Cannot resolve resource_dir: {}", e))?;
-    // Niet rechtstreeks to_str(): op Windows is resource_dir een \\?\-pad en
-    // daar kan Tesseract geen "/<taal>.traineddata" achter plakken.
-    let tessdata_dir = ocr::tessdata_path_for_tesseract(&resource_dir.join("tessdata"))?;
-
     let lang = lang.unwrap_or_else(|| "auto".to_string());
+    ocr_talen_app::controleer_taalspec(&lang)?;
+    // De taalmap van de gebruiker (#1083). Niet rechtstreeks to_str(): op
+    // Windows kan dat een \\?\-pad zijn en daar kan Tesseract geen
+    // "/<taal>.traineddata" achter plakken.
+    let tessdata_dir = ocr::tessdata_path_for_tesseract(&ocr_talen_app::effectieve_tessdata(&app)?)?;
 
     // Tesseract inference is synchronous/blocking (and re-inits per call) —
     // run it off the async executor so it doesn't stall other IPC.
@@ -2287,6 +2446,84 @@ async fn ocr_pdf_page() -> Result<(), String> {
     Err("OCR is op dit platform niet beschikbaar".to_string())
 }
 
+/// Pixelvergelijking van een paginapaar (#465) in de PDFium-worker: renderen
+/// op de vergelijkingsresolutie, inktmaskers, automatische uitlijning en
+/// clusters gebeuren in het workerproces, dus geen bitmap komt over IPC.
+/// `request` is het verzoek uit js/compare/rust-compare.js (zie
+/// pdfium-worker/src/compare/mod.rs, CompareRequest zonder op/id).
+/// Antwoord (rauwe bytes): u32 LE lengte van de JSON-kop, de JSON-kop,
+/// opvulling tot een veelvoud van 8, daarna 10 f64 per cluster.
+/// Fouten beginnen met COMPARE_RUST_; de app rekent dan in JS.
+/// `OPDS_RUST_COMPARE=0` dwingt de JS-weg af (ter vergelijking).
+#[tauri::command]
+async fn compare_pixel_pair(
+    request: serde_json::Value,
+    pool: tauri::State<'_, std::sync::Arc<tokio::sync::OnceCell<worker_pool::WorkerPool>>>,
+) -> Result<tauri::ipc::Response, String> {
+    if std::env::var("OPDS_RUST_COMPARE").ok().as_deref() == Some("0") {
+        return Err("COMPARE_RUST_DISABLED".to_string());
+    }
+    let p = pool.get().ok_or_else(|| "COMPARE_RUST_UNAVAILABLE: worker pool not ready".to_string())?;
+    let new_path = request["new"]["path"].as_str().ok_or_else(|| "COMPARE_RUST_FAILED: new.path missing".to_string())?.to_string();
+    let new_page = request["new"]["page_index"].as_u64().unwrap_or(0) as u32;
+    let (resp, clusters) = p
+        .compare(request, &new_path, new_page)
+        .await
+        .map_err(|e| format!("COMPARE_RUST_UNAVAILABLE: {e:#}"))?;
+    if !resp["ok"].as_bool().unwrap_or(false) {
+        return Err(format!("COMPARE_RUST_FAILED: {}", resp["error"].as_str().unwrap_or("unknown")));
+    }
+    let head = resp.to_string().into_bytes();
+    let pad = (8 - (4 + head.len()) % 8) % 8;
+    let mut out = Vec::with_capacity(4 + head.len() + pad + clusters.len());
+    out.extend_from_slice(&(head.len() as u32).to_le_bytes());
+    out.extend_from_slice(&head);
+    out.resize(out.len() + pad, 0);
+    out.extend_from_slice(&clusters);
+    Ok(tauri::ipc::Response::new(out))
+}
+
+/// Pixelwerk op een paginabeeld in de PDFium-worker: symbolen zoeken
+/// (`symbol_scan`) en formuliervormen herkennen (`form_shapes`), zie
+/// pdfium-worker/src/raster_scan/mod.rs. `request` is de aanvraag zonder op/id
+/// (js/pdf/raster-scan-rust.js); het antwoord is de antwoordregel van de
+/// worker. Fouten beginnen met SCAN_RUST_; een fout die de JS-functies zelf
+/// ook geven (TEMPLATE_BOUNDS en dergelijke) geeft de app door, bij elke
+/// andere rekent ze in JavaScript. `OPDS_RUST_SCAN=0` dwingt de JS-weg af.
+#[tauri::command]
+async fn raster_scan_page(
+    op: String,
+    request: serde_json::Value,
+    pool: tauri::State<'_, std::sync::Arc<tokio::sync::OnceCell<worker_pool::WorkerPool>>>,
+) -> Result<serde_json::Value, String> {
+    if symbool_zoeken::uitgezet() {
+        return Err("SCAN_RUST_DISABLED".to_string());
+    }
+    if op != "symbol_scan" && op != "form_shapes" {
+        return Err(format!("SCAN_RUST_FAILED: unknown operation {op}"));
+    }
+    let p = pool.get().ok_or_else(|| "SCAN_RUST_UNAVAILABLE: worker pool not ready".to_string())?;
+    let path = request["raster"]["path"].as_str().ok_or_else(|| "SCAN_RUST_FAILED: raster.path missing".to_string())?.to_string();
+    let page = request["raster"]["page_index"].as_u64().unwrap_or(0) as u32;
+    let resp = p
+        .raster_scan(&op, request, &path, page)
+        .await
+        .map_err(|e| format!("SCAN_RUST_UNAVAILABLE: {e:#}"))?;
+    if !resp["ok"].as_bool().unwrap_or(false) {
+        return Err(format!("SCAN_RUST_FAILED: {}", resp["error"].as_str().unwrap_or("unknown")));
+    }
+    Ok(resp)
+}
+
+/// Doorlopende weergave boven de bitmap-cap (#1163): de pagina als scherpe
+/// uitsnede via `render_pdf_page_region` in plaats van een opgerekte
+/// hele-paginabitmap (js/pdf/doorlopend-scherp.js). `OPDS_CONT_SHARP=0` dwingt
+/// de oude, gecapte hele-paginarender af (ter vergelijking of als noodrem).
+#[tauri::command]
+fn doorlopend_scherp_beschikbaar() -> bool {
+    std::env::var("OPDS_CONT_SHARP").map(|v| v.trim() != "0").unwrap_or(true)
+}
+
 #[tauri::command]
 async fn render_pdf_page_region(
     path: String,
@@ -2300,6 +2537,8 @@ async fn render_pdf_page_region(
     spread: Option<bool>,
     // Thin Lines view mode (#595), see render_pdf_page.
     thin_lines: Option<bool>,
+    // Page sharpen (render-sharpen.js): 0 or absent = none; see verscherpen.rs.
+    sharpen: Option<f64>,
     bytes_cache: tauri::State<'_, PdfBytesCache>,
     pdfium_cache: tauri::State<'_, pdfium_renderer::PdfiumDocCache>,
     pool: tauri::State<'_, std::sync::Arc<tokio::sync::OnceCell<worker_pool::WorkerPool>>>,
@@ -2315,7 +2554,7 @@ async fn render_pdf_page_region(
     // except a dead worker: that crash must not be repeated in the GUI process.
     if let Some(p) = pool.get() {
         match p
-            .render_region(&path, page_index, scale, extra_rot, region_x_pt, region_y_pt, region_w_pt, region_h_pt, spread.unwrap_or(false), thin_lines)
+            .render_region(&path, page_index, scale, extra_rot, region_x_pt, region_y_pt, region_w_pt, region_h_pt, spread.unwrap_or(false), thin_lines, false)
             .await
         {
             Ok((width, height, rgba)) => {
@@ -2323,7 +2562,7 @@ async fn render_pdf_page_region(
                 data.extend_from_slice(&width.to_le_bytes());
                 data.extend_from_slice(&height.to_le_bytes());
                 data.extend_from_slice(&rgba);
-                return Ok(tauri::ipc::Response::new(data));
+                return Ok(verscherpen::antwoord(data, sharpen).await);
             }
             Err(e) => {
                 if worker_died(&e) {
@@ -2372,7 +2611,106 @@ async fn render_pdf_page_region(
     data.extend_from_slice(&width.to_le_bytes());
     data.extend_from_slice(&height.to_le_bytes());
     data.extend_from_slice(&rgba);
+    Ok(verscherpen::antwoord(data, sharpen).await)
+}
+
+/// A part of a page as the file shows it, annotation appearances included
+/// (the PDFium worker, like pdf.js with annotationMode 1). The loader cuts
+/// the images of stamps with a drawn appearance out of it
+/// (js/pdf/loader/stempel-beeld-rust.js). The region is in points of the
+/// displayed page (after /Rotate), y down from the top left. Answer: width
+/// and height (u32 LE) and the RGBA pixels. Only the worker pool: a failure
+/// is an error, the JavaScript side then renders with PDF.js.
+/// `OPDS_RUST_STAMPS=0` forces that JavaScript route.
+#[tauri::command]
+async fn render_annotated_region(
+    path: String,
+    page_index: u32,
+    scale: f32,
+    region_x_pt: f32,
+    region_y_pt: f32,
+    region_w_pt: f32,
+    region_h_pt: f32,
+    pool: tauri::State<'_, std::sync::Arc<tokio::sync::OnceCell<worker_pool::WorkerPool>>>,
+) -> Result<tauri::ipc::Response, String> {
+    if std::env::var("OPDS_RUST_STAMPS").ok().as_deref() == Some("0") {
+        return Err("PDF_STAMPS_DISABLED".to_string());
+    }
+    let Some(p) = pool.get() else {
+        return Err("PDF_WORKER_UNAVAILABLE".to_string());
+    };
+    let (width, height, rgba) = p
+        .render_region(&path, page_index, scale, 0, region_x_pt, region_y_pt, region_w_pt, region_h_pt, false, false, true)
+        .await
+        .map_err(|e| format!("{e:#}"))?;
+    let mut data = Vec::with_capacity(8 + rgba.len());
+    data.extend_from_slice(&width.to_le_bytes());
+    data.extend_from_slice(&height.to_le_bytes());
+    data.extend_from_slice(&rgba);
     Ok(tauri::ipc::Response::new(data))
+}
+
+/// Snap-geometrie van een pagina uit de PDFium-worker (pdfium-worker,
+/// snap_geometry.rs): eindpunten, middens en randen van de vectorinhoud in
+/// de annotatieruimte die `viewport` (weergavematrix bij schaal 1, zoals de
+/// app hem berekent) beschrijft. Antwoord: de `OSG1`-codering, ongewijzigd.
+/// Faalt expliciet; de JavaScript-kant extraheert dan zelf met PDF.js
+/// (pdf-snap-extractor.js). `OPDS_RUST_SNAP=0` dwingt die JavaScript-route af,
+/// om beide te vergelijken.
+#[tauri::command]
+async fn extract_snap_geometry(
+    path: String,
+    page_index: u32,
+    viewport: Vec<f64>,
+    pool: tauri::State<'_, std::sync::Arc<tokio::sync::OnceCell<worker_pool::WorkerPool>>>,
+) -> Result<tauri::ipc::Response, String> {
+    if std::env::var("OPDS_RUST_SNAP").ok().as_deref() == Some("0") {
+        return Err("PDF_SNAP_DISABLED".to_string());
+    }
+    let viewport: [f64; 6] = viewport
+        .try_into()
+        .map_err(|_| "PDF_INVALID_GEOMETRY: viewport needs 6 numbers".to_string())?;
+    let Some(p) = pool.get() else {
+        return Err("PDF_WORKER_UNAVAILABLE".to_string());
+    };
+    match p.snap_geometry(&path, page_index, viewport).await {
+        Ok(bytes) => Ok(tauri::ipc::Response::new(bytes)),
+        Err(e) if e.downcast_ref::<worker_pool::snap::Unsupported>().is_some() => Err("PDF_SNAP_UNSUPPORTED".to_string()),
+        Err(e) => Err(format!("PDF_SNAP_FAILED: {e:#}")),
+    }
+}
+
+/// Zoektekst van pagina's uit de PDFium-worker (pdfium-worker, page_text/):
+/// de tekstitems zoals pdf.js ze voor het zoeken maakt, met per teken zijn
+/// plek op de basislijn, voor pagina's vanaf `first` (0-gebaseerd). Antwoord:
+/// de `OPT1`-codering, ongewijzigd; die noemt hoeveel pagina's erin zitten
+/// (de worker stopt na een tijdsbudget). `expect_len`: de bestandslengte die
+/// de app heeft; wijkt het bestand op schijf af, dan een fout. `lane`: welke
+/// van de banen waarmee de app het document leest (elke baan een eigen
+/// worker, zie worker_pool/text.rs). Faalt
+/// expliciet; de JavaScript-kant leest de tekst dan met pdf.js
+/// (js/search/rust-zoektekst.js). `OPDS_RUST_SEARCH=0` dwingt die
+/// JavaScript-route af, om beide te vergelijken.
+#[tauri::command]
+async fn extract_search_text(
+    path: String,
+    first: u32,
+    count: u32,
+    expect_len: Option<u64>,
+    lane: Option<u32>,
+    pool: tauri::State<'_, std::sync::Arc<tokio::sync::OnceCell<worker_pool::WorkerPool>>>,
+) -> Result<tauri::ipc::Response, String> {
+    if std::env::var("OPDS_RUST_SEARCH").ok().as_deref() == Some("0") {
+        return Err("PDF_TEXT_DISABLED".to_string());
+    }
+    let Some(p) = pool.get() else {
+        return Err("PDF_WORKER_UNAVAILABLE".to_string());
+    };
+    match p.page_text(&path, first, count.clamp(1, 1000), expect_len, lane.unwrap_or(0).min(8)).await {
+        Ok(bytes) => Ok(tauri::ipc::Response::new(bytes)),
+        Err(e) if e.downcast_ref::<worker_pool::text::Unsupported>().is_some() => Err("PDF_TEXT_UNSUPPORTED".to_string()),
+        Err(e) => Err(format!("PDF_TEXT_FAILED: {e:#}")),
+    }
 }
 
 /// Route A: render een tegel-regio via de eigen display-list-engine i.p.v. de
@@ -2394,6 +2732,8 @@ async fn render_tile_scene_region(
     // Thin Lines view mode (#595): the scene replays every stroke as a
     // hairline. The scene itself is the same in both modes.
     thin_lines: Option<bool>,
+    // Page sharpen (render-sharpen.js): 0 or absent = none; see verscherpen.rs.
+    sharpen: Option<f64>,
     bytes_cache: tauri::State<'_, PdfBytesCache>,
     handle_cache: tauri::State<'_, DocHandleCache>,
     scene_cache: tauri::State<'_, TileSceneCache>,
@@ -2494,7 +2834,7 @@ async fn render_tile_scene_region(
     data.extend_from_slice(&w.to_le_bytes());
     data.extend_from_slice(&h.to_le_bytes());
     data.extend_from_slice(&rgba);
-    Ok(tauri::ipc::Response::new(data))
+    Ok(verscherpen::antwoord(data, sharpen).await)
 }
 
 /// Goedkope zwaarte-probe: som van de GECOMPRIMEERDE content-stream-lengtes van
@@ -2567,22 +2907,16 @@ fn render_thumbnail(
         }
     }
 
-    let bytes = {
+    let handle = pdfium_renderer::get_or_load_pdfium_doc_with(&path, &pdfium_cache, || {
         let mut bm = bytes_cache.0.lock().map_err(|e| format!("Bytes cache lock: {}", e))?;
-        if let Some(cached) = bm.get(&path) {
-            cached.clone()
-        } else {
-            let read = std::fs::read(&path).map_err(|e| format!("Read: {}", e))?;
-            bm.insert(path.clone(), read.clone());
-            read
-        }
-    };
-
-    let handle = pdfium_renderer::get_or_load_pdfium_doc_with_bytes(
-        &path,
-        std::sync::Arc::new(bytes),
-        &pdfium_cache,
-    )?;
+        let bytes = match bm.entry(path.clone()) {
+            std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+            std::collections::hash_map::Entry::Vacant(entry) => {
+                entry.insert(std::fs::read(&path).map_err(|e| format!("Read: {}", e))?)
+            }
+        };
+        Ok(std::sync::Arc::new(bytes.clone()))
+    })?;
 
     let data_url = pdfium_renderer::render_thumbnail_to_json(
         handle.document(),
@@ -2680,13 +3014,15 @@ fn extract_draw_commands(
     rotation: Option<i32>,
     bytes_cache: tauri::State<PdfBytesCache>,
     handle_cache: tauri::State<DocHandleCache>,
-) -> Result<Vec<u8>, String> {
+) -> Result<tauri::ipc::Response, String> {
     // Geschakelde lagen (#684): teken uit de weergavekopie.
     let path = laagweergave::tekenpad(&path);
     let doc = get_or_load_doc(&path, &bytes_cache, &handle_cache)?;
     let extra_rot = rotation.unwrap_or(0);
     let cmds = doc.extract_draw_commands(page_index as usize, extra_rot).map_err(|e| format!("{}", e))?;
-    Ok(cmds.into_bytes())
+    // Raw bytes: a vector sheet yields megabytes of commands, which as
+    // `Vec<u8>` would cross as a JSON array of numbers.
+    Ok(tauri::ipc::Response::new(cmds.into_bytes()))
 }
 
 #[tauri::command]
@@ -2698,36 +3034,6 @@ fn extract_page_text(
 ) -> Result<String, String> {
     let doc = get_or_load_doc(&path, &bytes_cache, &handle_cache)?;
     doc.extract_text_positions(page_index as usize).map_err(|e| format!("{}", e))
-}
-
-/// Batch extract draw commands for multiple pages in parallel using rayon.
-/// Returns one Vec<u8> per requested page in the same order. Used for
-/// adjacent-page prefetch (warm pages 2..N in the background after page 1
-/// is on screen so wheel-scrolling forward feels instant).
-///
-/// `rotations` is a parallel array of extra rotation values (one per page).
-/// Pass an empty array to use 0 for all pages.
-#[tauri::command]
-fn extract_draw_commands_batch(
-    path: String,
-    page_indices: Vec<u32>,
-    rotations: Option<Vec<i32>>,
-    bytes_cache: tauri::State<PdfBytesCache>,
-    handle_cache: tauri::State<DocHandleCache>,
-) -> Result<Vec<Vec<u8>>, String> {
-    // Geschakelde lagen (#684): teken uit de weergavekopie.
-    let path = laagweergave::tekenpad(&path);
-    let doc = get_or_load_doc(&path, &bytes_cache, &handle_cache)?;
-    let rots = rotations.unwrap_or_default();
-    let pairs: Vec<(usize, i32)> = page_indices.iter().enumerate().map(|(i, &p)| {
-        (p as usize, rots.get(i).copied().unwrap_or(0))
-    }).collect();
-    let results = doc.extract_draw_commands_batch(&pairs);
-    let mut out = Vec::with_capacity(results.len());
-    for r in results {
-        out.push(r.map(|b| b.into_bytes()).map_err(|e| format!("{}", e))?);
-    }
-    Ok(out)
 }
 
 /// Invalidate the PDF bytes cache AND the parsed handle cache for a specific
@@ -2847,6 +3153,19 @@ fn get_page_dimensions(
         .collect()
 }
 
+// Uses the inherited, authenticated session broker across detached processes.
+#[tauri::command]
+async fn exchange_annotation_clipboard(
+    broker: tauri::State<'_, Option<annotation_clipboard::Broker>>,
+    candidate: Option<serde_json::Value>,
+    known: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let broker = broker.inner().clone().ok_or("annotation clipboard unavailable")?;
+    tauri::async_runtime::spawn_blocking(move || broker.exchange(candidate, known))
+        .await
+        .map_err(|_| "annotation clipboard task failed".to_string())?
+}
+
 // ─── Screenshot-annotate feature ────────────────────────────────────────────
 // Read the current clipboard bitmap and return it as PNG bytes. Used by the
 // "annotate clipboard screenshot" flow: Windows PrtScn (and the Snipping Tool)
@@ -2952,15 +3271,6 @@ fn run_mobile() {
     run(StartupOpts::default());
 }
 
-/// Registers the OpenAEC Installer plugin (`openaec-update`)? Only on Windows,
-/// where the installer can update this app, and not when something else decides
-/// about versions: managed mode (`OPENAEC_BEHEERD=1`, the environment manages
-/// them), a portable copy (#881, the installer would update the INSTALLED copy
-/// and close this one) or a headless test instance (no processes outside it).
-pub fn openaec_installer_plugin(windows: bool, beheerd: bool, draagbaar: bool, headless: bool) -> bool {
-    windows && !beheerd && !draagbaar && !headless
-}
-
 pub fn run(opts: StartupOpts) {
     // Normaal al gedaan in main(); eenmalig, dus hier alleen een vangnet.
     draagbaar::activeer();
@@ -2998,6 +3308,7 @@ pub fn run(opts: StartupOpts) {
                 println!("  -h, --help       Print this help and exit");
                 println!("  -V, --version    Print version and exit");
                 println!();
+                println!("  --combine-here FILE...    Save a combined PDF next to the selection");
                 println!("  --combine FILE...         Combine the files into one new PDF (File Explorer action)");
                 println!("  --convert-combine FILE... Same as --combine; images are converted first");
                 println!("  --convert-to-pdf FILE...  Convert each image to a PDF next to it (alias --convert)");
@@ -3099,9 +3410,12 @@ pub fn run(opts: StartupOpts) {
 
     let mut builder = tauri::Builder::default()
         .manage(OpenedFiles(Mutex::new(opened_files)))
+        .manage(HandedOverFiles(Mutex::new(Vec::new())))
+        .manage(central_review_transport::Transport::default())
         .manage(verkenner_acties::ShellActieWachtrij::met(start_shell_actie))
         .manage(LockedFiles(Mutex::new(HashMap::new())))
         .manage(spraak::SpraakProces::default())
+        .manage(account::AccountState::default())
         .manage(beveiligde_pdf::BeveiligdeKopieen::default())
         .manage(pdf_beveiliging::BeveiligingsSessies::default())
         .manage(print_instelling::PrinterDevmodes::default())
@@ -3138,6 +3452,12 @@ pub fn run(opts: StartupOpts) {
     #[cfg(desktop)]
     {
         builder = builder.plugin(crashlog::plugin());
+    }
+    // Linux: 2D-canvasversnelling uit in elke WebView (#924, crash B in
+    // Skia's GPU-pad); OPDS_CANVAS_GPU=1 laat haar aan.
+    #[cfg(target_os = "linux")]
+    {
+        builder = builder.plugin(linux_runtime::webview_plugin());
     }
     // Drag-out window detach is desktop-only (no mobile backend in the crate).
     #[cfg(not(target_os = "android"))]
@@ -3195,6 +3515,20 @@ pub fn run(opts: StartupOpts) {
                         let _ = app.fs_scope().allow_file(path);
                     }
                     if !files.is_empty() {
+                        // Ook bewaren: een start die binnenkomt terwijl het
+                        // venster nog laadt, vindt nog geen luisteraar; de
+                        // frontend haalt de lijst bij het opstarten op met
+                        // take_handed_over_files. Dubbel openen kan niet: een
+                        // pad dat al open is, krijgt zijn bestaande tabblad.
+                        {
+                            let state = app.state::<HandedOverFiles>();
+                            let mut bewaard = state.0.lock().unwrap();
+                            for path in &files {
+                                if !bewaard.contains(path) {
+                                    bewaard.push(path.clone());
+                                }
+                            }
+                        }
                         let _ = app.emit("open-files", &files);
                     }
                 }));
@@ -3209,19 +3543,8 @@ pub fn run(opts: StartupOpts) {
         } else {
             eprintln!("[openaec] managed mode: updater disabled");
         }
-        // Updates through the OpenAEC Installer (OpenAEC-Blueprint#33): on Windows
-        // with the installer the app hands the update over; otherwise the updater above.
-        // The plugin also lets the installer check in the background at start, so it
-        // is only registered where the installer may update this copy (see
-        // `openaec_installer_plugin`); without it the frontend uses the updater above.
-        if openaec_installer_plugin(
-            cfg!(windows),
-            beheerd::is_beheerd(),
-            draagbaar::actief(),
-            headless::actief(),
-        ) {
-            builder = builder.plugin(openaec_update::init("open-pdf-studio"));
-        }
+        // Updates go through the updater above only; the app never starts or
+        // talks to another program to update itself.
     }
     // window.__OPENAEC__ for the frontend: managed mode and the work folder.
     builder = builder.plugin(openaec_omgeving::plugin());
@@ -3262,12 +3585,65 @@ pub fn run(opts: StartupOpts) {
     let mut context = tauri::generate_context!();
     // Draagbare modus (#881): eigen single-instance-sleutel per map.
     draagbaar::pas_context_aan(&mut context);
+    #[cfg(desktop)]
+    startup_window::prepare(&mut context);
+    // The main window is made in `setup` (hoofdvenster.rs) so it can answer
+    // window.open() requests (#1331), not by the framework from the config file.
+    #[cfg(desktop)]
+    for venster in &mut context.config_mut().app.windows {
+        if venster.label == "main" {
+            venster.create = false;
+        }
+    }
     if let Some(browser_args) = &headless_browser_args {
         headless::pas_context_aan(&mut context, browser_args);
+    }
+    // Meerdere bestanden tegelijk geopend vanuit de Verkenner: elke start
+    // wacht tot de hoofdinstantie haar bestanden kan ontvangen, anders gaat
+    // een start die net te vroeg kijkt als eigen app verder.
+    #[cfg(target_os = "windows")]
+    if !instantie::slaat_single_instance_over(&args, std::env::var("OPDS_DETACHED").ok().as_deref()) {
+        instantie::wacht_op_hoofdinstantie(&context.config().identifier);
+    }
+
+    // Remember the main window's size, position and maximised state between
+    // sessions (#1025, #1126; venstertoestand.rs). Only the first instance
+    // saves and restores it: a torn-off tab is a second instance with its own
+    // "main" window, and a headless test instance keeps its off-screen
+    // window. Registered here because the state file location needs the
+    // identifier from the context.
+    #[cfg(desktop)]
+    if !tweede_instantie && !headless::actief() {
+        let identifier = draagbaar::basis_identifier(&context.config().identifier);
+        builder = builder
+            .plugin(venstertoestand::herstel_plugin(&identifier))
+            .plugin(venstertoestand::bewaak_plugin());
     }
 
     builder
         .setup(move |app| {
+            // First: the main window, with its new-window handler (#1331).
+            #[cfg(desktop)]
+            hoofdvenster::maak(app.handle())?;
+
+            // Set before any detached process is launched: children inherit the
+            // private loopback endpoint. No document data is put in the environment.
+            let clipboard = match (
+                std::env::var("OPDS_CLIPBOARD_ADDR"),
+                std::env::var("OPDS_CLIPBOARD_TOKEN"),
+            ) {
+                (Ok(address), Ok(token)) => annotation_clipboard::Broker::inherited(&address, token),
+                _ => annotation_clipboard::Broker::start(format!(
+                    "{:032x}{:032x}", rand::random::<u128>(), rand::random::<u128>()
+                )),
+            };
+            if let Ok(ref broker) = clipboard {
+                std::env::set_var("OPDS_CLIPBOARD_ADDR", broker.address.to_string());
+                // Broker exposes only the environment capability, never to JS.
+                std::env::set_var("OPDS_CLIPBOARD_TOKEN", broker.capability());
+            }
+            app.manage(clipboard.ok());
+
             // Mobiel (#596): voorkeuren, sessie en catalogi in de schrijfbare
             // app-datamap, vóór er een commando draait dat ze leest.
             #[cfg(mobile)]
@@ -3306,6 +3682,8 @@ pub fn run(opts: StartupOpts) {
             let diagnostics = startup_diagnostics::StartupDiagnostics::new(diagnostics_path);
             diagnostics.record("native-created", None);
             app.manage(diagnostics);
+            #[cfg(desktop)]
+            startup_window::start_watchdog(app.handle());
 
             // Ondertekende versies (pdf_signed_revision) ouder dan zeven dagen
             // opruimen; vangnet naast het opruimen door de UI. Ruim genoeg, zodat
@@ -3470,6 +3848,9 @@ pub fn run(opts: StartupOpts) {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            list_installed_font_families,
+            systeem_lettertypen::systeem_lettertype_zoeken,
+            systeem_lettertypen::systeem_lettertype_lezen,
             pdf_beveiliging::pdf_security_new,
             pdf_beveiliging::pdf_security_permissions,
             pdf_beveiliging::pdf_security_unlock_owner,
@@ -3479,16 +3860,22 @@ pub fn run(opts: StartupOpts) {
             spraak::tts_speak,
             spraak::tts_stop,
             get_opened_file,
+            take_handed_over_files,
             verkenner_acties::get_shell_action,
             updates_managed_externally,
             save_session,
             load_session,
             get_username,
-            read_file,
             write_file,
             write_file_atomic,
+            write_android_document,
             cancel_file_write,
             write_file_new,
+            central_review::central_review_login,
+            central_review::central_review_json,
+            central_review::central_review_upload,
+            central_review::central_review_download,
+            central_review::central_review_logout,
             shared_review::shared_review_list,
             shared_review::shared_review_read,
             shared_review::shared_review_write,
@@ -3498,6 +3885,8 @@ pub fn run(opts: StartupOpts) {
             is_dev_mode,
             lock_file,
             unlock_file,
+            read_document_file,
+            lock_document_file,
             is_default_pdf_app,
             default_pdf_app_status,
             open_default_apps_settings,
@@ -3530,6 +3919,7 @@ pub fn run(opts: StartupOpts) {
             list_pdf_file_stats,
             save_preferences,
             load_preferences,
+            zet_vloeiend_scrollen,
             save_catalog,
             load_catalog,
             delete_catalog,
@@ -3551,9 +3941,20 @@ pub fn run(opts: StartupOpts) {
             extensie_catalogus::extensie_pakket_opruimen,
             render_pdf_page,
             ocr_pdf_page,
+            // OCR-talen: lijst en downloaden (#1083)
+            ocr_talen_app::ocr_languages_list,
+            ocr_talen_app::ocr_language_download,
             worker_pool_ready,
             render_pdf_page_region,
+            doorlopend_scherp_beschikbaar,
+            compare_pixel_pair,
+            verscherpen::sharpen_rust_beschikbaar,
+            raster_scan_page,
+            symbool_zoeken::symbol_match_raster,
             render_tile_scene_region,
+            extract_snap_geometry,
+            render_annotated_region,
+            extract_search_text,
             page_content_size,
             get_page_dimensions,
             invalidate_pdf_cache,
@@ -3568,7 +3969,6 @@ pub fn run(opts: StartupOpts) {
             analyze_page_type_batch,
             render_pdf_page_skia,
             extract_draw_commands,
-            extract_draw_commands_batch,
             extract_page_text,
             batch_ocr::batch_ocr_list,
             batch_ocr::batch_ocr_allow_output,
@@ -3609,13 +4009,11 @@ pub fn run(opts: StartupOpts) {
             webview_opname::capture_webview_png,
             mcp_koppeling::mcp_instellen,
             mcp_koppeling::mcp_status,
-            accounts::accounts_sign_in,
-            accounts::accounts_get_user,
-            accounts::accounts_sign_out,
-            accounts::accounts_fetch,
-            accounts::accounts_upload_file,
-            accounts::accounts_download_file,
-            accounts::accounts_brand_logo,
+            account::account_status,
+            account::account_sign_in,
+            account::account_cancel,
+            account::account_sign_out,
+            account::account_access_token,
             email::email_pdf,
             email::verzendkopie_schrijven,
             window_mgmt::spawn_window_with_pdf,
@@ -3629,12 +4027,18 @@ pub fn run(opts: StartupOpts) {
             instantie::instance_role,
             beheerd::managed_mode,
             instantie::tab_drop_target,
+            startup_window::startup_window_ready,
+            startup_window::startup_font_deadline,
             startup_diagnostics::startup_diagnostic,
             startup_diagnostics::startup_diagnostics_path,
             datamap::app_data_dir_effectief,
             draagbaar::portable_status,
             herstel::herstel_info,
             herstel::herstel_schrijf,
+            monochroom::monochroom_rust_beschikbaar,
+            monochroom::monochroom_beeld,
+            beeld::beeld_rust_beschikbaar,
+            beeld::png_naar_xobject,
             herstel::herstel_lees,
             herstel::herstel_lees_tekst,
             herstel::herstel_lijst,
@@ -3650,6 +4054,7 @@ pub fn run(opts: StartupOpts) {
             herstel::herstel_schoon_afsluiten,
             herstel::herstel_nood_klaar,
             herstel::herstel_test_paniek,
+            exchange_annotation_clipboard,
             read_clipboard_image_png,
             write_clipboard_image_png,
             set_prtscn_hotkey,
@@ -3811,24 +4216,6 @@ mod geopend_document_tests {
 }
 
 #[cfg(test)]
-mod openaec_installer_tests {
-    use super::openaec_installer_plugin;
-
-    #[test]
-    fn alleen_windows_zonder_beheer_draagbaar_of_headless() {
-        assert!(openaec_installer_plugin(true, false, false, false));
-        // macOS en Linux: de installer werkt die (nog) niet bij.
-        assert!(!openaec_installer_plugin(false, false, false, false));
-        // Beheerde modus: de omgeving regelt de versie.
-        assert!(!openaec_installer_plugin(true, true, false, false));
-        // Draagbaar: de installer zou de geïnstalleerde kopie bijwerken.
-        assert!(!openaec_installer_plugin(true, false, true, false));
-        // Testinstantie: geen processen buiten de instantie.
-        assert!(!openaec_installer_plugin(true, false, false, true));
-    }
-}
-
-#[cfg(test)]
 mod vp_title_tests {
     use super::vp_pdf_title;
     use lopdf::{dictionary, Document, Object, StringFormat};
@@ -3873,5 +4260,33 @@ mod vp_title_tests {
             "Producer" => Object::String(b"x".to_vec(), StringFormat::Literal),
         })));
         assert_eq!(vp_pdf_title(&other), None);
+    }
+}
+
+#[cfg(test)]
+mod vp_job_naam_tests {
+    use super::vp_job_naam_geldig;
+
+    #[test]
+    fn alleen_kale_jobnamen_in_de_spoolmap() {
+        for ok in ["job_1730000000000.pdf", "job_1__Report.pdf", "job_1__a..b.pdf"] {
+            assert!(vp_job_naam_geldig(ok), "{ok}");
+        }
+        let lang = format!("job_{}.pdf", "x".repeat(300));
+        for fout in [
+            "latest.pdf",
+            "job_.pdf",
+            "job_1.PDF",
+            "job_1.txt",
+            "../job_1.pdf",
+            "job_1/../../x.pdf",
+            r"job_..\..\x.pdf",
+            "job_1.pdf:stream.pdf",
+            "job_C:x.pdf",
+            "job_1\0.pdf",
+            lang.as_str(),
+        ] {
+            assert!(!vp_job_naam_geldig(fout), "{fout}");
+        }
     }
 }

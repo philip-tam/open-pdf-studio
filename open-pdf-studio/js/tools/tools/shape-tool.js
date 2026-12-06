@@ -3,6 +3,7 @@
  * (the polygon has its own corner-by-corner tool, polygon-tool.js)
  * All use the same drag-to-create pattern via buildAnnotationProps + drawShapePreview
  */
+import { beginCloudNote, cancelCloudNote, placeCloudNote, previewCloudNote } from '../cloud-note-placement.js';
 import { isKlikSleep } from '../../annotations/minimummaat.js';
 import { weergaveVectorNaarPagina } from '../../pdf/weergave-ruimte.js';
 import { state as appState, getActiveDocument } from '../../core/state.js';
@@ -56,11 +57,12 @@ function _dimEindpunt(ctx) {
   const ax = _dim.startX;
   const ay = _dim.startY;
   const page = getActiveDocument()?.currentPage || 1;
-  const ppu = getMeasureScale(page, ax, ay).pixelsPerUnit || 1;
+  const schaal = getMeasureScale(page, ax, ay);
+  const ppu = schaal.pixelsPerUnit || 1;
   // Eén getal = vierkant / diameter in het kwadrant van de cursor; de rest
   // volgt de regel van de lijn-tool (coord-invoer.js, maatVormEindpunt).
   const c = (ctx && Number.isFinite(ctx.x) && Number.isFinite(ctx.y)) ? ctx : (_dim.cursor || { x: ax, y: ay });
-  return maatVormEindpunt(parseCoordBuffer(buf), ax, ay, c.x, c.y, ppu);
+  return maatVormEindpunt(parseCoordBuffer(buf, schaal.unit), ax, ay, c.x, c.y, ppu);
 }
 
 /** Start de maatinvoer na een klik-zonder-sleep. */
@@ -108,7 +110,7 @@ export const shapeTool = {
   cursor: 'crosshair',
 
   onPointerDown(ctx, e) {
-    if (e.button !== 0) return;
+    if (placeCloudNote(ctx, e) || e.button !== 0) return;
     // Een nieuwe klik breekt een openstaande maatinvoer af (opnieuw ankeren).
     if (_dim.actief) _dimStop();
     const { state } = ctx;
@@ -129,6 +131,7 @@ export const shapeTool = {
   },
 
   onPointerMove(ctx, e) {
+    if (previewCloudNote(ctx, e)) return;
     const { x, y, state } = ctx;
 
     // Maatinvoer actief: voorbeeld van de vorm met de getypte maten.
@@ -276,6 +279,8 @@ export const shapeTool = {
     }
     ctx.redraw();
 
+    if (ann?.type === 'cloud' && beginCloudNote(ctx, ann)) return true;
+
     // Auto-start text editing for textbox/callout
     if (ann && ['textbox', 'callout'].includes(ann.type)) {
       const doc = state.documents[state.activeDocumentIndex];
@@ -293,11 +298,13 @@ export const shapeTool = {
   // Maatinvoer netjes afbreken (Escape wisselt daarna naar de selectietool;
   // wisselen van gereedschap ruimt via onDeactivate dezelfde state op).
   onEscape(ctx) {
+    cancelCloudNote();
     if (_dim.actief) _dimStop();
     _calloutStop(ctx);
   },
 
   onDeactivate(ctx) {
+    cancelCloudNote();
     if (_dim.actief) _dimStop();
     _calloutStop(ctx);
   },

@@ -74,7 +74,14 @@
     "clearPage": "Neteja la pàgina",
     "redaction": "Redacció",
     "note": "Nota",
-    "distance": "Distància"
+    "distance": "Distància",
+    "link": "Link",
+    "linkTitle": "Insert a hyperlink: select text first, or drag a rectangle on the page",
+    "fontSize": "Size",
+    "fontSizeHint": "Font size of a text box or callout: select one, or choose the Text Box or Callout tool",
+    "linkMore": "More link options",
+    "batchLinks": "Batch links...",
+    "batchLinksTitle": "Create many links at once: find sheet numbers or other terms on all pages and link them to their pages"
   },
   "drawing": {
     "rebarSeriesTitle": "Dibuixa una sèrie d'armadures (línia amb posicions de barres i una etiqueta N ⌀ D)",
@@ -211,7 +218,43 @@
     "collectionExplode": "Descompon",
     "stretchDragging": "Estira: arrossegueu — les cantonades de la finestra segueixen el cursor",
     "selectAll": "Selecciona-ho tot",
-    "filletRadiusInvalid": "Arrodoniment: escriviu un radi més gran que 0, p. ex. 10"
+    "filletRadiusInvalid": "Arrodoniment: escriviu un radi més gran que 0, p. ex. 10",
+    "wallThickness": "Thickness",
+    "wallThicknessTip": "Thickness of the next wall. A sheet in feet or inches offers US sizes, a metric sheet offers millimetres.",
+    "wallLocationLine": "Location line",
+    "wallLocationLineTip": "Which line the clicks follow, seen along the drawing direction. With Left face the clicked points are the left face of the wall and the wall body lies to the right.",
+    "wallLocationCenter": "Centerline",
+    "wallLocationLeft": "Left face",
+    "wallLocationRight": "Right face",
+    "coordOrigin": "Origen",
+    "wallDoor": "Door in wall",
+    "wallWindow": "Window in wall",
+    "wallOpeningHint": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = mm) + Enter",
+    "wallOpeningHintImperial": "Width {{width}}: click on an existing wall. Other width: type it (e.g. {{example}}, bare number = inches) + Enter",
+    "wallOpeningTyped": "Width: {{width}}",
+    "wallOpeningPointerDoor": "Width {{width}}: click on a wall; the door swings to the side you click",
+    "wallOpeningPointerWindow": "Width {{width}}: click on a wall",
+    "wallOpeningBadWidth": "Not a width: {{text}}. Type e.g. {{example}} and press Enter",
+    "wallOpeningNoWall": "No wall here. Click on a wall, or draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningNoWalls": "This page has no walls yet. Draw one first: {{wallTool}} tool on the {{tab}} tab",
+    "wallOpeningOverlap": "Not placed: the opening would overlap another opening in this wall",
+    "wallOpeningNoFit": "Not placed: an opening of {{width}} does not fit in this wall",
+    "wallOpeningNoFitNoScale": "Not placed: {{width}} does not fit in this wall. No scale set: use {{calibrate}} on the {{tab}} tab",
+    "wallOpeningLayered": "Not placed: this wall is one layer of a layered wall",
+    "wallOpeningNoScale": "This page has no measurement scale. Set it first: {{calibrate}} on the {{tab}} tab",
+    "originHint": "Origen: feu clic al punt que serà (0, 0)",
+    "countGroupRename": "Rename the active group to this name",
+    "countGroupSize": "Size",
+    "countGroupDelete": "Delete group",
+    "countGroupDeleteConfirm": "Delete the group \"{{name}}\" and its {{count}} markers?",
+    "countGroupDeleteLocked": "The group \"{{name}}\" has locked markers and was not deleted.",
+    "countNew": "Nou recompte",
+    "countNewTip": "New count: starts a new group with its own colour; numbering starts again at 1. Earlier counts keep their numbers and colour. While counting: Enter",
+    "countNewName": "Recompte",
+    "countNewStarted": "Nou recompte: {{name}}",
+    "countDefaultDoors": "Portes",
+    "countDefaultWindows": "Finestres",
+    "countDefaultSockets": "Endolls"
   },
   "measure": {
     "viewportTitle": "Defineix l'escala de la finestra de visualització",
@@ -367,7 +410,33 @@
     "legendOld": "Només a l'antic",
     "pair": "Parell",
     "confidence": "Fiabilitat",
-    "alignManual": "manual"
+    "alignManual": "manual",
+    "colourOverlay": "Colors",
+    "colourOverlayHint": "Mostra els dos dibuixos superposats, cadascun amb el seu color",
+    "overlayExport": {
+      "button": "Save overlay as PDF",
+      "hint": "A new PDF of the overlay as it is set up here",
+      "needOverlay": "Choose Overlay or Split line to save the overlay",
+      "current": "Current page…",
+      "all": "All compared pages ({{count}})…",
+      "saved": "Overlay saved",
+      "savedImages": "Overlay saved as page images",
+      "failed": "The overlay could not be saved",
+      "fileSuffix": "overlay"
+    },
+    "precision": "Precision",
+    "precisionHint": "Lower: only larger differences count. Higher: small differences and line edges count too.",
+    "precisionLevel": {
+      "lowest": "Lowest",
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "highest": "Highest"
+    },
+    "selectAll": "Select all",
+    "selectGroup": "Select all of this kind",
+    "selectHint": "Ctrl+click adds or removes a change, Shift+click selects a range, Ctrl+A selects all",
+    "cloudsButton": "Place clouds"
   },
   "organize": {
     "compressLabel": "Comprimeix",
@@ -466,7 +535,9 @@
     "sameSize": "Mateixa mida",
     "flipVertically": "Inverteix verticalment",
     "spaceHorizontally": "Espaia horitzontalment",
-    "distributeCenter": "Distribueix al centre"
+    "distributeCenter": "Distribueix al centre",
+    "fitBoxToText": "Fit Box to Text",
+    "fitBoxToTextTip": "Resize the box of the selected text boxes and callouts to fit their text"
   },
   "elementVisibility": {
     "tint": "Color",
@@ -483,7 +554,9 @@
     "empty": "No hi ha anotacions en aquest document.",
     "colCount": "Nombre",
     "colVisible": "Vis.",
-    "clearTint": "Esborra el color"
+    "clearTint": "Esborra el color",
+    "pdfContent": "Contingut PDF",
+    "contentEnabled": "Activa els filtres de visualització"
   },
   "tabs": {
     "organize": "Organitza",
@@ -551,7 +624,8 @@
     "screenshotOptions": "Opcions de captura de pantalla",
     "region": "Regió",
     "crop": "Retalla",
-    "ifcExport": "Desa com a informe IFC (.ifcreport)"
+    "ifcExport": "Desa com a informe IFC (.ifcreport)",
+    "rotatePages": "Gira les pàgines"
   },
   "theme": {
     "blue": "Blau",
@@ -608,14 +682,14 @@
     "categories": {
       "nl-ifc-bouw": "NL IFC Construcció",
       "nl-bouwplaats": "NL Obra",
-      "nen1414-tn": "NL NEN 1414 — Enllumenat d'emergència",
-      "nen1414-tr": "NL NEN 1414 — Extracció de fum/calor",
+      "nen1414-tn": "NL NEN 1414 — Vies d’evacuació",
+      "nen1414-tr": "NL NEN 1414 — Primers auxilis i rescat",
       "nen1414-tb": "NL NEN 1414 — Protecció contra incendis",
       "nl-elektra": "NL Electricitat",
       "nl-sanitair": "NL Sanitaris",
       "gdt-bewerking": "GD&T i mecanitzat",
-      "nen1414-tv": "NL NEN 1414 — Ventilació",
-      "nen1414-tw": "NL NEN 1414 — Aigua/Ruixadors",
+      "nen1414-tv": "NL NEN 1414 — Senyals de prohibició",
+      "nen1414-tw": "NL NEN 1414 — Advertiments",
       "nen1414-td": "NL NEN 1414 — Portes",
       "nen1414-tbk": "NL NEN 1414 — Sistemes d'extinció",
       "nl-keuken": "NL Cuina"
@@ -712,7 +786,8 @@
     "closePalette": "Tanca la paleta d'eines",
     "book": "Llibre",
     "continuous": "Continu",
-    "tagsPanelTitle": "Mostra les etiquetes d'estructura del document"
+    "tagsPanelTitle": "Mostra les etiquetes d'estructura del document",
+    "drawingToolbar": "Barra d’eines de dibuix"
   },
   "proofread": {
     "button": "Revisa",
@@ -815,7 +890,11 @@
     "endArrow": "Fletxa final",
     "blendLabel": "Mescla:",
     "open": "Obert",
-    "strokeOpacity": "Opacitat del traç"
+    "strokeOpacity": "Opacitat del traç",
+    "noFill": "No fill",
+    "noBorder": "No border",
+    "fontSizeLabel": "Size:",
+    "fontSizeHint": "Font size in points ({{mm}} mm on paper)"
   },
   "workspace": {
     "manage": "Save or manage workspaces...",
@@ -877,7 +956,9 @@
     "fileAssociation": "Associació de fitxers",
     "about": "Quant a",
     "checkForUpdates": "Comprova si hi ha actualitzacions",
-    "extensionsTitle": "Gestiona les extensions"
+    "extensionsTitle": "Gestiona les extensions",
+    "virusWarningTitle": "Did your virus scanner give a warning? Read what to do and report it",
+    "virusWarning": "Virus scanner"
   },
   "image": {
     "brightness": "Brillantor",
