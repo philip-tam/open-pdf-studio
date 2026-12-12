@@ -5,7 +5,7 @@ import { renderPageOffscreen, parsePageRange } from "./exporter.js";
 import { recordPageStructure } from "../core/undo-manager.js";
 import { showLoading, hideLoading } from "../ui/chrome/dialogs.js";
 import { PDFDocument } from "pdf-lib";
-import { cropBoxFromPixels, cropOriginShift } from './crop-margins-geometrie.js';
+import { cropBoxFromPixels, cropOriginShift, boundsFromAppRect } from './crop-margins-geometrie.js';
 import { cloneAnnotation } from '../annotations/factory.js';
 import { applyMoveRigid } from '../annotations/transforms.js';
 
@@ -115,6 +115,34 @@ async function detectContentBounds(pageNum, threshold) {
   return { minX, minY, maxX, maxY, viewport };
 }
 
+// Zet de CropBox per pagina, schuift de annotaties mee met de nieuwe oorsprong
+// en legt het vast voor ongedaan maken.
+async function applyCrop(doc, currentBytes, boundsMap, paddingPt, oldAnnotations, oldRotations, oldPage) {
+  const pdfDoc = await PDFDocument.load(currentBytes, { ignoreEncryption: true });
+  const pages = pdfDoc.getPages();
+
+  const newAnnotations = oldAnnotations.map(cloneAnnotation);
+  for (const [pageNum, bounds] of boundsMap) {
+    const pdfPage = pages[pageNum - 1];
+    const crop = cropBoxFromPixels(bounds, bounds.viewport, pdfPage.getMediaBox(), paddingPt);
+    pdfPage.setCropBox(crop.x, crop.y, crop.width, crop.height);
+    const { dx, dy } = cropOriginShift(crop, bounds.viewport);
+    for (const annotation of newAnnotations) {
+      if (annotation.page === pageNum) applyMoveRigid(annotation, dx, dy);
+    }
+  }
+
+  const newBytes = new Uint8Array(await pdfDoc.save());
+
+  // Alleen de oorsprong van de annotaties verandert, niet hun grootte.
+  const newRotations = { ...oldRotations };
+  const targetPage = doc.currentPage;
+
+  await reloadFromBytes(newBytes, newAnnotations, newRotations, targetPage);
+  recordPageStructure(currentBytes, oldAnnotations, oldRotations, oldPage,
+    newBytes, newAnnotations, newRotations, targetPage);
+}
+
 /**
  * Crop margins from pages in the current document.
  * @param {'current' | 'all' | 'range'} applyTo - Which pages to crop
@@ -168,44 +196,42 @@ export async function cropMargins(applyTo, rangeStr, paddingMm, threshold) {
 
     // Second pass: apply CropBox via pdf-lib
     showLoading("Applying crop...");
-    const pdfDoc = await PDFDocument.load(currentBytes, {
-      ignoreEncryption: true,
-    });
-    const pages = pdfDoc.getPages();
-
-    const newAnnotations = oldAnnotations.map(cloneAnnotation);
-    for (const [pageNum, bounds] of boundsMap) {
-      const pdfPage = pages[pageNum - 1];
-      const crop = cropBoxFromPixels(bounds, bounds.viewport, pdfPage.getMediaBox(), paddingPt);
-      pdfPage.setCropBox(crop.x, crop.y, crop.width, crop.height);
-      const { dx, dy } = cropOriginShift(crop, bounds.viewport);
-      for (const annotation of newAnnotations) {
-        if (annotation.page === pageNum) applyMoveRigid(annotation, dx, dy);
-      }
-    }
-
-    const newBytes = new Uint8Array(await pdfDoc.save());
-
-    // Alleen de oorsprong van de annotaties verandert, niet hun grootte.
-    const newRotations = { ...oldRotations };
-    const targetPage = doc.currentPage;
-
-    await reloadFromBytes(newBytes, newAnnotations, newRotations, targetPage);
-    recordPageStructure(
-      currentBytes,
-      oldAnnotations,
-      oldRotations,
-      oldPage,
-      newBytes,
-      newAnnotations,
-      newRotations,
-      targetPage
-    );
+    await applyCrop(doc, currentBytes, boundsMap, paddingPt, oldAnnotations, oldRotations, oldPage);
 
     return {
       cropped: boundsMap.size,
       skipped: pageNumbers.length - boundsMap.size,
     };
+  } finally {
+    hideLoading();
+  }
+}
+
+/**
+ * Crop a single page to a rectangle the user dragged (tools/crop-select.js).
+ * @param {number} pageNum - 1-based page number
+ * @param {{x: number, y: number, w: number, h: number, pageW: number, pageH: number}} appRect
+ *   Page points from the top left of the page, already clamped to the page.
+ * @returns {Promise<boolean>} whether the crop was applied
+ */
+export async function cropToSelection(pageNum, appRect) {
+  const doc = getActiveDocument();
+  if (!doc?.pdfDoc || !(appRect?.w >= 1) || !(appRect?.h >= 1)) return false;
+
+  const currentBytes = getCachedPdfBytes(getCacheKey());
+  if (!currentBytes) return false;
+
+  const oldAnnotations = doc.annotations.map(cloneAnnotation);
+  const oldRotations = { ...doc.pageRotations };
+
+  showLoading("Applying crop...");
+  try {
+    const page = await doc.pdfDoc.getPage(pageNum);
+    const viewport = page.getViewport({ scale: 1,
+      rotation: (page.rotate + (doc.pageRotations?.[pageNum] || 0)) % 360 });
+    const boundsMap = new Map([[pageNum, boundsFromAppRect(appRect, viewport)]]);
+    await applyCrop(doc, currentBytes, boundsMap, 0, oldAnnotations, oldRotations, doc.currentPage);
+    return true;
   } finally {
     hideLoading();
   }

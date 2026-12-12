@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cropBoxFromPixels, cropOriginShift } from './crop-margins-geometrie.js';
+import { cropBoxFromPixels, cropOriginShift, boundsFromAppRect } from './crop-margins-geometrie.js';
 // Een bestaande viewport [100,50,500,350], schaal 2. De browsertest gebruikt
 // echte PDF.js-viewports voor alle kwartslagen, /UserUnit en gebruikersrotatie.
 const viewport = { scale: 2, userUnit: 1,
@@ -24,4 +24,10 @@ test('padding wordt per grens geklemd; links afkappen vergroot rechts niet', () 
 test('padding in fysieke punten wordt door UserUnit gedeeld', () => {
   assert.deepEqual(cropBoxFromPixels({minX:100,minY:300,maxX:499,maxY:499},
     {...viewport,userUnit:2},media,10),{x:145,y:95,width:210,height:110});
+});
+test('gesleepte rechthoek wordt precies het bijsnijvak', () => {
+  // Getoonde pagina 200 x 150 punten, viewport op schaal 2.
+  const v = { ...viewport, width: 400, height: 300 };
+  const bounds = boundsFromAppRect({ x: 50, y: 100, w: 100, h: 25, pageW: 200, pageH: 150 }, v);
+  assert.deepEqual(cropBoxFromPixels(bounds, v, media, 0), { x: 150, y: 225, width: 100, height: 25 });
 });

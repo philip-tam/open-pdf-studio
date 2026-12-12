@@ -20,3 +20,13 @@ export function cropOriginShift(crop, viewport) {
   return { dx: -Math.min(a[0], b[0]) / viewport.scale,
     dy: -Math.min(a[1], b[1]) / viewport.scale };
 }
+
+// Een gesleepte rechthoek (punten vanaf linksboven van de getoonde pagina) als
+// pixelgrenzen van `viewport`, voor cropBoxFromPixels. Die telt de laatste
+// pixel helemaal mee, vandaar de -1.
+export function boundsFromAppRect(rect, viewport) {
+  const sx = viewport.width / rect.pageW;
+  const sy = viewport.height / rect.pageH;
+  return { minX: rect.x * sx, minY: rect.y * sy,
+    maxX: (rect.x + rect.w) * sx - 1, maxY: (rect.y + rect.h) * sy - 1, viewport };
+}
