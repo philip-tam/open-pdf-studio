@@ -122,9 +122,26 @@ pub fn terug_in_beeld(venster: &Rechthoek, monitoren: &[Rechthoek]) -> Option<Re
     Some(Rechthoek::new(x, y, breedte, hoogte))
 }
 
+/// Is de herstelde binnenmaat (logische pixels) kleiner dan het minimum van
+/// het venster? Dat kan de gebruiker zelf niet maken, dus de bewaarde stand is
+/// stuk: geef dan de standaardmaat. Een pixel speling voor afronding.
+pub fn herstelde_maat(nu: (f64, f64), minimum: (f64, f64), standaard: (f64, f64)) -> Option<(f64, f64)> {
+    (nu.0 < minimum.0 - 1.0 || nu.1 < minimum.1 - 1.0).then_some(standaard)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn te_kleine_bewaarde_maat_wordt_de_standaardmaat() {
+        let min = (800.0, 600.0);
+        let standaard = (1200.0, 800.0);
+        assert_eq!(herstelde_maat((104.5, 59.5), min, standaard), Some(standaard));
+        assert_eq!(herstelde_maat((1000.0, 300.0), min, standaard), Some(standaard));
+        assert_eq!(herstelde_maat((800.0, 600.0), min, standaard), None);
+        assert_eq!(herstelde_maat((799.5, 599.5), min, standaard), None);
+    }
 
     const HOOFD: Rechthoek = Rechthoek { x: 0, y: 0, breedte: 1920, hoogte: 1040 };
     /// Tweede monitor links van de hoofdmonitor: negatieve coördinaten.

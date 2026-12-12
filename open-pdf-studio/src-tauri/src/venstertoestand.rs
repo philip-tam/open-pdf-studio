@@ -35,7 +35,7 @@
 
 mod regels;
 
-use regels::{terug_in_beeld, Rechthoek, BESTANDSNAAM, BEWAAR_WACHTTIJD_MS};
+use regels::{herstelde_maat, terug_in_beeld, Rechthoek, BESTANDSNAAM, BEWAAR_WACHTTIJD_MS};
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -43,7 +43,7 @@ use std::sync::{mpsc, Mutex};
 use std::time::Duration;
 
 use tauri::plugin::{Builder as PluginBuilder, TauriPlugin};
-use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, Runtime, Window, WindowEvent};
+use tauri::{AppHandle, LogicalSize, Manager, PhysicalPosition, PhysicalSize, Runtime, Window, WindowEvent};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 /// Wat bewaard en hersteld wordt. Zichtbaarheid en vensterrand blijven van de
@@ -189,6 +189,27 @@ fn zet_terug_in_beeld<R: Runtime>(venster: &Window<R>) -> tauri::Result<()> {
     Ok(())
 }
 
+/// De plugin herstelt een bewaarde maat ook als die onder het minimum van het
+/// venster ligt (gezien: 209 x 119, niet meer te vergroten). Alleen het
+/// hoofdvenster, met de maten uit tauri.conf.json.
+fn herstel_minimummaat<R: Runtime>(venster: &Window<R>) -> tauri::Result<()> {
+    if venster.label() != "main" || venster.is_maximized()? || !heeft_stand(venster) {
+        return Ok(());
+    }
+    let Some(config) = venster.config().app.windows.iter().find(|w| w.label == "main") else {
+        return Ok(());
+    };
+    let (Some(min_b), Some(min_h)) = (config.min_width, config.min_height) else {
+        return Ok(());
+    };
+    let nu = venster.inner_size()?.to_logical::<f64>(venster.scale_factor()?);
+    if let Some((b, h)) = herstelde_maat((nu.width, nu.height), (min_b, min_h), (config.width, config.height)) {
+        log::warn!("[window-state] restored size {}x{} is below the minimum; reset to {b}x{h}", nu.width, nu.height);
+        venster.set_size(LogicalSize::new(b, h))?;
+    }
+    Ok(())
+}
+
 /// De plugin die de stand bewaart zodra die verandert en een onbereikbaar
 /// venster terugzet. Registreren NA `herstel_plugin`: de venster-haak hieronder
 /// moet na het herstellen lopen.
@@ -199,6 +220,10 @@ pub fn bewaak_plugin<R: Runtime>() -> TauriPlugin<R> {
             Ok(())
         })
         .on_window_ready(|venster| {
+            // Eerst de maat, dan de plek: een groter venster kan buiten beeld vallen.
+            if let Err(e) = herstel_minimummaat(&venster) {
+                log::debug!("[window-state] size check for '{}' failed: {e}", venster.label());
+            }
             if let Err(e) = zet_terug_in_beeld(&venster) {
                 // Niet elk platform geeft de plek van een venster prijs.
                 log::debug!("[window-state] on-screen check for '{}' failed: {e}", venster.label());
