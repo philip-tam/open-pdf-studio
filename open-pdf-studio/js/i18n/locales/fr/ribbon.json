@@ -257,6 +257,8 @@
     "countDefaultSockets": "Prises"
   },
   "measure": {
+    "calibrateAxis2": "Étalonner le 2e axe",
+    "calibrateAxis2Title": "Étalonner l'autre axe : tracez une cote connue le long du second axe",
     "viewportTitle": "Définir l'échelle de la fenêtre",
     "scaleCheckTitle": "Mesurer une cote connue et afficher l'écart d'échelle en pourcentage",
     "takeOff": "Quantités",

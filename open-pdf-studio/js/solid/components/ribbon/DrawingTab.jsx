@@ -50,6 +50,9 @@ const countNewIcon = `<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"
 // Schaalcontrole (#629): een maatlijn met een vinkje.
 const scaleCheckIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9h12M3 6v6M15 6v6"/><path d="M12 18l3 3 6-7" stroke-width="2"/></svg>`;
 
+// Tweede as kalibreren: een staande maatlijn naast de liggende, met een 2.
+const calibrateAxis2Icon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 20h13M9 17.5v5M22 17.5v5" opacity="0.45"/><path d="M4 3v13M1.5 3h5M1.5 16h5" stroke-width="2"/><text x="15" y="13" font-size="12" font-weight="bold" text-anchor="middle" fill="currentColor" stroke="none">2</text></svg>`;
+
 // Generic placeholder icons for buttons without a dedicated icon
 const placeholderIcon = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="0" stroke-dasharray="3 2"/><path d="M9 9 L15 15 M15 9 L9 15" stroke-width="1"/></svg>`;
 const wallIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h18v8H3zM3 14l6-6M7 16l8-8M13 16l8-8M19 16l2-2"/></svg>`;
@@ -427,6 +430,13 @@ export function DrawingGroups() {
             label={t('comment.calibrate') || 'Calibrate'}
             disabled={ro()}
             onClick={() => openDialog('calibration', { referencePixelLength: null })} />
+          <RibbonButton id="btn-calibrate-axis2"
+            title={t('measure.calibrateAxis2Title')}
+            icon={calibrateAxis2Icon}
+            label={t('measure.calibrateAxis2')}
+            disabled={ro()}
+            active={state.currentTool === 'calibrateAxis2'}
+            onClick={() => setTool('calibrateAxis2')} />
           <RibbonButton id="btn-create-scale-region"
             title={t('comment.scaleRegion') || 'Draw a scale region with its own calibration'}
             icon={scaleRegionIcon}

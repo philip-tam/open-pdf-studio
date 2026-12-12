@@ -257,6 +257,8 @@
     "countDefaultSockets": "コンセント"
   },
   "measure": {
+    "calibrateAxis2": "第2軸を較正",
+    "calibrateAxis2Title": "もう一方の軸を較正: 第2軸に沿った既知の寸法をトレースします",
     "viewportTitle": "ビューポートの縮尺を設定",
     "scaleCheckTitle": "既知の寸法を測って縮尺の偏差をパーセントで表示",
     "takeOff": "数量",

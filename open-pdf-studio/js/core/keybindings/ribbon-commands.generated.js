@@ -78,6 +78,7 @@ export const RIBBON_COMMANDS = Object.freeze([
   {"id":"btn-vector-snippet","tab":"drawing","labelKey":"ribbon:drawing.vectorSnippet","label":"Vectorknipsel"},
   {"id":"btn-vector-snippet-paste","tab":"drawing","labelKey":"ribbon:drawing.vectorSnippetPaste","label":"Plak knipsel"},
   {"id":"btn-calibrate-scale","tab":"drawing","labelKey":"ribbon:comment.calibrate","label":"Calibrate"},
+  {"id":"btn-calibrate-axis2","tab":"drawing","labelKey":"ribbon:measure.calibrateAxis2"},
   {"id":"btn-create-scale-region","tab":"drawing","labelKey":"ribbon:comment.scaleRegion","label":"Schaalgebied"},
   {"id":"btn-create-scale-region-full-page","tab":"drawing","labelKey":"ribbon:comment.scaleRegionFullPage","label":"Schaalgebied op pagina"},
   {"id":"btn-scale-check","tab":"drawing","labelKey":"ribbon:measure.scaleCheck"},

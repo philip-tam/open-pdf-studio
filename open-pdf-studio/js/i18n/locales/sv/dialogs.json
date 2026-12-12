@@ -585,6 +585,9 @@
     "enableDisable": "Aktivera/Inaktivera"
   },
   "calibrateXy": {
+    "traceSecond": "Klicka på båda ändarna av ett känt mått längs den andra axeln.",
+    "needFirst": "Kalibrera först (knappen Kalibrera) och sedan den andra axeln.",
+    "otherSource": "Här bestäms skalan av ett skalområde, en skalstock, ett vyfönster eller en sidskala. Kalibrering av 2:a axeln gäller bara dokumentets skala.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

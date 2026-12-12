@@ -257,6 +257,8 @@
     "countDefaultSockets": "Tomadas"
   },
   "measure": {
+    "calibrateAxis2": "Calibrar 2.º eixo",
+    "calibrateAxis2Title": "Calibrar o outro eixo: trace uma medida conhecida ao longo do segundo eixo",
     "viewportTitle": "Definir escala da janela de visualização",
     "scaleCheckTitle": "Medir uma cota conhecida e mostrar o desvio da escala em percentagem",
     "takeOff": "Quantitativos",

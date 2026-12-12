@@ -12,6 +12,7 @@ import { getEdgeSegments } from './snap-engine.js';
 import { getPdfEdgeSegmentsNear } from './pdf-snap-extractor.js';
 import { computeWallShape } from '../annotations/rendering/walls.js';
 import { findMeasureScale } from '../annotations/measurement.js';
+import { pixelsPerUnitLangs } from '../annotations/schaal-xy.js';
 import { setMoveInferenceOverlay, clearMoveInferenceOverlay } from './inference-overlay.js';
 import i18next from '../i18n/config.js';
 
@@ -260,7 +261,7 @@ export function buildInferenceOverlay(result, {
       try {
         // No scale on the page: show plain points, never the 1 pt = 1 mm fallback.
         const ms = findMeasureScale(page, start.x, start.y);
-        if (ms && ms.pixelsPerUnit > 0) text += ` · ${(len / ms.pixelsPerUnit).toFixed(2)} ${ms.unit || ''}`.trimEnd();
+        if (ms && ms.pixelsPerUnit > 0) text += ` · ${(len / pixelsPerUnitLangs(R.x - start.x, R.y - start.y, ms)).toFixed(2)} ${ms.unit || ''}`.trimEnd();
         else text += ` · ${len.toFixed(2)} pt`;
       } catch (_) { /* no scale */ }
     }

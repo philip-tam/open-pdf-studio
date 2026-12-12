@@ -257,6 +257,8 @@
     "countDefaultSockets": "Zásuvky"
   },
   "measure": {
+    "calibrateAxis2": "Kalibrovat 2. osu",
+    "calibrateAxis2Title": "Kalibrujte druhou osu: obkreslete známý rozměr podél druhé osy",
     "viewportTitle": "Nastavit měřítko výřezu",
     "scaleCheckTitle": "Změřit známý rozměr a zobrazit odchylku měřítka v procentech",
     "takeOff": "Výkaz výměr",

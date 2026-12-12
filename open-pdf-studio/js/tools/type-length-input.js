@@ -55,6 +55,7 @@
 
 import { createSignal } from 'solid-js';
 import { getMeasureScale } from '../annotations/measurement.js';
+import { pixelsPerUnitLangs } from '../annotations/schaal-xy.js';
 import { getActiveDocument } from '../core/state.js';
 import { parseCoordBuffer, beperkEindpunt } from './coord-invoer.js';
 import { magVoetInchTeken } from './voet-inch-toets.js';
@@ -411,6 +412,7 @@ export function applyToEndpoint(startX, startY, cursorX, cursorY) {
   // the innermost region containing the point.
   const _page = getActiveDocument()?.currentPage;
   const schaal = getMeasureScale(_page, startX, startY);
-  const pxPerUnit = schaal.pixelsPerUnit || 1;
+  // With a scale per axis: the one in the direction of the cursor.
+  const pxPerUnit = pixelsPerUnitLangs(cursorX - startX, cursorY - startY, schaal) || 1;
   return beperkEindpunt(parseCoordBuffer(_buffer(), schaal.unit), startX, startY, cursorX, cursorY, pxPerUnit);
 }

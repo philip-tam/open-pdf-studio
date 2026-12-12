@@ -257,6 +257,8 @@
     "countDefaultSockets": "مقابس"
   },
   "measure": {
+    "calibrateAxis2": "معايرة المحور الثاني",
+    "calibrateAxis2Title": "معايرة المحور الآخر: تتبع بُعدًا معروفًا على المحور الثاني",
     "viewportTitle": "تعيين مقياس إطار العرض",
     "scaleCheckTitle": "قِس بُعدًا معروفًا واعرض انحراف المقياس بالنسبة المئوية",
     "takeOff": "الكميات",

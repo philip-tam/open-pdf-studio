@@ -257,6 +257,8 @@
     "countDefaultSockets": "Eluttag"
   },
   "measure": {
+    "calibrateAxis2": "Kalibrera 2:a axeln",
+    "calibrateAxis2Title": "Kalibrera den andra axeln: rita ett känt mått längs den andra axeln",
     "viewportTitle": "Ange visningsfönstrets skala",
     "scaleCheckTitle": "Mät ett känt mått och visa skalans avvikelse i procent",
     "takeOff": "Mängder",

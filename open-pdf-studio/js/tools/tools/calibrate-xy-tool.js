@@ -34,7 +34,46 @@ function asNaam(as) {
   return t(as === 'x' ? 'axisX' : 'axisY');
 }
 
+// "Calibrate 2nd axis": one traced dimension on top of the existing scale.
+let _tweedeAs = false;
+
+async function rondTweedeAsAf(ctx, eind) {
+  const dx = eind.x - _begin.x;
+  const dy = eind.y - _begin.y;
+  const as = dominanteAs(dx, dy);
+  const punten = lengteLangsAs(dx, dy, as);
+  const midden = { x: (_begin.x + eind.x) / 2, y: (_begin.y + eind.y) / 2 };
+  const doc = getActiveDocument();
+  const page = doc?.currentPage || 1;
+  const stop = () => {
+    reset();
+    ctx.redraw();
+  };
+  _bezig = true;
+  try {
+    const { vraagAsMaat, basisVoorTweedeAs, pasTweedeAsToe } = await import('../../annotations/kalibratie-xy.js');
+    const basis = basisVoorTweedeAs(doc, page, midden);
+    if (basis.reden) {
+      stop();
+      const { showMessage } = await import('../../solid/stores/dialogStore.js');
+      showMessage(t(basis.reden === 'none' ? 'needFirst' : 'otherSource'));
+    } else {
+      const maat = await vraagAsMaat(as, punten);
+      if (!maat) {
+        stop();
+        return;
+      }
+      stop();
+      pasTweedeAsToe(doc, basis, as, { punten, waarde: maat.waarde, eenheid: maat.eenheid });
+    }
+    import('../manager.js').then((m) => m.maybeRevertToSelect && m.maybeRevertToSelect());
+  } finally {
+    _bezig = false;
+  }
+}
+
 async function rondTraceAf(ctx, eind) {
+  if (_tweedeAs) return rondTweedeAsAf(ctx, eind);
   const dx = eind.x - _begin.x;
   const dy = eind.y - _begin.y;
   const as = dominanteAs(dx, dy);
@@ -80,6 +119,7 @@ export const calibrateXyTool = {
 
   onActivate() {
     reset();
+    _tweedeAs = false;
     updateStatusMessage(t('traceFirst'), 8000);
   },
 
@@ -157,5 +197,16 @@ export const calibrateXyTool = {
   onDeactivate(ctx) {
     reset();
     ctx.redraw();
+  },
+};
+
+export const calibrateAxis2Tool = {
+  ...calibrateXyTool,
+  name: 'calibrateAxis2',
+
+  onActivate() {
+    reset();
+    _tweedeAs = true;
+    updateStatusMessage(t('traceSecond'), 8000);
   },
 };

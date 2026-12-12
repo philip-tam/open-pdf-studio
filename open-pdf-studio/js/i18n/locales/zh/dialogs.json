@@ -585,6 +585,9 @@
     "enableDisable": "启用/禁用"
   },
   "calibrateXy": {
+    "traceSecond": "请沿另一条轴点击已知尺寸的两端。",
+    "needFirst": "请先校准（“校准”按钮），再校准第二轴。",
+    "otherSource": "此处的比例由比例区域、比例尺、视口或页面比例决定。第二轴校准仅适用于文档比例。",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

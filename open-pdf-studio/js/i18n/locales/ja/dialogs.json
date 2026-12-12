@@ -585,6 +585,9 @@
     "enableDisable": "有効/無効"
   },
   "calibrateXy": {
+    "traceSecond": "もう一方の軸に沿った既知の寸法の両端をクリックしてください。",
+    "needFirst": "先に較正(較正ボタン)してから、第2軸を較正してください。",
+    "otherSource": "ここでは縮尺領域、スケールバー、ビューポートまたはページ縮尺が縮尺を決めます。第2軸の較正は文書の縮尺にのみ適用されます。",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

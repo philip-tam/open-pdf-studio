@@ -257,6 +257,8 @@
     "countDefaultSockets": "Soketi"
   },
   "measure": {
+    "calibrateAxis2": "Kalibisha Mhimili wa 2",
+    "calibrateAxis2Title": "Kalibisha mhimili mwingine: chora kipimo kinachojulikana kwenye mhimili wa pili",
     "viewportTitle": "Weka Kipimo cha Dirisha la Mwonekano",
     "scaleCheckTitle": "Pima kipimo kinachojulikana na uonyeshe mkengeuko wa kipimo kwa asilimia",
     "takeOff": "Viwango",

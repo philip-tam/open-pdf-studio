@@ -585,6 +585,9 @@
     "enableDisable": "সক্রিয়/নিষ্ক্রিয়"
   },
   "calibrateXy": {
+    "traceSecond": "অন্য অক্ষ বরাবর একটি জানা মাপের দুই প্রান্তে ক্লিক করুন।",
+    "needFirst": "প্রথমে ক্যালিব্রেট করুন (ক্যালিব্রেট বোতাম), তারপর দ্বিতীয় অক্ষ।",
+    "otherSource": "এখানে একটি স্কেল অঞ্চল, স্কেল বার, ভিউপোর্ট বা পৃষ্ঠা স্কেল মাপ নির্ধারণ করে। ২য় অক্ষ ক্যালিব্রেশন শুধু নথির স্কেলে প্রযোজ্য।",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

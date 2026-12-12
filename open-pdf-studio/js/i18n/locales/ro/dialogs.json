@@ -585,6 +585,9 @@
     "enableDisable": "Activare/Dezactivare"
   },
   "calibrateXy": {
+    "traceSecond": "Faceți clic pe ambele capete ale unei cote cunoscute de-a lungul celeilalte axe.",
+    "needFirst": "Calibrați mai întâi (butonul Calibrare), apoi a doua axă.",
+    "otherSource": "Aici scara este stabilită de o zonă de scară, o bară de scară, o fereastră de vizualizare sau scara paginii. Calibrarea axei a 2-a se aplică doar scării documentului.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

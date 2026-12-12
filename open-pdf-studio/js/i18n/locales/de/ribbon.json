@@ -257,6 +257,8 @@
     "countDefaultSockets": "Steckdosen"
   },
   "measure": {
+    "calibrateAxis2": "2. Achse kalibrieren",
+    "calibrateAxis2Title": "Die andere Achse kalibrieren: ein bekanntes Maß entlang der zweiten Achse nachzeichnen",
     "viewportTitle": "Ansichtsfenster-Maßstab festlegen",
     "scaleCheckTitle": "Ein bekanntes Maß messen und die Maßstabsabweichung in Prozent anzeigen",
     "takeOff": "Mengen",

@@ -257,6 +257,8 @@
     "countDefaultSockets": "Gniazdka"
   },
   "measure": {
+    "calibrateAxis2": "Kalibruj 2. oś",
+    "calibrateAxis2Title": "Skalibruj drugą oś: odrysuj znany wymiar wzdłuż drugiej osi",
     "viewportTitle": "Ustaw skalę rzutni",
     "scaleCheckTitle": "Zmierz znany wymiar i pokaż odchyłkę skali w procentach",
     "takeOff": "Ilości",

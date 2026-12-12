@@ -585,6 +585,9 @@
     "enableDisable": "Włącz/Wyłącz"
   },
   "calibrateXy": {
+    "traceSecond": "Kliknij oba końce znanego wymiaru wzdłuż drugiej osi.",
+    "needFirst": "Najpierw skalibruj (przycisk Kalibruj), potem drugą oś.",
+    "otherSource": "Tutaj skalę wyznacza obszar skali, podziałka, rzutnia lub skala strony. Kalibracja 2. osi dotyczy tylko skali dokumentu.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

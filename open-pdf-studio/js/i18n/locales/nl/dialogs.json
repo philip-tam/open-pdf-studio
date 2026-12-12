@@ -585,6 +585,9 @@
     "enableDisable": "In-/uitschakelen"
   },
   "calibrateXy": {
+    "traceSecond": "Klik op beide uiteinden van een bekende maat langs de andere as.",
+    "needFirst": "Kalibreer eerst (knop Kalibreren) en daarna de tweede as.",
+    "otherSource": "Hier bepaalt een schaalgebied, schaalbalk, viewport of paginaschaal de schaal. Kalibreren van de 2e as geldt alleen voor de documentschaal.",
     "doneOne": "Schaal ingesteld: 100 pt op de tekening is {{x}} (dezelfde schaal op beide assen).",
     "tracing": "Je traceert een {{axis}} maat. Klik het tweede uiteinde.",
     "hintFeet": "Bijvoorbeeld 16 voet en 6 inch. De inch mag een breuk zijn: 2 1/2 of 2½.",

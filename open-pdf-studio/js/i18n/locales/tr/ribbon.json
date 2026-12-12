@@ -257,6 +257,8 @@
     "countDefaultSockets": "Prizler"
   },
   "measure": {
+    "calibrateAxis2": "2. Ekseni Kalibre Et",
+    "calibrateAxis2Title": "Diğer ekseni kalibre edin: ikinci eksen boyunca bilinen bir ölçü çizin",
     "viewportTitle": "Görünüm Penceresi Ölçeğini Ayarla",
     "scaleCheckTitle": "Bilinen bir ölçüyü ölçün ve ölçek sapmasını yüzde olarak gösterin",
     "takeOff": "Metraj",

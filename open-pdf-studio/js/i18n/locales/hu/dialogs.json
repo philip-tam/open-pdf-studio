@@ -585,6 +585,9 @@
     "enableDisable": "Engedélyezés/Letiltás"
   },
   "calibrateXy": {
+    "traceSecond": "Kattintson egy ismert méret két végére a másik tengely mentén.",
+    "needFirst": "Először kalibráljon (Kalibrálás gomb), majd a második tengelyt.",
+    "otherSource": "Itt a méretarányt méretarány-terület, méretarány-léc, nézetablak vagy oldalméretarány adja. A 2. tengely kalibrálása csak a dokumentum méretarányára vonatkozik.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

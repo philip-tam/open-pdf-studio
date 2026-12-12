@@ -56,6 +56,7 @@ import {
   isGripLengteStartToets,
 } from './grip-lengte.js';
 import { greepOorsprong, strekBasispunt, strekLengteTekst } from './greep-strek.js';
+import { pixelsPerUnitLangs } from '../annotations/schaal-xy.js';
 import { isBewerkbareVeelhoek, veelhoekPuntenOpScherm, veelhoekDeelBij, voegVeelhoekHoekpuntIn, pasVeelhoekToe } from '../annotations/veelhoek-punten.js';
 import {
   isStramien, startMeeslepen, sleepMee, meesleepWijzigingen, herstelMeeslepen,
@@ -159,7 +160,8 @@ function _pasGripLengteToe(ann) {
   }
   const buffer = typeLengthBuffer();
   const terPlaatse = getMeasureScale(ann.page, o.vast.x, o.vast.y);
-  const px = pixelsPerEenheidVoor(orig, terPlaatse.pixelsPerUnit);
+  const naar = _gripLengte.richting || nu.beweeg;
+  const px = pixelsPerEenheidVoor(orig, pixelsPerUnitLangs(naar.x - o.vast.x, naar.y - o.vast.y, terPlaatse));
   // Met de eenheid mag de lengte ook een voet-inchmaat zijn (#1145).
   const eenheid = eenheidVoor(orig, terPlaatse.unit);
   let doel = nieuwEindpuntVoorInvoer(buffer, o.vast, _gripLengte.richting || nu.beweeg, px, o.beweeg, eenheid);
@@ -878,6 +880,8 @@ function _handleResize(ctx, e, coords) {
       // Lengte in de eenheid van de tekening, met de schaal halverwege de
       // meetlijn (zoals bij een maatlijn); zonder enige schaal in punten.
       const lenSchaal = findMeasureScale(ann.page ?? coords.pageNum, (bx + lx) / 2, (by + ly) / 2);
+      // With a scale per axis: the one in the direction of the stretched line.
+      if (lenSchaal) lenSchaal.pixelsPerUnit = pixelsPerUnitLangs(dxT, dyT, lenSchaal);
       const lenLabel = strekLengteTekst(len, lenSchaal, getActiveDocument());
       const label = `${lenLabel} < ${ang.toFixed(1)}°`;
       // Rechtop op het scherm, ook in een gedraaide weergave (#200).

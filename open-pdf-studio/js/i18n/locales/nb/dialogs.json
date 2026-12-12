@@ -585,6 +585,9 @@
     "enableDisable": "Aktiver/Deaktiver"
   },
   "calibrateXy": {
+    "traceSecond": "Klikk på begge endene av et kjent mål langs den andre aksen.",
+    "needFirst": "Kalibrer først (Kalibrer-knappen), deretter den andre aksen.",
+    "otherSource": "Her bestemmes målestokken av et målestokkområde, en målestokklinje, et utsnitt eller en sidemålestokk. Kalibrering av 2. akse gjelder bare dokumentets målestokk.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

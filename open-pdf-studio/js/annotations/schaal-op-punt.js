@@ -122,7 +122,8 @@ export function schaalOpPuntUitBronnen(bronnen, doc, pageNum, x, y) {
   const docSchaal = documentSchaalOpPagina(doc, pageNum);
   // Explicit opt-in: imported CAD detail scales remain authoritative by default.
   if (doc.measureScale?.overridePdfScale === true && docSchaal) {
-    return { pixelsPerUnit: docSchaal.pixelsPerUnit, unit: docSchaal.unit || 'mm', method: 'document' };
+    return { pixelsPerUnit: docSchaal.pixelsPerUnit, unit: docSchaal.unit || 'mm', method: 'document',
+      ...(docSchaal.pixelsPerUnitY > 0 ? { pixelsPerUnitY: docSchaal.pixelsPerUnitY } : {}) };
   }
   const vp = viewportOp(doc.pdfViewports?.[pageNum], x, y);
   if (vp) return { pixelsPerUnit: vp.pixelsPerUnit, unit: vp.unit, method: 'pdfViewport', ...(vp.opmaak ? { opmaak: vp.opmaak } : {}) };
@@ -216,7 +217,8 @@ export function schaalBronOpPunt(doc, pageNum, x, y, ppuVoorGebied) {
   if (balk) return { pixelsPerUnit: balk.pixelsPerUnit, unit: balk.unit, method: 'scaleBar', bron: balk, sleutel: `scaleBar:${balk.id}` };
   const docSchaal = documentSchaalOpPagina(doc, pageNum);
   if (doc.measureScale?.overridePdfScale === true && docSchaal) {
-    return { pixelsPerUnit: docSchaal.pixelsPerUnit, unit: docSchaal.unit || 'mm', method: 'document', bron: docSchaal, sleutel: 'document' };
+    return { pixelsPerUnit: docSchaal.pixelsPerUnit, unit: docSchaal.unit || 'mm', method: 'document', bron: docSchaal, sleutel: 'document',
+      ...(docSchaal.pixelsPerUnitY > 0 ? { pixelsPerUnitY: docSchaal.pixelsPerUnitY } : {}) };
   }
   const lijst = doc.pdfViewports?.[pageNum];
   const vp = viewportOp(lijst, x, y);
@@ -227,7 +229,8 @@ export function schaalBronOpPunt(doc, pageNum, x, y, ppuVoorGebied) {
     };
   }
   if (docSchaal && docSchaal.pixelsPerUnit > 0) {
-    return { pixelsPerUnit: docSchaal.pixelsPerUnit, unit: docSchaal.unit || 'mm', method: 'document', bron: docSchaal, sleutel: 'document' };
+    return { pixelsPerUnit: docSchaal.pixelsPerUnit, unit: docSchaal.unit || 'mm', method: 'document', bron: docSchaal, sleutel: 'document',
+      ...(docSchaal.pixelsPerUnitY > 0 ? { pixelsPerUnitY: docSchaal.pixelsPerUnitY } : {}) };
   }
   if (bronnen.schaalbalken.length) {
     const eerste = bronnen.schaalbalken[0];

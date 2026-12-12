@@ -3,7 +3,9 @@ import test from 'node:test';
 import {
   pixelsPerUnitY, isAnisotroop, lengteInEenheden, omtrekInEenheden, oppervlakInEenheden, hoekInGraden,
   dominanteAs, lengteLangsAs, voetInchNaarVoet, leesInch, schaalUitAssen,
+  pixelsPerUnitLangs, schaalMetTweedeAs,
 } from './schaal-xy.js';
+import { schaalOpPunt, schaalBronOpPunt } from './schaal-op-punt.js';
 
 const dicht = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
 const iso = { pixelsPerUnit: 2, unit: 'm' };
@@ -129,4 +131,32 @@ test('schaalUitAssen: ongeldige invoer geeft null', () => {
   assert.equal(schaalUitAssen({}), null);
   assert.equal(schaalUitAssen({ x: { punten: 0, waarde: 10, eenheid: 'm' } }), null);
   assert.equal(schaalUitAssen({ x: { punten: 10, waarde: 10, eenheid: 'parsec' }, y: { punten: 10, waarde: 10, eenheid: 'm' } }), null);
+});
+
+test('schaal in de richting van een lijn: x, y en schuin', () => {
+  assert.ok(dicht(pixelsPerUnitLangs(10, 0, aniso), 2));
+  assert.ok(dicht(pixelsPerUnitLangs(0, 10, aniso), 4));
+  assert.ok(dicht(pixelsPerUnitLangs(6, 8, aniso), 10 / Math.sqrt(3 ** 2 + 2 ** 2)));
+  assert.equal(pixelsPerUnitLangs(6, 8, iso), 2);
+});
+
+test('tweede as: de getraceerde as verandert, de andere houdt haar schaal', () => {
+  const y = schaalMetTweedeAs(iso, 'y', { punten: 40, waarde: 10, eenheid: 'm' });
+  assert.deepEqual([y.pixelsPerUnit, y.pixelsPerUnitY, y.unit], [2, 4, 'm']);
+  const x = schaalMetTweedeAs(aniso, 'x', { punten: 60, waarde: 10, eenheid: 'm' });
+  assert.deepEqual([x.pixelsPerUnit, x.pixelsPerUnitY], [6, 4]);
+  // Een andere eenheid wordt naar die van de basis omgerekend.
+  const cm = schaalMetTweedeAs(iso, 'y', { punten: 40, waarde: 1000, eenheid: 'cm' });
+  assert.ok(dicht(cm.pixelsPerUnitY, 4));
+  // Gelijk aan de andere as: weer één schaal.
+  assert.equal(schaalMetTweedeAs(iso, 'y', { punten: 20, waarde: 10, eenheid: 'm' }).pixelsPerUnitY, undefined);
+  assert.equal(schaalMetTweedeAs(null, 'y', { punten: 20, waarde: 10, eenheid: 'm' }), null);
+});
+
+test('de y-schaal blijft bij elke opzoeking van de documentschaal', () => {
+  for (const measureScale of [aniso, { ...aniso, overridePdfScale: true }]) {
+    const doc = { annotations: [], measureScale };
+    assert.equal(schaalOpPunt(doc, 1, 5, 5).pixelsPerUnitY, 4);
+    assert.equal(schaalBronOpPunt(doc, 1, 5, 5, () => 1).pixelsPerUnitY, 4);
+  }
 });

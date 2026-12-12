@@ -257,6 +257,8 @@
     "countDefaultSockets": "Prize"
   },
   "measure": {
+    "calibrateAxis2": "Calibrează axa a 2-a",
+    "calibrateAxis2Title": "Calibrați cealaltă axă: trasați o cotă cunoscută de-a lungul celei de-a doua axe",
     "viewportTitle": "Setare scară fereastră de vizualizare",
     "scaleCheckTitle": "Măsurați o cotă cunoscută și afișați abaterea scării în procente",
     "takeOff": "Cantități",

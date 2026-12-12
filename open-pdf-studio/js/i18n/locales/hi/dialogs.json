@@ -585,6 +585,9 @@
     "enableDisable": "सक्षम/अक्षम करें"
   },
   "calibrateXy": {
+    "traceSecond": "दूसरे अक्ष के साथ ज्ञात माप के दोनों सिरों पर क्लिक करें।",
+    "needFirst": "पहले कैलिब्रेट करें (कैलिब्रेट बटन), फिर दूसरा अक्ष।",
+    "otherSource": "यहाँ पैमाना क्षेत्र, पैमाना पट्टी, व्यूपोर्ट या पृष्ठ पैमाना तय करता है। दूसरे अक्ष का कैलिब्रेशन केवल दस्तावेज़ पैमाने पर लागू होता है।",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

@@ -585,6 +585,9 @@
     "enableDisable": "Увімкнути/Вимкнути"
   },
   "calibrateXy": {
+    "traceSecond": "Клацніть обидва кінці відомого розміру вздовж іншої осі.",
+    "needFirst": "Спочатку виконайте калібрування (кнопка «Калібрувати»), потім другу вісь.",
+    "otherSource": "Тут масштаб визначає область масштабу, масштабна лінійка, видовий екран або масштаб сторінки. Калібрування 2-ї осі діє лише на масштаб документа.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

@@ -32,6 +32,38 @@ export function lengteInEenheden(dx, dy, schaal) {
   return Math.sqrt((dx / x) ** 2 + (dy / y) ** 2);
 }
 
+/**
+ * Punten per eenheid in de richting (dx, dy): de schaal waarmee een lijn in
+ * die richting gemeten wordt. Zonder richting geldt die van de x-as.
+ */
+export function pixelsPerUnitLangs(dx, dy, schaal) {
+  const punten = Math.hypot(dx, dy);
+  if (!(punten > 0) || !isAnisotroop(schaal)) return Number(schaal?.pixelsPerUnit);
+  return punten / lengteInEenheden(dx, dy, schaal);
+}
+
+/**
+ * De documentschaal na het kalibreren van een tweede as: de getraceerde as
+ * krijgt de nieuwe maat, de andere houdt de schaal die al gold.
+ * @param {{pixelsPerUnit:number, pixelsPerUnitY?:number, unit?:string}} basis
+ * @param {'x'|'y'} as
+ * @param {{punten:number, waarde:number, eenheid:string}} meting
+ * @returns {{pixelsPerUnit:number, pixelsPerUnitY?:number, unit:string, method:string, scaleRatio:number}|null}
+ */
+export function schaalMetTweedeAs(basis, as, meting) {
+  const bx = Number(basis?.pixelsPerUnit);
+  if (!(bx > 0) || !(meting?.punten > 0) || !(meting?.waarde > 0)) return null;
+  const unit = basis.unit || 'mm';
+  const factor = meting.eenheid === unit ? 1 : eenheidFactor(meting.eenheid, unit);
+  if (!factor) return null;
+  const nieuw = meting.punten / (meting.waarde * factor);
+  const x = as === 'x' ? nieuw : bx;
+  const y = as === 'y' ? nieuw : pixelsPerUnitY(basis);
+  const uit = { pixelsPerUnit: x, unit, method: 'calibrate-xy', scaleRatio: 0 };
+  if (Math.abs(y - x) / x > GELIJK_TOLERANTIE) uit.pixelsPerUnitY = y;
+  return uit;
+}
+
 /** De echte lengte van een reeks punten (omtrek van een open of gesloten lijn). */
 export function omtrekInEenheden(punten, schaal) {
   let totaal = 0;

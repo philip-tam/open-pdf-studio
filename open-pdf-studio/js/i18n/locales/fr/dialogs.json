@@ -585,6 +585,9 @@
     "enableDisable": "Activer/Désactiver"
   },
   "calibrateXy": {
+    "traceSecond": "Cliquez sur les deux extrémités d'une cote connue le long de l'autre axe.",
+    "needFirst": "Étalonnez d'abord (bouton Étalonner), puis le second axe.",
+    "otherSource": "Ici, une zone d'échelle, une barre d'échelle, une fenêtre ou une échelle de page définit l'échelle. L'étalonnage du 2e axe s'applique uniquement à l'échelle du document.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

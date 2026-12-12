@@ -267,6 +267,8 @@
     "countDefaultSockets": "Stopcontacten"
   },
   "measure": {
+    "calibrateAxis2": "2e as kalibreren",
+    "calibrateAxis2Title": "De andere as kalibreren: trek een bekende maat langs de tweede as",
     "viewportTitle": "Viewport-schaal instellen",
     "scaleCheckTitle": "Meet een bekende maat en toon de afwijking van de schaal in procenten",
     "takeOff": "Hoeveelheden",

@@ -585,6 +585,9 @@
     "enableDisable": "Укључи/Искључи"
   },
   "calibrateXy": {
+    "traceSecond": "Кликните на оба краја познате мере дуж друге осе.",
+    "needFirst": "Прво калибришите (дугме Калибриши), затим другу осу.",
+    "otherSource": "Овде размеру одређује област размере, трака размере, прозор приказа или размера странице. Калибрација 2. осе важи само за размеру документа.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

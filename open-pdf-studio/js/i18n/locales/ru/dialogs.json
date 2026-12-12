@@ -585,6 +585,9 @@
     "enableDisable": "Включить/Выключить"
   },
   "calibrateXy": {
+    "traceSecond": "Щёлкните оба конца известного размера вдоль другой оси.",
+    "needFirst": "Сначала выполните калибровку (кнопка «Калибровать»), затем вторую ось.",
+    "otherSource": "Здесь масштаб задаётся областью масштаба, масштабной линейкой, видовым экраном или масштабом страницы. Калибровка 2-й оси действует только на масштаб документа.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

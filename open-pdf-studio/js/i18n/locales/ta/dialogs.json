@@ -585,6 +585,9 @@
     "enableDisable": "இயக்கு/முடக்கு"
   },
   "calibrateXy": {
+    "traceSecond": "மற்ற அச்சில் அறிந்த அளவின் இரு முனைகளையும் கிளிக் செய்யவும்.",
+    "needFirst": "முதலில் அளவுத்திருத்தவும் (அளவுத்திருத்து பொத்தான்), பிறகு இரண்டாம் அச்சு.",
+    "otherSource": "இங்கு அளவுகோல் பகுதி, அளவுகோல் பட்டை, காட்சிப்புலம் அல்லது பக்க அளவுகோல் அளவை நிர்ணயிக்கிறது. 2ஆம் அச்சு அளவுத்திருத்தம் ஆவண அளவுகோலுக்கு மட்டுமே.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

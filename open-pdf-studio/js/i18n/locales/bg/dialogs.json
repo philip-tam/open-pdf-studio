@@ -585,6 +585,9 @@
     "enableDisable": "Активиране/Деактивиране"
   },
   "calibrateXy": {
+    "traceSecond": "Щракнете в двата края на известен размер по другата ос.",
+    "needFirst": "Първо калибрирайте (бутон „Калибриране“), след това втората ос.",
+    "otherSource": "Тук мащабът се определя от област, мащабна линия, изглед или мащаб на страницата. Калибрирането на 2-ра ос се прилага само към мащаба на документа.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

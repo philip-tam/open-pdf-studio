@@ -257,6 +257,8 @@
     "countDefaultSockets": "সকেট"
   },
   "measure": {
+    "calibrateAxis2": "২য় অক্ষ ক্যালিব্রেট",
+    "calibrateAxis2Title": "অন্য অক্ষ ক্যালিব্রেট করুন: দ্বিতীয় অক্ষ বরাবর একটি জানা মাপ আঁকুন",
     "viewportTitle": "ভিউপোর্ট স্কেল নির্ধারণ করুন",
     "scaleCheckTitle": "জানা মাপ নিন এবং স্কেলের বিচ্যুতি শতাংশে দেখান",
     "takeOff": "পরিমাণ",

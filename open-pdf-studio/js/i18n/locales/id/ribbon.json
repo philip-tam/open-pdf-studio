@@ -257,6 +257,8 @@
     "countDefaultSockets": "Stopkontak"
   },
   "measure": {
+    "calibrateAxis2": "Kalibrasi Sumbu ke-2",
+    "calibrateAxis2Title": "Kalibrasi sumbu lainnya: jiplak dimensi yang diketahui sepanjang sumbu kedua",
     "viewportTitle": "Atur Skala Viewport",
     "scaleCheckTitle": "Ukur dimensi yang diketahui dan tampilkan penyimpangan skala dalam persen",
     "takeOff": "Kuantitas",

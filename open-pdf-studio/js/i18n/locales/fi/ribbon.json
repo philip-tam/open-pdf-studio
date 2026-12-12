@@ -257,6 +257,8 @@
     "countDefaultSockets": "Pistorasiat"
   },
   "measure": {
+    "calibrateAxis2": "Kalibroi 2. akseli",
+    "calibrateAxis2Title": "Kalibroi toinen akseli: piirrä tunnettu mitta toisen akselin suuntaisesti",
     "viewportTitle": "Aseta näkymäikkunan mittakaava",
     "scaleCheckTitle": "Mittaa tunnettu mitta ja näytä mittakaavan poikkeama prosentteina",
     "takeOff": "Määrät",

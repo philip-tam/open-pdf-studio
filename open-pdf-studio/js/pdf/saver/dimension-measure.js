@@ -1,4 +1,5 @@
 import { meetPunt } from '../../annotations/meet-punt.js';
+import { isAnisotroop, pixelsPerUnitY, pixelsPerUnitLangs } from '../../annotations/schaal-xy.js';
 export { meetPunt };
 import { PDFName } from 'pdf-lib';
 import { pixelsPerUnitFor, userUnitVanPagina } from '../../annotations/scale-region-scale.js';
@@ -39,7 +40,15 @@ export function dimensionMeasure(ann, doc, preferences = {}, sources = verzamelS
     const fallback = preferences.measureScale;
     const effective = resolved?.pixelsPerUnit > 0 ? resolved
       : fallback?.pixelsPerUnit > 0 ? fallback : { pixelsPerUnit: 1, unit: 'mm' };
-    scale = 1 / effective.pixelsPerUnit;
+    // With a scale per axis: the factor along a dimension line; for areas and
+    // perimeters the geometric mean, which keeps the area exact.
+    let ppu = effective.pixelsPerUnit;
+    if (isAnisotroop(effective)) {
+      ppu = Number.isFinite(ann.endX - ann.startX) && !ann.points
+        ? pixelsPerUnitLangs(ann.endX - ann.startX, ann.endY - ann.startY, effective)
+        : Math.sqrt(ppu * pixelsPerUnitY(effective));
+    }
+    scale = 1 / ppu;
     unit = effective.unit || 'mm';
     viewportOpmaak = resolved?.opmaak || null;
   }

@@ -585,6 +585,9 @@
     "enableDisable": "Ενεργοποίηση/Απενεργοποίηση"
   },
   "calibrateXy": {
+    "traceSecond": "Κάντε κλικ στα δύο άκρα μιας γνωστής διάστασης κατά τον άλλο άξονα.",
+    "needFirst": "Πρώτα βαθμονομήστε (κουμπί Βαθμονόμηση) και μετά τον δεύτερο άξονα.",
+    "otherSource": "Εδώ η κλίμακα ορίζεται από περιοχή κλίμακας, γραμμή κλίμακας, παράθυρο προβολής ή κλίμακα σελίδας. Η βαθμονόμηση 2ου άξονα ισχύει μόνο για την κλίμακα του εγγράφου.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

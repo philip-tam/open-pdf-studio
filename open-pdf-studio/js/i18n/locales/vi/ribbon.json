@@ -257,6 +257,8 @@
     "countDefaultSockets": "Ổ cắm"
   },
   "measure": {
+    "calibrateAxis2": "Hiệu chuẩn trục thứ 2",
+    "calibrateAxis2Title": "Hiệu chuẩn trục còn lại: vẽ một kích thước đã biết dọc trục thứ hai",
     "viewportTitle": "Đặt tỷ lệ khung nhìn",
     "scaleCheckTitle": "Đo một kích thước đã biết và hiển thị sai lệch tỷ lệ theo phần trăm",
     "takeOff": "Khối lượng",

@@ -585,6 +585,9 @@
     "enableDisable": "Povolit/Zakázat"
   },
   "calibrateXy": {
+    "traceSecond": "Klikněte na oba konce známého rozměru podél druhé osy.",
+    "needFirst": "Nejprve kalibrujte (tlačítko Kalibrovat), potom druhou osu.",
+    "otherSource": "Zde měřítko určuje oblast měřítka, měřítková lišta, výřez nebo měřítko stránky. Kalibrace 2. osy platí jen pro měřítko dokumentu.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

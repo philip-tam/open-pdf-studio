@@ -585,6 +585,9 @@
     "enableDisable": "Ota käyttöön/poista käytöstä"
   },
   "calibrateXy": {
+    "traceSecond": "Napsauta tunnetun mitan molempia päitä toisen akselin suuntaisesti.",
+    "needFirst": "Kalibroi ensin (Kalibroi-painike) ja sitten toinen akseli.",
+    "otherSource": "Tässä mittakaavan määrää mittakaava-alue, mittakaavajana, näkymäikkuna tai sivun mittakaava. 2. akselin kalibrointi koskee vain asiakirjan mittakaavaa.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

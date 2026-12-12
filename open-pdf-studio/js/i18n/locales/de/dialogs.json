@@ -585,6 +585,9 @@
     "enableDisable": "Aktivieren/Deaktivieren"
   },
   "calibrateXy": {
+    "traceSecond": "Klicken Sie auf beide Enden eines bekannten Maßes entlang der anderen Achse.",
+    "needFirst": "Zuerst kalibrieren (Schaltfläche Kalibrieren), dann die zweite Achse.",
+    "otherSource": "Hier bestimmt ein Maßstabsbereich, eine Maßstabsleiste, ein Ansichtsfenster oder ein Seitenmaßstab den Maßstab. Die 2. Achse gilt nur für den Dokumentmaßstab.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

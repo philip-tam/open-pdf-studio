@@ -585,6 +585,9 @@
     "enableDisable": "فعال/غیر فعال"
   },
   "calibrateXy": {
+    "traceSecond": "دوسرے محور کے ساتھ معلوم پیمائش کے دونوں سروں پر کلک کریں۔",
+    "needFirst": "پہلے کیلیبریٹ کریں (کیلیبریٹ بٹن)، پھر دوسرا محور۔",
+    "otherSource": "یہاں پیمانہ علاقہ، پیمانہ پٹی، ویو پورٹ یا صفحہ پیمانہ طے کرتا ہے۔ دوسرے محور کی کیلیبریشن صرف دستاویز کے پیمانے پر لاگو ہوتی ہے۔",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

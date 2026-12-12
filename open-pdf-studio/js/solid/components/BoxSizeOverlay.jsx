@@ -2,6 +2,7 @@ import { Show, createSignal, createEffect, onCleanup, onMount } from 'solid-js';
 import { annotProps, updateAnnotProp } from '../stores/propertiesStore.js';
 import { state, getActiveDocument } from '../../core/state.js';
 import { getMeasureScale } from '../../annotations/measurement.js';
+import { pixelsPerUnitY } from '../../annotations/schaal-xy.js';
 import { useTranslation, language } from '../../i18n/useTranslation.js';
 import { klemMaat } from '../../annotations/minimummaat.js';
 import { beginUndoTransaction, endUndoTransaction } from '../../core/undo-manager.js';
@@ -45,13 +46,13 @@ export default function BoxSizeOverlay() {
 
   const ppu = (ann) => {
     const ms = getMeasureScale(ann.page, ann.x + ann.width / 2, ann.y + ann.height / 2);
-    return { ppu: ms.pixelsPerUnit || 1, unit: ms.unit || 'mm' };
+    return { ppu: ms.pixelsPerUnit || 1, ppuY: pixelsPerUnitY(ms) || 1, unit: ms.unit || 'mm' };
   };
 
   function refreshValues() {
     const ann = selectedBox();
     if (!ann) return;
-    const { ppu: k, unit: u } = ppu(ann);
+    const { ppu: k, ppuY: ky, unit: u } = ppu(ann);
     setUnit(u);
     // Zes significante cijfers in plaats van twee decimalen: bij eenheid "m"
     // was twee decimalen (10 mm) te grof om een kleine maat te tonen.
@@ -59,7 +60,7 @@ export default function BoxSizeOverlay() {
     // komma en punt allebei (core/getal-invoer.js).
     const toon = (n) => (Number.isFinite(n) ? toonGetal(Number(n.toPrecision(6)), language()) : '');
     setWVal(toon(ann.width / k));
-    setHVal(toon(ann.height / k));
+    setHVal(toon(ann.height / ky));
     // Model is weer leidend: geen openstaande wijziging meer.
     setWDirty(false);
     setHDirty(false);
@@ -93,13 +94,13 @@ export default function BoxSizeOverlay() {
   function commit(which, raw) {
     const ann = selectedBox();
     if (!ann || ann.locked) { setWDirty(false); setHDirty(false); return; }
-    const { ppu: k, unit: eenheid } = ppu(ann);
+    const { ppu: k, ppuY: ky, unit: eenheid } = ppu(ann);
     // Een getal in de eenheid van de schaal, of een voet-inchmaat
     // (12'-6 3/8", 6"; #1145) die naar die eenheid wordt omgerekend.
     const v = leesLengte(raw, eenheid, { begin: true });
     if (!isFinite(v) || v <= 0) { refreshValues(); return; }
     // Elke positieve waarde mag; alleen de technische ondergrens geldt.
-    const px = klemMaat(v * k);
+    const px = klemMaat(v * (which === 'height' ? ky : k));
     if (ann.type === 'box') {
       updateAnnotProp(which, px);
     } else if (ann.type === 'circle') {

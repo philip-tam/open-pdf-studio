@@ -257,6 +257,8 @@
     "countDefaultSockets": "Utičnice"
   },
   "measure": {
+    "calibrateAxis2": "Kalibriraj 2. os",
+    "calibrateAxis2Title": "Kalibrirajte drugu os: povucite poznatu mjeru duž druge osi",
     "viewportTitle": "Postavi mjerilo prikaznog okvira",
     "scaleCheckTitle": "Izmjerite poznatu mjeru i prikažite odstupanje mjerila u postocima",
     "takeOff": "Količine",

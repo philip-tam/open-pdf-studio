@@ -257,6 +257,8 @@
     "countDefaultSockets": "콘센트"
   },
   "measure": {
+    "calibrateAxis2": "2번째 축 보정",
+    "calibrateAxis2Title": "다른 축 보정: 두 번째 축을 따라 알려진 치수를 그립니다",
     "viewportTitle": "뷰포트 축척 설정",
     "scaleCheckTitle": "알려진 치수를 측정하고 축척 편차를 백분율로 표시",
     "takeOff": "물량",

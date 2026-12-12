@@ -257,6 +257,8 @@
     "countDefaultSockets": "שקעים"
   },
   "measure": {
+    "calibrateAxis2": "כיול ציר שני",
+    "calibrateAxis2Title": "כיול הציר האחר: סמנו מידה ידועה לאורך הציר השני",
     "viewportTitle": "הגדרת קנה המידה של חלון התצוגה",
     "scaleCheckTitle": "מדידת מידה ידועה והצגת סטיית קנה המידה באחוזים",
     "takeOff": "כמויות",

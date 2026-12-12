@@ -53,6 +53,7 @@ import {
 import { recalculateAllMeasurements, calculateArea, calculatePerimeter, calculateDistance, formatMeasurement, maatlijnTekst, getMeasureScale, herberekenVlakMaat, vlakLengteSchaal } from '../../annotations/measurement.js';
 import { geldigeFractie, maatEenheid } from '../../core/maat-opmaak.js';
 import { lengteEenheid, schaalInEenheid } from '../../annotations/vlak-zijden.js';
+import { pixelsPerUnitLangs } from '../../annotations/schaal-xy.js';
 import { oppervlakteEenheid } from '../../annotations/oppervlakte-eenheid.js';
 import { parseDepth } from '../../annotations/measure-depth.js';
 import {
@@ -572,7 +573,8 @@ export function storeShowProperties(annotation) {
           const midX = (annotation.startX + annotation.endX) / 2;
           const midY = (annotation.startY + annotation.endY) / 2;
           const ms = getMeasureScale(annotation.page, midX, midY);
-          return `${(pxLen / (ms.pixelsPerUnit || 1)).toFixed(2)} ${ms.unit || 'mm'}`;
+          const ppu = pixelsPerUnitLangs(annotation.endX - annotation.startX, annotation.endY - annotation.startY, ms);
+          return `${(pxLen / (ppu || 1)).toFixed(2)} ${ms.unit || 'mm'}`;
         })()
       : '',
     measureScale: annotation.measureScale || 0,

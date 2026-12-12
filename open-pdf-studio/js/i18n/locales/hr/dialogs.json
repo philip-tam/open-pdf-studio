@@ -585,6 +585,9 @@
     "enableDisable": "Omogući/Onemogući"
   },
   "calibrateXy": {
+    "traceSecond": "Kliknite na oba kraja poznate mjere duž druge osi.",
+    "needFirst": "Najprije kalibrirajte (gumb Kalibriraj), zatim drugu os.",
+    "otherSource": "Ovdje mjerilo određuje područje mjerila, traka mjerila, prozor prikaza ili mjerilo stranice. Kalibracija 2. osi vrijedi samo za mjerilo dokumenta.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

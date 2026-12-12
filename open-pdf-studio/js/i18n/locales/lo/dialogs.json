@@ -585,6 +585,9 @@
     "enableDisable": "ເປີດ/ປິດໃຊ້ງານ"
   },
   "calibrateXy": {
+    "traceSecond": "ຄລິກສອງປາຍຂອງຂະໜາດທີ່ຮູ້ໃນແກນອີກອັນ.",
+    "needFirst": "ກະລຸນາປັບທຽບກ່ອນ (ປຸ່ມປັບທຽບ), ແລ້ວຈຶ່ງແກນທີສອງ.",
+    "otherSource": "ທີ່ນີ້ມາດຕາສ່ວນຖືກກຳນົດໂດຍພື້ນທີ່ມາດຕາສ່ວນ, ແຖບມາດຕາສ່ວນ, ວິວພອດ ຫຼື ມາດຕາສ່ວນໜ້າ. ການປັບທຽບແກນທີ 2 ໃຊ້ກັບມາດຕາສ່ວນເອກະສານເທົ່ານັ້ນ.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

@@ -585,6 +585,9 @@
     "enableDisable": "Etkinleştir/Devre Dışı Bırak"
   },
   "calibrateXy": {
+    "traceSecond": "Diğer eksen boyunca bilinen bir ölçünün iki ucuna tıklayın.",
+    "needFirst": "Önce kalibre edin (Kalibre Et düğmesi), sonra ikinci ekseni.",
+    "otherSource": "Burada ölçeği bir ölçek alanı, ölçek çubuğu, görünüm penceresi veya sayfa ölçeği belirliyor. 2. eksen kalibrasyonu yalnızca belge ölçeğine uygulanır.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

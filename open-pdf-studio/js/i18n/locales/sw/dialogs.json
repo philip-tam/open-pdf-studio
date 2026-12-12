@@ -585,6 +585,9 @@
     "enableDisable": "Wezesha/Zima"
   },
   "calibrateXy": {
+    "traceSecond": "Bofya ncha mbili za kipimo kinachojulikana kwenye mhimili mwingine.",
+    "needFirst": "Kalibisha kwanza (kitufe cha Kalibisha), kisha mhimili wa pili.",
+    "otherSource": "Hapa mizani inaamuliwa na eneo la mizani, upau wa mizani, dirisha la mwonekano au mizani ya ukurasa. Ukalibishaji wa mhimili wa 2 unatumika kwa mizani ya hati pekee.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

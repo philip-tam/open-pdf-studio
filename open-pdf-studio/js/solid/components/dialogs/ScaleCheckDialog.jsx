@@ -1,3 +1,4 @@
+import { pixelsPerUnitLangs } from '../../../annotations/schaal-xy.js';
 import { createSignal, createMemo, Show, For } from 'solid-js';
 import Dialog from '../Dialog.jsx';
 import { closeDialog, openDialog } from '../../stores/dialogStore.js';
@@ -47,6 +48,9 @@ function puntenUitMaat(ann) {
  * Schaalcontrole (#629): meet een tweede bekende maat na en toon de afwijking
  * in procenten en in eenheden, per schaalbron van de gemeten punten.
  */
+// With a scale per axis, the scale in the direction of the line p1-p2.
+const ppuLangs = (bron, p1, p2) => pixelsPerUnitLangs(p2.x - p1.x, p2.y - p1.y, bron);
+
 export default function ScaleCheckDialog(props) {
   const { t } = useTranslation('dialogs');
   const { t: tCommon } = useTranslation('common');
@@ -83,7 +87,7 @@ export default function ScaleCheckDialog(props) {
     const voetInch = leesVoetInch(vanMaat.measureText);
     const waarde = voetInch != null ? voetInch : leesGetalBegin(vanMaat.measureText);
     if (m?.bron && Number.isFinite(waarde) && waarde > 0) {
-      const eigen = m.afstand / m.bron.pixelsPerUnit;
+      const eigen = m.afstand / ppuLangs(m.bron, m.p1, m.p2);
       const unitInTekst = (/([a-z]+)\s*$/i.exec(vanMaat.measureText) || [])[1];
       const u = voetInch != null ? 'in'
         : EENHEDEN.includes(unitInTekst) ? unitInTekst : (vanMaat.measureUnit || m.bron.unit);
@@ -114,7 +118,7 @@ export default function ScaleCheckDialog(props) {
     const m = meting();
     const b = bekend();
     if (!m?.bron || !b) return null;
-    const a = berekenAfwijking({ punten: m.afstand, bekend: b, pixelsPerUnit: m.bron.pixelsPerUnit });
+    const a = berekenAfwijking({ punten: m.afstand, bekend: b, pixelsPerUnit: ppuLangs(m.bron, m.p1, m.p2) });
     return a ? { ...a, status: classificeer(a.procent, drempels) } : null;
   });
 
@@ -131,7 +135,7 @@ export default function ScaleCheckDialog(props) {
     if (!m?.bron) return null;
     const nu = b ? maakControle({
       bron: m.bron, p1: m.p1, p2: m.p2, punten: m.afstand, bekend: b,
-      eenheid: bronEenheid(), pixelsPerUnit: m.bron.pixelsPerUnit, drempels,
+      eenheid: bronEenheid(), pixelsPerUnit: ppuLangs(m.bron, m.p1, m.p2), drempels,
     }) : null;
     return anisotropie([...geschiedenis(), ...(nu ? [nu] : [])], m.bron.sleutel);
   });
@@ -140,7 +144,7 @@ export default function ScaleCheckDialog(props) {
     const m = meting();
     const b = bekend();
     if (!m || !b || actie() === 'none') return null;
-    const ppu = herkalibreer(m.bron?.pixelsPerUnit, m.afstand, b, m.bron ? actie() : 'vervang');
+    const ppu = herkalibreer(m.bron && ppuLangs(m.bron, m.p1, m.p2), m.afstand, b, m.bron ? actie() : 'vervang');
     return ppu ? scaleDisplayLabel(schaalTekstVoorPpu(ppu, bronEenheid()), bronEenheid()) : null;
   });
 
@@ -171,7 +175,7 @@ export default function ScaleCheckDialog(props) {
       // Tijdens het kiezen: de lengte met de schaal op die plek.
       readout: (afstand, p1, p2, pageNum) => {
         const b = bronVoorPunten(d, pageNum, p1, p2).bron;
-        return b ? lengteTekst(afstand / b.pixelsPerUnit, b.unit) : null;
+        return b ? lengteTekst(afstand / ppuLangs(b, p1, p2), b.unit) : null;
       },
       onDone: (_afstand, p) => openDialog('scale-check', { punten: p, restore }),
       onCancel: () => openDialog('scale-check', { punten: punten(), restore }),

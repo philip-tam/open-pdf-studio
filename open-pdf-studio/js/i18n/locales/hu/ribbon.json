@@ -257,6 +257,8 @@
     "countDefaultSockets": "Konnektorok"
   },
   "measure": {
+    "calibrateAxis2": "2. tengely kalibrálása",
+    "calibrateAxis2Title": "A másik tengely kalibrálása: rajzoljon meg egy ismert méretet a második tengely mentén",
     "viewportTitle": "Nézetablak méretarányának beállítása",
     "scaleCheckTitle": "Ismert méret mérése és a léptékeltérés megjelenítése százalékban",
     "takeOff": "Mennyiségek",

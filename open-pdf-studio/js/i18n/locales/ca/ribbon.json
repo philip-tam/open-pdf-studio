@@ -257,6 +257,8 @@
     "countDefaultSockets": "Endolls"
   },
   "measure": {
+    "calibrateAxis2": "Calibra el 2n eix",
+    "calibrateAxis2Title": "Calibra l'altre eix: traça una cota coneguda al llarg del segon eix",
     "viewportTitle": "Defineix l'escala de la finestra de visualització",
     "scaleCheckTitle": "Mesura una cota coneguda i mostra la desviació de l'escala en percentatge",
     "takeOff": "Quantitats",

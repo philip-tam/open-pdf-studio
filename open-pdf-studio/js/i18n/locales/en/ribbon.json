@@ -267,6 +267,8 @@
     "countDefaultSockets": "Sockets"
   },
   "measure": {
+    "calibrateAxis2": "Calibrate 2nd Axis",
+    "calibrateAxis2Title": "Calibrate the other axis: trace a known dimension along the second axis",
     "viewportTitle": "Set Viewport Scale",
     "scaleCheckTitle": "Measure a known dimension and show the scale deviation in percent",
     "takeOff": "Quantities",

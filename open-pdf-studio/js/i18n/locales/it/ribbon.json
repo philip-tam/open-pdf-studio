@@ -257,6 +257,8 @@
     "countDefaultSockets": "Prese"
   },
   "measure": {
+    "calibrateAxis2": "Calibra 2° asse",
+    "calibrateAxis2Title": "Calibra l'altro asse: traccia una quota nota lungo il secondo asse",
     "viewportTitle": "Imposta scala della finestra",
     "scaleCheckTitle": "Misura una quota nota e mostra lo scostamento della scala in percentuale",
     "takeOff": "Quantità",

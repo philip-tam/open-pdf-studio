@@ -139,6 +139,7 @@ export function eigenSchalen(annotaties, docSchaal, blad, paginaSchaal = null) {
       ratio: typeof docSchaal.scaleRatio === 'string' ? docSchaal.scaleRatio : '',
       naam: '',
       method: typeof docSchaal.method === 'string' ? docSchaal.method : '',
+      ...(docSchaal.pixelsPerUnitY > 0 ? { pixelsPerUnitY: docSchaal.pixelsPerUnitY } : {}),
       ...(docSchaal.overridePdfScale === true ? { overridePdfScale: true } : {}),
     });
   }
@@ -170,7 +171,7 @@ export function eigenSchalen(annotaties, docSchaal, blad, paginaSchaal = null) {
   return uit;
 }
 
-function measureDict(context, { pixelsPerUnit, unit, ratio }) {
+function measureDict(context, { pixelsPerUnit, pixelsPerUnitY, unit, ratio }) {
   const c = 1 / pixelsPerUnit;
   return context.obj({
     Type: N('Measure'),
@@ -179,6 +180,11 @@ function measureDict(context, { pixelsPerUnit, unit, ratio }) {
     X: context.obj([context.obj({ Type: N('NumberFormat'), U: pdfTextString(unit), C: c, D: 100 })]),
     D: context.obj([context.obj({ Type: N('NumberFormat'), U: pdfTextString(unit), C: 1, D: 100 })]),
     A: context.obj([context.obj({ Type: N('NumberFormat'), U: pdfTextString(`${unit}²`), C: 1, D: 100 })]),
+    // A different scale along y (PDF 32000-1, 12.9.2); same unit, so CYX is 1.
+    ...(pixelsPerUnitY > 0 ? {
+      Y: context.obj([context.obj({ Type: N('NumberFormat'), U: pdfTextString(unit), C: 1 / pixelsPerUnitY, D: 100 })]),
+      CYX: 1,
+    } : {}),
   });
 }
 
@@ -216,6 +222,7 @@ function viewportDict(context, ruimte, s) {
   if (s.id) velden.OPS_Id = pdfTextString(String(s.id));
   if (s.method) velden.OPS_Method = pdfTextString(s.method);
   if (s.overridePdfScale === true) velden.OPS_OverridePdfScale = true;
+  if (s.pixelsPerUnitY > 0) velden.OPS_PixelsPerUnitY = s.pixelsPerUnitY;
   return context.obj(velden);
 }
 
@@ -317,11 +324,15 @@ export function leesDocumentSchaal(pdfLibDoc) {
         const schaal = schaalUitMeasure(getal(opmaak.lookup(N('C'))), tekst(opmaak.lookup(N('U'))));
         if (!schaal) continue;
         const ratio = tekst(measure.lookup(N('R'))).trim();
+        // The file stores y in the unit of x; convert along with x.
+        const ppuY = getal(d.lookup(N('OPS_PixelsPerUnitY')));
+        const ppuX = 1 / getal(opmaak.lookup(N('C')));
         return {
           pixelsPerUnit: schaal.pixelsPerUnit,
           unit: schaal.unit,
           method: tekst(d.lookup(N('OPS_Method'))) || 'file',
           scaleRatio: /^1\s*:\s*\d/.test(ratio) ? ratio : 0,
+          ...(ppuY > 0 && ppuX > 0 ? { pixelsPerUnitY: ppuY * (schaal.pixelsPerUnit / ppuX) } : {}),
           ...(String(d.lookup(N('OPS_OverridePdfScale'))) === 'true' ? { overridePdfScale: true } : {}),
         };
       }

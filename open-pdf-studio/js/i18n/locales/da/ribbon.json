@@ -257,6 +257,8 @@
     "countDefaultSockets": "Stikkontakter"
   },
   "measure": {
+    "calibrateAxis2": "Kalibrér 2. akse",
+    "calibrateAxis2Title": "Kalibrér den anden akse: tegn et kendt mål langs den anden akse",
     "viewportTitle": "Angiv visningsvinduets skala",
     "scaleCheckTitle": "Mål et kendt mål, og vis skalaens afvigelse i procent",
     "takeOff": "Mængder",

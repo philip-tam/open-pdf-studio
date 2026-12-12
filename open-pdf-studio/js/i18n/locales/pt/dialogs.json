@@ -585,6 +585,9 @@
     "enableDisable": "Ativar/Desativar"
   },
   "calibrateXy": {
+    "traceSecond": "Clique nas duas extremidades de uma medida conhecida ao longo do outro eixo.",
+    "needFirst": "Calibre primeiro (botão Calibrar) e depois o segundo eixo.",
+    "otherSource": "Aqui a escala é definida por uma área de escala, barra de escala, janela ou escala de página. A calibração do 2.º eixo aplica-se apenas à escala do documento.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

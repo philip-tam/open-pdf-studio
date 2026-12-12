@@ -585,6 +585,9 @@
     "enableDisable": "فعال/غیرفعال"
   },
   "calibrateXy": {
+    "traceSecond": "روی دو سر یک اندازه معلوم در راستای محور دیگر کلیک کنید.",
+    "needFirst": "ابتدا کالیبره کنید (دکمه کالیبره)، سپس محور دوم را.",
+    "otherSource": "در اینجا مقیاس را ناحیه مقیاس، نوار مقیاس، نمای دید یا مقیاس صفحه تعیین می‌کند. کالیبره‌سازی محور دوم فقط روی مقیاس سند اعمال می‌شود.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

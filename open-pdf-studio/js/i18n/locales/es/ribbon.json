@@ -267,6 +267,8 @@
     "moveBasePoint": "Mover: haga clic en el punto base y luego en el destino (ambos puntos usan referencia a objetos)"
   },
   "measure": {
+    "calibrateAxis2": "Calibrar 2.º eje",
+    "calibrateAxis2Title": "Calibrar el otro eje: trace una cota conocida a lo largo del segundo eje",
     "viewportTitle": "Establecer escala de la ventana gráfica",
     "scaleCheckTitle": "Medir una cota conocida y mostrar la desviación de la escala en porcentaje",
     "takeOff": "Cantidades",

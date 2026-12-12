@@ -257,6 +257,8 @@
     "countDefaultSockets": "插座"
   },
   "measure": {
+    "calibrateAxis2": "校准第二轴",
+    "calibrateAxis2Title": "校准另一条轴：沿第二轴描绘一个已知尺寸",
     "viewportTitle": "设置视口比例",
     "scaleCheckTitle": "测量已知尺寸并以百分比显示比例偏差",
     "takeOff": "工程量",

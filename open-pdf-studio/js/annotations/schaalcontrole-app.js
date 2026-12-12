@@ -13,8 +13,9 @@ import {
 } from '../core/undo-manager.js';
 import {
   maakControle, voegControleToe, herkalibreer, schaalTekstVoorPpu, kanHerkalibreren,
-  normaliseerDrempels,
+  normaliseerDrempels, richtingVan,
 } from './schaalcontrole.js';
+import { isAnisotroop, pixelsPerUnitY, pixelsPerUnitLangs } from './schaal-xy.js';
 
 const MEETSOORTEN = ['measureDistance', 'measureArea', 'measurePerimeter', 'measureAngle'];
 
@@ -38,7 +39,8 @@ export function drempelsUitVoorkeuren(prefs = state.preferences) {
  */
 export function legControleVast({ bron, page, p1, p2, punten, bekend, eenheid, actie = 'none' }, doc = getActiveDocument()) {
   if (!doc) return null;
-  const ppu = bron?.pixelsPerUnit > 0 ? bron.pixelsPerUnit : null;
+  // With a scale per axis, the scale in the direction of the checked line.
+  const ppu = bron?.pixelsPerUnit > 0 ? pixelsPerUnitLangs(p2.x - p1.x, p2.y - p1.y, bron) : null;
   // Zonder schaal valt er niets na te meten: alleen "vervangen" kan, en dan
   // zet deze meting de documentschaal (de controle is daarna 0 %).
   if (!ppu && actie === 'none') return null;
@@ -66,7 +68,7 @@ export function legControleVast({ bron, page, p1, p2, punten, bekend, eenheid, a
     if (effectieveActie !== 'none') {
       const nieuw = herkalibreer(ppu, punten, bekend, effectieveActie);
       if (nieuw > 0) {
-        pasBronAan(doc, bron, nieuw, eenheid);
+        pasBronAan(doc, bron, nieuw, eenheid, perAsNieuw(bron, p1, p2, nieuw / ppu));
         invalidateScaleRegionCache();
         recalculateAllMeasurements();
         recordBulkModify(metingen, origineel);
@@ -78,7 +80,18 @@ export function legControleVast({ bron, page, p1, p2, punten, bekend, eenheid, a
   return controle;
 }
 
-function pasBronAan(doc, bron, ppu, eenheid) {
+// With a scale per axis a check recalibrates the axis it ran along (both for a
+// slanted line, keeping their ratio); null for a single scale.
+function perAsNieuw(bron, p1, p2, factor) {
+  if (!isAnisotroop(bron) || !(factor > 0)) return null;
+  const { as } = richtingVan(p1, p2);
+  return {
+    pixelsPerUnit: bron.pixelsPerUnit * (as === 'y' ? 1 : factor),
+    pixelsPerUnitY: pixelsPerUnitY(bron) * (as === 'x' ? 1 : factor),
+  };
+}
+
+function pasBronAan(doc, bron, ppu, eenheid, perAs = null) {
   const method = bron?.method;
   if (method === 'scaleRegion' || method === 'viewport') {
     const ann = doc.annotations.find((a) => a === bron.bron || a.id === bron.bron?.id);
@@ -102,6 +115,7 @@ function pasBronAan(doc, bron, ppu, eenheid) {
     method: 'scale-check',
     ...(oud?.overridePdfScale === true ? { overridePdfScale: true } : {}),
     scaleRatio: schaalTekstVoorPpu(ppu, eenheid || 'mm') || 0,
+    ...(perAs ? { ...perAs, scaleRatio: 0 } : {}),
   };
   recordMeasureScale(oud, doc.measureScale);
   saveDocumentScale(doc);

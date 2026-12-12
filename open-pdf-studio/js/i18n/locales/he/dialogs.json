@@ -585,6 +585,9 @@
     "enableDisable": "הפעלה/השבתה"
   },
   "calibrateXy": {
+    "traceSecond": "לחצו על שני קצוות של מידה ידועה לאורך הציר האחר.",
+    "needFirst": "כיילו תחילה (לחצן כיול) ולאחר מכן את הציר השני.",
+    "otherSource": "כאן קנה המידה נקבע על ידי אזור קנה מידה, סרגל קנה מידה, חלון תצוגה או קנה מידה של עמוד. כיול הציר השני חל רק על קנה המידה של המסמך.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

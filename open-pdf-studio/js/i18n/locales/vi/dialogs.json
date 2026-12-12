@@ -585,6 +585,9 @@
     "enableDisable": "Bật/Tắt"
   },
   "calibrateXy": {
+    "traceSecond": "Nhấp vào hai đầu của một kích thước đã biết dọc trục còn lại.",
+    "needFirst": "Hãy hiệu chuẩn trước (nút Hiệu chuẩn), rồi hiệu chuẩn trục thứ hai.",
+    "otherSource": "Ở đây tỷ lệ do vùng tỷ lệ, thanh tỷ lệ, khung nhìn hoặc tỷ lệ trang quyết định. Hiệu chuẩn trục thứ 2 chỉ áp dụng cho tỷ lệ tài liệu.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

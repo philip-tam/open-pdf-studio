@@ -257,6 +257,8 @@
     "countDefaultSockets": "Soket"
   },
   "measure": {
+    "calibrateAxis2": "Kalibrasi Paksi ke-2",
+    "calibrateAxis2Title": "Kalibrasi paksi yang satu lagi: surih dimensi yang diketahui di sepanjang paksi kedua",
     "viewportTitle": "Tetapkan Skala Port Pandangan",
     "scaleCheckTitle": "Ukur dimensi yang diketahui dan tunjukkan sisihan skala dalam peratus",
     "takeOff": "Kuantiti",

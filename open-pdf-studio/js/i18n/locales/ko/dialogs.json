@@ -585,6 +585,9 @@
     "enableDisable": "사용/사용 안 함"
   },
   "calibrateXy": {
+    "traceSecond": "다른 축을 따라 알려진 치수의 양 끝을 클릭하세요.",
+    "needFirst": "먼저 보정(보정 버튼)한 다음 두 번째 축을 보정하세요.",
+    "otherSource": "여기서는 축척 영역, 축척 막대, 뷰포트 또는 페이지 축척이 축척을 정합니다. 2번째 축 보정은 문서 축척에만 적용됩니다.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",

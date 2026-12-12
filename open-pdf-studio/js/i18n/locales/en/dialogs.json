@@ -585,6 +585,9 @@
     "enableDisable": "Enable/Disable"
   },
   "calibrateXy": {
+    "traceSecond": "Click the two ends of a known dimension along the other axis.",
+    "needFirst": "Calibrate first (Calibrate button), then calibrate the second axis.",
+    "otherSource": "A scale region, scale bar, viewport or page scale sets the scale here. 2nd axis calibration applies to the document scale only.",
     "doneOne": "Scale set: 100 pt on the drawing is {{x}} (same scale on both axes).",
     "tracing": "Tracing a {{axis}} dimension. Click the second end.",
     "hintFeet": "For example 16 feet and 6 inches. The inches may be a fraction: 2 1/2 or 2½.",
